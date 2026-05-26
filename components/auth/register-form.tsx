@@ -9,10 +9,9 @@ import { useForm } from "react-hook-form";
 import { registerSchema, type RegisterFormData } from "@/lib/validators/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Mail, Lock, User, Building2, Eye, EyeOff } from "lucide-react";
+import { Mail, Lock, User, Eye, EyeOff } from "lucide-react";
 import { useRegister } from "@/hooks/use-auth";
 import { AuthCard } from "./auth-card";
-import { PhoneInput } from "@/components/ui/phone-input";
 
 export function RegisterForm() {
   const [showPassword, setShowPassword] = useState(false);
@@ -23,13 +22,10 @@ export function RegisterForm() {
   const form = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
     defaultValues: {
-      firstName: "",
-      lastName: "",
+      name: "",
       email: "",
       password: "",
-      organizationName: "",
       phone: "",
-      phoneCountryCode: "IN",
     },
   });
 
@@ -79,7 +75,7 @@ export function RegisterForm() {
       </motion.div>
 
       <motion.div
-        className="mt-8 space-y-5"
+        className="mt-6 space-y-4"
         initial="hidden"
         animate="visible"
         variants={{
@@ -97,58 +93,31 @@ export function RegisterForm() {
           </motion.div>
         )}
 
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label htmlFor="firstName" className="block text-sm font-medium text-foreground mb-2">
-                First name
-              </label>
-              <div className="relative">
-                <div className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
-                  <User className="h-4 w-4" />
-                </div>
-                <Input
-                  {...form.register("firstName")}
-                  id="firstName"
-                  type="text"
-                  placeholder="John"
-                  className="h-11 pl-10"
-                  disabled={isPending}
-                  autoComplete="given-name"
-                  autoFocus
-                />
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <div>
+            <label htmlFor="name" className="block text-sm font-medium text-foreground mb-2">
+              Full name
+            </label>
+            <div className="relative">
+              <div className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
+                <User className="h-4 w-4" />
               </div>
-              {form.formState.errors.firstName && (
-                <p className="text-sm font-medium text-destructive mt-1 animate-in fade-in duration-200">
-                  {form.formState.errors.firstName.message}
-                </p>
-              )}
+              <Input
+                {...form.register("name")}
+                id="name"
+                type="text"
+                placeholder="John Doe"
+                className="h-11 pl-10"
+                disabled={isPending}
+                autoComplete="name"
+                autoFocus
+              />
             </div>
-
-            <div>
-              <label htmlFor="lastName" className="block text-sm font-medium text-foreground mb-2">
-                Last name
-              </label>
-              <div className="relative">
-                <div className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
-                  <User className="h-4 w-4" />
-                </div>
-                <Input
-                  {...form.register("lastName")}
-                  id="lastName"
-                  type="text"
-                  placeholder="Doe"
-                  className="h-11 pl-10"
-                  disabled={isPending}
-                  autoComplete="family-name"
-                />
-              </div>
-              {form.formState.errors.lastName && (
-                <p className="text-sm font-medium text-destructive mt-1 animate-in fade-in duration-200">
-                  {form.formState.errors.lastName.message}
-                </p>
-              )}
-            </div>
+            {form.formState.errors.name && (
+              <p className="text-sm font-medium text-destructive mt-1 animate-in fade-in duration-200">
+                {form.formState.errors.name.message}
+              </p>
+            )}
           </div>
 
           <div>
@@ -231,43 +200,18 @@ export function RegisterForm() {
             <label htmlFor="phone" className="block text-sm font-medium text-foreground mb-2">
               Phone (optional)
             </label>
-            <PhoneInput
-              value={form.watch("phone") ?? ""}
-              countryCode={form.watch("phoneCountryCode") ?? "IN"}
-              onChange={(phone, countryCode) => {
-                form.setValue("phone", phone);
-                form.setValue("phoneCountryCode", countryCode);
-              }}
-              placeholder="Enter phone number"
+            <Input
+              {...form.register("phone")}
+              id="phone"
+              type="tel"
+              placeholder="+1234567890"
+              className="h-11"
               disabled={isPending}
+              autoComplete="tel"
             />
             {form.formState.errors.phone && (
               <p className="text-sm font-medium text-destructive mt-1 animate-in fade-in duration-200">
                 {form.formState.errors.phone.message}
-              </p>
-            )}
-          </div>
-
-          <div>
-            <label htmlFor="organizationName" className="block text-sm font-medium text-foreground mb-2">
-              Organization name
-            </label>
-            <div className="relative">
-              <div className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
-                <Building2 className="h-4 w-4" />
-              </div>
-              <Input
-                {...form.register("organizationName")}
-                id="organizationName"
-                type="text"
-                placeholder="Acme Corp"
-                className="h-11 pl-10"
-                disabled={isPending}
-              />
-            </div>
-            {form.formState.errors.organizationName && (
-              <p className="text-sm font-medium text-destructive mt-1 animate-in fade-in duration-200">
-                {form.formState.errors.organizationName.message}
               </p>
             )}
           </div>

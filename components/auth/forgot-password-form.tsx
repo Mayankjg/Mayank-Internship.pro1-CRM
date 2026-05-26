@@ -252,7 +252,7 @@ function ResetStep({
       {
         email,
         otp,
-        newPassword: data.password,
+        new_password: data.password,
       },
       {
         onSuccess: (response: any) => {

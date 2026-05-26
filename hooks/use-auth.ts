@@ -6,13 +6,21 @@ import {
   authService,
   type LoginPayload,
   type RegisterPayload,
+  type ForgotPasswordPayload,
+  type VerifyOtpPayload,
+  type ResetPasswordPayload,
 } from "@/services/auth-service";
+import { orgService } from "@/services/org-service";
 import { useAuthStore } from "@/stores/auth-store";
 import { useAppStore } from "@/stores/app-store";
 import { getUserFriendlyError } from "@/lib/errors";
 import { decodeAccessToken } from "@/lib/utils/jwt-utils";
 import { clearStorageOnLogout } from "@/lib/utils/storage-utils";
-import { setLoggingOut, setCurrentToken, getCurrentToken } from "@/lib/core/api";
+import {
+  setLoggingOut,
+  setCurrentToken,
+  getCurrentToken,
+} from "@/lib/core/api";
 
 /* =========================
    Query Keys
@@ -22,99 +30,116 @@ export const authKeys = {
   all: ["auth"] as const,
 };
 
+/* =========================
+   useAuthInit
+   Run once on app mount to rehydrate auth state from the stored token.
+========================= */
+
 export function useAuthInit() {
-  const authStatus = useAuthStore((state: any) => state.authStatus);
+  const authStatus    = useAuthStore((state: any) => state.authStatus);
   const setAuthStatus = useAuthStore((state: any) => state.setAuthStatus);
-  const setUserRole = useAuthStore((state: any) => state.setUserRole);
-  const setUserType = useAuthStore((state: any) => state.setUserType);
+  const setUserRole   = useAuthStore((state: any) => state.setUserRole);
+  const setUserType   = useAuthStore((state: any) => state.setUserType);
   const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
 
     const token = getCurrentToken();
-    
+
     if (token) {
       try {
         const decoded = decodeAccessToken(token);
-        
-        if (decoded && decoded.exp && decoded.exp * 1000 > Date.now()) {
-          setUserRole(decoded.role);
-          setUserType(decoded.type);
+
+        if (decoded && decoded.exp * 1000 > Date.now()) {
+          setUserRole(decoded.role ?? null);
+          setUserType(decoded.type ?? null);
           setAuthStatus("authenticated");
           setIsReady(true);
           return;
         }
       } catch {
-        // Invalid token - fall through to cleanup
+        // Malformed token — fall through to cleanup
       }
-      
-      // Expired or invalid token cleanup
+
+      // Expired or invalid — clear everything
       setCurrentToken(null);
       clearStorageOnLogout();
     }
-    
-    // No token, expired token, or invalid token all end up here
+
     setAuthStatus("unauthenticated");
     setUserRole(null);
     setUserType(null);
     setIsReady(true);
-  }, [setAuthStatus, setUserRole, setUserType]); 
+  }, [setAuthStatus, setUserRole, setUserType]);
 
   return { isReady, authStatus };
 }
 
 /* =========================
-   Login
+   useLogin
+   After login:
+   - User HAS an org  → /dashboard
+   - User has NO org  → /organization  (create or join)
 ========================= */
-
-interface LoginApiResponse {
-  success: boolean;
-  accessToken?: string;
-  message?: string;
-}
 
 interface LoginOptions {
   skipSuccessToast?: boolean;
 }
 
 export function useLogin(options?: LoginOptions) {
-  const router = useRouter();
+  const router        = useRouter();
   const setAuthStatus = useAuthStore((state: any) => state.setAuthStatus);
-  const setUserRole = useAuthStore((state: any) => state.setUserRole);
-  const setUserType = useAuthStore((state: any) => state.setUserType);
+  const setUserRole   = useAuthStore((state: any) => state.setUserRole);
+  const setUserType   = useAuthStore((state: any) => state.setUserType);
 
   const mutation = useMutation({
-    mutationFn: async (credentials: LoginPayload) => {
-      const res = await authService.login(credentials);
-      return res.data as LoginApiResponse; 
-    },
-    onSuccess: (response) => {
-      if (response.success && response.accessToken) {
-        setCurrentToken(response.accessToken);
+    // res.data → ApiResponse<LoginData>
+    // = { success, message, data: { user, accessToken } }
+    // refreshToken is an HttpOnly cookie — never touches JS
+    mutationFn: (credentials: LoginPayload) =>
+      authService.login(credentials).then((res) => res.data),
 
-        const decoded = decodeAccessToken(response.accessToken);
-        
-        if (decoded) {
-          setUserRole(decoded.role);
-          setUserType(decoded.type);
-          setAuthStatus("authenticated");
-          
-          if (!options?.skipSuccessToast) {
-            toast.success("Login successful!");
-          }
+    onSuccess: async (response) => {
+      if (!response.success || !response.data?.accessToken) {
+        setAuthStatus("unauthenticated");
+        toast.error(response.message ?? "Login failed. Please try again.");
+        return;
+      }
+
+      setCurrentToken(response.data.accessToken);
+      const decoded = decodeAccessToken(response.data.accessToken);
+
+      if (!decoded) {
+        setAuthStatus("unauthenticated");
+        setCurrentToken(null);
+        toast.error("Login failed. Invalid token received.");
+        return;
+      }
+
+      setUserRole(decoded.role ?? null);
+      setUserType(decoded.type ?? null);
+      setAuthStatus("authenticated");
+
+      if (!options?.skipSuccessToast) {
+        toast.success(response.message ?? "Login successful!");
+      }
+
+      // Check if user already belongs to an org.
+      // New users are "homeless" — no org yet — send to /organization.
+      try {
+        const orgRes = await orgService.getMyOrganizations();
+        if (orgRes.data.success && orgRes.data.data?.organization) {
           router.replace("/dashboard");
         } else {
-          setAuthStatus("unauthenticated");
-          setCurrentToken(null);
-          toast.error("Login failed. Please try again.");
+          router.replace("/organization");
         }
-      } else {
-        setAuthStatus("unauthenticated");
-        const errorMessage = response.message || "Login failed. Please try again.";
-        toast.error(errorMessage);
+      } catch {
+        // No org found → redirect to create/join
+        router.replace("/organization");
       }
     },
+
     onError: (error) => {
       setAuthStatus("unauthenticated");
       toast.error(getUserFriendlyError(error, "login"));
@@ -128,45 +153,35 @@ export function useLogin(options?: LoginOptions) {
 }
 
 /* =========================
-   Register
+   useRegister
 ========================= */
 
 export function useRegister() {
   const router = useRouter();
-  const loginMutation = useLogin({ skipSuccessToast: true });
 
   const mutation = useMutation({
+    // res.data → ApiResponse<RegisterData>
+    // = { success, message, data: { user } }
     mutationFn: async (payload: RegisterPayload) => {
       const res = await authService.register(payload);
-      
+
       if (!res.data.success) {
-        const error: any = new Error(res.data.message || "Registration failed");
+        const error: any = new Error(res.data.message ?? "Registration failed");
         error.response = {
           status: 400,
-          data: {
-            success: false,
-            error: res.data.error,
-            message: res.data.message,
-          },
+          data: { success: false, message: res.data.message },
         };
         throw error;
       }
-      
-      return { response: res.data, payload };
+
+      return res.data;
     },
-    onSuccess: async ({ response, payload }) => {
-      toast.success("Registration successful! Logging you in...");
-      
-      try {
-        await loginMutation.mutateAsync({
-          email: payload.email,
-          password: payload.password || "",
-        });
-      } catch (loginError) {
-        toast.info("Please login with your credentials.");
-        router.replace("/login");
-      }
+
+    onSuccess: (response) => {
+      toast.success(response.message ?? "Registration successful! Please login.");
+      router.replace("/login");
     },
+
     onError: (error) => {
       toast.error(getUserFriendlyError(error, "register"));
     },
@@ -179,14 +194,14 @@ export function useRegister() {
 }
 
 /* =========================
-   Logout
+   useLogout
 ========================= */
 
 export function useLogout() {
   const queryClient = useQueryClient();
-  const router = useRouter();
-  const clearAuth = useAuthStore((state: any) => state.clearAuth);
-  const reset = useAppStore((state: any) => state.reset);
+  const router      = useRouter();
+  const clearAuth   = useAuthStore((state: any) => state.clearAuth);
+  const reset       = useAppStore((state: any) => state.reset);
 
   const performLogout = () => {
     queryClient.cancelQueries();
@@ -195,59 +210,52 @@ export function useLogout() {
     clearAuth();
     reset();
     clearStorageOnLogout();
-    router.replace("/login");
     setLoggingOut(false);
+    router.replace("/login");
   };
 
   return useMutation({
     mutationFn: () => {
       setLoggingOut(true);
       return authService.logout();
+      // Server clears the HttpOnly refresh token cookie
     },
-    onSuccess: () => {
-      performLogout();
-    },
-    onError: () => {
-      performLogout();
-    },
+    onSuccess: performLogout,
+    onError:   performLogout, // always clear local state even if API fails
   });
 }
 
 /* =========================
-   Forgot Password - Send OTP
+   useForgotPassword
 ========================= */
 
 export function useForgotPassword() {
   return useMutation({
-    mutationFn: async (email: string) => {
-      const res = await authService.forgotPassword(email);
-      return res.data;
-    },
+    // Form calls mutate(email) with a plain string —
+    // wrap it into { email } so the body is always an object, never a raw string
+    mutationFn: (email: string) =>
+      authService.forgotPassword({ email }).then((res) => res.data),
   });
 }
 
 /* =========================
-   Forgot Password - Verify OTP
+   useVerifyOtp
 ========================= */
 
 export function useVerifyOtp() {
   return useMutation({
-    mutationFn: async (payload: { email: string; otp: string }) => {
-      const res = await authService.verifyOtp(payload);
-      return res.data;
-    },
+    mutationFn: (payload: VerifyOtpPayload) =>
+      authService.verifyOtp(payload).then((res) => res.data),
   });
 }
 
 /* =========================
-   Forgot Password - Reset Password
+   useResetPassword
 ========================= */
 
 export function useResetPassword() {
   return useMutation({
-    mutationFn: async (payload: { email: string; otp: string; newPassword: string }) => {
-      const res = await authService.resetPassword(payload);
-      return res.data;
-    },
+    mutationFn: (payload: ResetPasswordPayload) =>
+      authService.resetPassword(payload).then((res) => res.data),
   });
 }

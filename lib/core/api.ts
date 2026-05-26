@@ -1,7 +1,6 @@
 import axios, {
   type AxiosError,
   type InternalAxiosRequestConfig,
-  type AxiosRequestConfig,
 } from "axios";
 import { API_ENDPOINTS } from "./endpoints";
 import { decodeAccessToken, isTokenValid } from "../utils/jwt-utils";
@@ -9,22 +8,40 @@ import { useAuthStore } from "@/stores/auth-store";
 import {
   setCookie,
   deleteCookie,
-  COOKIE_NAMES,
   getCookie,
+  COOKIE_NAMES,
 } from "../utils/cookie-utils";
 
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_BASE || "http://localhost:3001";
+// ─── Extend Axios types so we never need `as any` ────────────────────────────
 
-const REFRESH_BUFFER_MS = 30 * 1_000;
+declare module "axios" {
+  // Covers the request interceptor parameter (InternalAxiosRequestConfig)
+  interface InternalAxiosRequestConfig {
+    skipAuth?: boolean;
+    _retry?: boolean;
+  }
+  // Covers api.post() / api.get() config argument (AxiosRequestConfig)
+  interface AxiosRequestConfig {
+    skipAuth?: boolean;
+    _retry?: boolean;
+  }
+}
 
-export const api = axios.create({
+// ─── Config ───────────────────────────────────────────────────────────────────
+
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "http://localhost:5000";
+const REFRESH_BUFFER_MS = 30 * 1_000; // refresh 30s before expiry
+
+// ─── Axios instance ───────────────────────────────────────────────────────────
+
+const api = axios.create({
   baseURL: API_BASE,
-  withCredentials: true,
+  withCredentials: true, // sends HttpOnly refresh-token cookie automatically
   headers: { "Content-Type": "application/json" },
 });
 
-// State
+// ─── Internal state ───────────────────────────────────────────────────────────
+
 let currentToken: string | null = null;
 let isRefreshing = false;
 let isLoggingOut = false;
@@ -35,18 +52,21 @@ let failedQueue: Array<{
   reject: (error: unknown) => void;
 }> = [];
 
-// Queue helpers
+// ─── Queue helpers ────────────────────────────────────────────────────────────
+
 function processQueue(error: unknown, token: string | null = null) {
   failedQueue.forEach((p) => (error ? p.reject(error) : p.resolve(token!)));
   failedQueue = [];
 }
 
-// Core refresh logic
+// ─── Core refresh ─────────────────────────────────────────────────────────────
+
 async function doRefreshToken(): Promise<string> {
   if (isLoggingOut) {
     throw new Error("[Auth] Refresh skipped – logout in progress");
   }
 
+  // If a refresh is already running, queue and wait for it
   if (isRefreshing) {
     return new Promise<string>((resolve, reject) => {
       failedQueue.push({ resolve, reject });
@@ -56,22 +76,28 @@ async function doRefreshToken(): Promise<string> {
   isRefreshing = true;
 
   try {
-    const response = await api.post(
-      API_ENDPOINTS.AUTH.REFRESH,
-      undefined,
-      { skipAuth: true } as AxiosRequestConfig
-    );
+    // HttpOnly refresh token cookie is sent automatically by the browser
+    const response = await api.post(API_ENDPOINTS.AUTH.REFRESH, undefined, {
+      skipAuth: true,
+    });
 
-    const newToken: string | undefined = response.data?.accessToken;
-    if (!newToken) throw new Error("[Auth] Refresh response had no accessToken");
+    // ✅ Server returns ApiResponse<RefreshData>:
+    //    { success, message, data: { accessToken } }
+    //    accessToken is at response.data.data.accessToken — NOT response.data.accessToken
+    const newToken: string | undefined = response.data?.data?.accessToken;
+
+    if (!newToken) {
+      throw new Error("[Auth] Refresh response missing accessToken");
+    }
 
     setCurrentToken(newToken);
 
+    // Sync role/type into the auth store from the new token
     const decoded = decodeAccessToken(newToken);
     if (decoded) {
       const { setUserRole, setUserType } = useAuthStore.getState();
-      setUserRole(decoded.role);
-      setUserType(decoded.type);
+      setUserRole(decoded.role ?? null);   // ✅ undefined → null
+      setUserType(decoded.type ?? null);   // ✅ undefined → null
     }
 
     processQueue(null, newToken);
@@ -86,7 +112,8 @@ async function doRefreshToken(): Promise<string> {
   }
 }
 
-// Proactive-refresh timer
+// ─── Proactive refresh timer ──────────────────────────────────────────────────
+
 function scheduleTokenRefresh(token: string) {
   if (refreshTimer !== null) {
     clearTimeout(refreshTimer);
@@ -96,8 +123,7 @@ function scheduleTokenRefresh(token: string) {
   const decoded = decodeAccessToken(token);
   if (!decoded?.exp) return;
 
-  const msUntilRefresh =
-    decoded.exp * 1_000 - Date.now() - REFRESH_BUFFER_MS;
+  const msUntilRefresh = decoded.exp * 1_000 - Date.now() - REFRESH_BUFFER_MS;
 
   if (msUntilRefresh <= 0) {
     doRefreshToken().catch(() => {});
@@ -110,7 +136,8 @@ function scheduleTokenRefresh(token: string) {
   }, msUntilRefresh);
 }
 
-// Public token helpers
+// ─── Public token helpers ─────────────────────────────────────────────────────
+
 export function setCurrentToken(token: string | null) {
   if (refreshTimer !== null) {
     clearTimeout(refreshTimer);
@@ -139,11 +166,13 @@ export function setCurrentToken(token: string | null) {
 }
 
 export function getCurrentToken(): string | null {
+  // In-memory token is still valid — use it
   if (currentToken) {
     if (isTokenValid(currentToken)) return currentToken;
     currentToken = null;
   }
 
+  // Fall back to cookie (survives page refreshes)
   if (typeof window !== "undefined") {
     const cookieToken = getCookie(COOKIE_NAMES.AUTH_TOKEN);
     if (cookieToken && isTokenValid(cookieToken)) {
@@ -155,10 +184,13 @@ export function getCurrentToken(): string | null {
   return null;
 }
 
-// Request interceptor
-api.interceptors.request.use(async (config) => {
-  if ((config as any).skipAuth) return config;
+// ─── Request interceptor ──────────────────────────────────────────────────────
 
+api.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
+  // Skip auth header for public endpoints (login, register, refresh…)
+  if (config.skipAuth) return config;
+
+  // Attach abort signal so in-flight requests can be cancelled on logout
   if (isLoggingOut && logoutAbortController) {
     config.signal = logoutAbortController.signal;
   }
@@ -167,19 +199,18 @@ api.interceptors.request.use(async (config) => {
     const rawToken = currentToken ?? getCookie(COOKIE_NAMES.AUTH_TOKEN);
 
     if (rawToken) {
-      if (!isTokenValid(rawToken) && !isLoggingOut) {
-        const onAuthPage = ["/login", "/register", "/forgot-password"].some(
-          (p) => window.location.pathname.includes(p)
-        );
+      const onAuthPage = ["/login", "/register", "/forgot-password"].some((p) =>
+        window.location.pathname.includes(p)
+      );
 
-        if (!onAuthPage) {
-          try {
-            const freshToken = await doRefreshToken();
-            config.headers.Authorization = `Bearer ${freshToken}`;
-            return config;
-          } catch {
-            return config;
-          }
+      // Token expired and we're not on an auth page — proactively refresh
+      if (!isTokenValid(rawToken) && !isLoggingOut && !onAuthPage) {
+        try {
+          const freshToken = await doRefreshToken();
+          config.headers.Authorization = `Bearer ${freshToken}`;
+          return config;
+        } catch {
+          return config;
         }
       }
 
@@ -193,14 +224,12 @@ api.interceptors.request.use(async (config) => {
   return config;
 });
 
-// Response interceptor
+// ─── Response interceptor — reactive 401 refresh ─────────────────────────────
+
 api.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
-    const original = error.config as InternalAxiosRequestConfig & {
-      _retry?: boolean;
-      skipAuth?: boolean;
-    };
+    const original = error.config as InternalAxiosRequestConfig;
 
     const isAuthEndpoint = [
       "/login",
@@ -210,10 +239,10 @@ api.interceptors.response.use(
       "/refresh",
     ].some((path) => original?.url?.includes(path));
 
-    if (original?.skipAuth) return Promise.reject(error);
-    if (axios.isCancel(error) || (error as any).name === "CanceledError")
-      return Promise.reject(error);
-    if (isLoggingOut) return Promise.reject(error);
+    // Don't retry for these cases
+    if (original?.skipAuth)                                  return Promise.reject(error);
+    if (axios.isCancel(error) || error.name === "CanceledError") return Promise.reject(error);
+    if (isLoggingOut)                                        return Promise.reject(error);
 
     if (typeof window !== "undefined") {
       const onAuthPage = ["/login", "/register", "/forgot-password"].some((p) =>
@@ -222,13 +251,11 @@ api.interceptors.response.use(
       if (onAuthPage) return Promise.reject(error);
     }
 
-    if (
-      error.response?.status === 401 &&
-      !isAuthEndpoint &&
-      !original._retry
-    ) {
+    // 401 on a protected endpoint — try to refresh once
+    if (error.response?.status === 401 && !isAuthEndpoint && !original._retry) {
       original._retry = true;
 
+      // Another refresh is already running — queue this request
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
           failedQueue.push({
@@ -254,17 +281,21 @@ api.interceptors.response.use(
   }
 );
 
-// Logout helpers
+// ─── Logout helpers ───────────────────────────────────────────────────────────
+
 export function setLoggingOut(value: boolean) {
   isLoggingOut = value;
 
   if (value) {
+    // Cancel proactive refresh timer immediately
     if (refreshTimer !== null) {
       clearTimeout(refreshTimer);
       refreshTimer = null;
     }
+    // Create a controller to abort all in-flight non-logout requests
     logoutAbortController = new AbortController();
   } else {
+    // Logout done — abort any stragglers and clean up
     if (logoutAbortController) {
       logoutAbortController.abort();
       logoutAbortController = null;

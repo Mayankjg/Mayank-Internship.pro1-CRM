@@ -1,33 +1,50 @@
+"use client";
+
+import { DashboardSidebar } from "@/components/layout/dashboard-sidebar";
+import { DashboardHeader } from "@/components/layout/dashboard-header";
+import { useAuthInit } from "@/hooks/use-auth";
+import { useMobileSidebar } from "@/stores/mobile-sidebar-store";
+import { Menu } from "lucide-react";
+
 export default function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const { isReady: isAuthReady } = useAuthInit();
+  const { open } = useMobileSidebar();
+
+  if (!isAuthReady) {
+    return (
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-900 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-gray-100">
-      <nav className="bg-white shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between h-16">
-            <div className="flex items-center">
-              <h1 className="text-xl font-bold">CRM Dashboard</h1>
-            </div>
-            <div className="flex items-center space-x-4">
-              <a href="/dashboard" className="text-gray-700 hover:text-gray-900">
-                Dashboard
-              </a>
-              <a href="/dashboard/customers" className="text-gray-700 hover:text-gray-900">
-                Customers
-              </a>
-              <a href="/dashboard/leads" className="text-gray-700 hover:text-gray-900">
-                Leads
-              </a>
-            </div>
-          </div>
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-900 flex flex-col">
+      <DashboardSidebar />
+      <div className="md:ml-[70px] flex flex-col flex-1">
+        {/* Mobile Header with Menu Button */}
+        <div className="md:hidden sticky top-0 z-40 h-14 bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 flex items-center px-4">
+          <button
+            onClick={open}
+            className="p-2 rounded-md text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+            aria-label="Open navigation menu"
+          >
+            <Menu className="h-6 w-6" />
+          </button>
+          <span className="ml-3 text-lg font-semibold text-slate-900 dark:text-slate-50">CRM</span>
         </div>
-      </nav>
-      <main className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
-        {children}
-      </main>
+        
+        {/* Desktop Header */}
+        <div className="hidden md:block">
+          <DashboardHeader />
+        </div>
+        
+        <main className="flex-1 p-3 sm:p-4 md:p-6">{children}</main>
+      </div>
     </div>
   );
 }

@@ -4,16 +4,10 @@ import { z } from "zod";
    Base Field Schemas
 ========================= */
 
-const firstNameSchema = z
+const nameSchema = z
   .string()
   .trim()
-  .min(1, "First name is required")
-  .max(255);
-
-const lastNameSchema = z
-  .string()
-  .trim()
-  .min(1, "Last name is required")
+  .min(1, "Name is required")
   .max(255);
 
 const emailSchema = z
@@ -50,13 +44,10 @@ export const loginSchema = z.object({
 });
 
 export const registerSchema = z.object({
-  firstName: firstNameSchema,
-  lastName: lastNameSchema,
+  name: nameSchema,
   email: emailSchema,
   password: passwordSchema,
-  organizationName: organizationNameSchema,
   phone: z.string().optional(),
-  phoneCountryCode: z.string().length(2).optional(),
 });
 
 export const forgotPasswordSchema = z.object({

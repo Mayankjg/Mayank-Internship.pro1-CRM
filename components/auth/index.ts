@@ -4,3 +4,6 @@ export { ForgotPasswordForm } from "./forgot-password-form";
 export { AuthCard } from "./auth-card";
 export { AuthLink } from "./auth-link";
 export { AuthLogoutListener } from "./auth-logout-listener";
+export { OrganizationChoice } from "./organization-choice";
+export { CreateOrganizationForm } from "./create-organization-form";
+export { JoinOrganizationForm } from "./join-organization-form";
