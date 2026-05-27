@@ -3,7 +3,6 @@
 import {
   Table,
   TableBody,
-  TableCell,
   TableHead,
   TableHeader,
   TableRow,
@@ -12,29 +11,44 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LeadRowPresenter } from "./lead-row.presenter";
+import Pagination from "@/components/shared/pagination";
 import type { Lead } from "@/types/lead";
 
-const COLUMN_COUNT = 7; // checkbox + Name + Email + Phone + Company + Status + Actions
+const COLUMN_HEADERS = [
+  "Lead",
+  "Source",
+  "Stage",
+  "Priority",
+  "Next Action",
+  "Follow-Up",
+  "Product",
+  "Assigned To",
+  "Last Activity",
+  "Actions",
+];
 
 export interface LeadTablePresenterProps {
   leads: Lead[];
   isLoading: boolean;
-  // Selection state
   isAllSelected: boolean;
   isIndeterminate: boolean;
   hasSelectedLeads: boolean;
   selectedCount: number;
   totalCount: number;
   showSelectAllBanner: boolean;
-  // Selection handlers
   onSelectAllChange: (checked: boolean) => void;
   onSelectAllAcrossPages: () => void;
   onCheckboxChange: (leadId: number, checked: boolean) => void;
   isLeadSelected: (leadId: number) => boolean;
-  // Action handlers
   onEditClick?: (lead: Lead) => void;
   onDeleteClick?: (lead: Lead) => void;
   onRowClick?: (lead: Lead) => void;
+  // Pagination props
+  currentPage: number;
+  totalPages: number;
+  itemsPerPage: number;
+  onPageChange: (page: number) => void;
+  onItemsPerPageChange: (items: number) => void;
 }
 
 export function LeadTablePresenter({
@@ -53,12 +67,17 @@ export function LeadTablePresenter({
   onEditClick,
   onDeleteClick,
   onRowClick,
+  currentPage,
+  totalPages,
+  itemsPerPage,
+  onPageChange,
+  onItemsPerPageChange,
 }: LeadTablePresenterProps) {
   return (
-    <div className="space-y-3">
-      {/* Selection banner */}
+    <>
+      {/* Selection Banner */}
       {hasSelectedLeads && (
-        <div className="bg-primary/10 text-primary px-4 py-2 rounded-lg flex items-center justify-between">
+        <div className="bg-[#00b87a]/10 text-[#00b87a] px-4 py-2 flex items-center justify-between">
           <span className="text-sm font-medium">
             {showSelectAllBanner
               ? `All ${leads.length} leads on this page are selected.`
@@ -69,7 +88,7 @@ export function LeadTablePresenter({
               variant="link"
               size="sm"
               onClick={onSelectAllAcrossPages}
-              className="h-auto p-0 text-sm font-medium"
+              className="h-auto p-0 text-sm font-medium text-[#00b87a]"
             >
               Select all {totalCount} leads
             </Button>
@@ -77,50 +96,41 @@ export function LeadTablePresenter({
         </div>
       )}
 
+      {/* Table */}
       <div className="data-table-container">
-        <Table className="table-fixed">
-          <colgroup>
-            <col className="w-[60px]" />
-            <col className="w-[180px]" />
-            <col className="w-[200px]" />
-            <col className="w-[160px]" />
-            <col className="w-[160px]" />
-            <col className="w-[120px]" />
-            <col className="w-[120px]" />
-          </colgroup>
+        <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="text-center">
+              <TableHead className="w-[50px] text-center">
                 <Checkbox
                   checked={isIndeterminate ? "indeterminate" : isAllSelected}
                   onCheckedChange={(value) => onSelectAllChange(Boolean(value))}
                   aria-label="Select all"
                 />
               </TableHead>
-              <TableHead>Name</TableHead>
-              <TableHead>Email</TableHead>
-              <TableHead>Phone</TableHead>
-              <TableHead>Company</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Actions</TableHead>
+              {COLUMN_HEADERS.map((item) => (
+                <TableHead key={item}>
+                  {item}
+                </TableHead>
+              ))}
             </TableRow>
           </TableHeader>
+
           <TableBody>
             {isLoading ? (
               <LeadTableSkeleton />
             ) : leads.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={COLUMN_COUNT}>
-                  <div className="table-empty-state">
-                    <p>No leads found.</p>
-                  </div>
-                </TableCell>
+                <TableHead colSpan={COLUMN_HEADERS.length + 1} className="h-24 text-center">
+                  No leads found.
+                </TableHead>
               </TableRow>
             ) : (
-              leads.map((lead) => (
+              leads.map((lead, index) => (
                 <LeadRowPresenter
                   key={lead.id}
                   lead={lead}
+                  index={index}
                   isChecked={isLeadSelected(lead.id)}
                   onCheckboxChange={onCheckboxChange}
                   onEditClick={onEditClick}
@@ -132,7 +142,17 @@ export function LeadTablePresenter({
           </TableBody>
         </Table>
       </div>
-    </div>
+
+      {/* Pagination */}
+      <Pagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        totalItems={totalCount}
+        itemsPerPage={itemsPerPage}
+        onPageChange={onPageChange}
+        onItemsPerPageChange={onItemsPerPageChange}
+      />
+    </>
   );
 }
 
@@ -140,28 +160,18 @@ function LeadTableSkeleton() {
   return (
     <>
       {Array.from({ length: 5 }).map((_, i) => (
-        <TableRow key={i} className="table-loading-row">
-          <TableCell>
-            <Skeleton className="h-4 w-4 mx-auto" />
-          </TableCell>
-          <TableCell>
-            <Skeleton className="h-4 w-32 mx-auto" />
-          </TableCell>
-          <TableCell>
-            <Skeleton className="h-4 w-36 mx-auto" />
-          </TableCell>
-          <TableCell>
-            <Skeleton className="h-4 w-28 mx-auto" />
-          </TableCell>
-          <TableCell>
-            <Skeleton className="h-4 w-24 mx-auto" />
-          </TableCell>
-          <TableCell>
-            <Skeleton className="h-6 w-20 mx-auto rounded-full" />
-          </TableCell>
-          <TableCell>
-            <Skeleton className="h-8 w-20 mx-auto rounded-full" />
-          </TableCell>
+        <TableRow key={i}>
+          <TableHead><Skeleton className="h-4 w-4" /></TableHead>
+          <TableHead><Skeleton className="h-10 w-40" /></TableHead>
+          <TableHead><Skeleton className="h-6 w-20" /></TableHead>
+          <TableHead><Skeleton className="h-6 w-20" /></TableHead>
+          <TableHead><Skeleton className="h-6 w-16" /></TableHead>
+          <TableHead><Skeleton className="h-8 w-28" /></TableHead>
+          <TableHead><Skeleton className="h-8 w-20" /></TableHead>
+          <TableHead><Skeleton className="h-8 w-20" /></TableHead>
+          <TableHead><Skeleton className="h-8 w-24" /></TableHead>
+          <TableHead><Skeleton className="h-8 w-24" /></TableHead>
+          <TableHead><Skeleton className="h-8 w-28" /></TableHead>
         </TableRow>
       ))}
     </>

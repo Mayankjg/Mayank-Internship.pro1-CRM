@@ -3,67 +3,24 @@
 import { useState, useMemo } from "react";
 import { useLeadStore } from "@/stores/lead-store";
 import { LeadTablePresenter } from "../presenters/lead-table.presenter";
+import { LeadToolbarPresenter } from "../presenters/lead-toolbar.presenter";
+import { sampleLeads } from "@/mocks/leads";
 import type { Lead } from "@/types/lead";
-
-// Sample data - replace with actual API call
-const sampleLeads: Lead[] = [
-  {
-    id: 1,
-    name: "John Doe",
-    email: "john@example.com",
-    phone: "+1234567890",
-    company: "Acme Corp",
-    status: "new",
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  },
-  {
-    id: 2,
-    name: "Jane Smith",
-    email: "jane@example.com",
-    phone: "+1234567891",
-    company: "Tech Inc",
-    status: "contacted",
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  },
-  {
-    id: 3,
-    name: "Bob Johnson",
-    email: "bob@example.com",
-    phone: "+1234567892",
-    company: "StartUp LLC",
-    status: "qualified",
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  },
-  {
-    id: 4,
-    name: "Alice Williams",
-    email: "alice@example.com",
-    phone: "+1234567893",
-    company: "Innovation Labs",
-    status: "converted",
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  },
-  {
-    id: 5,
-    name: "Charlie Brown",
-    email: "charlie@example.com",
-    phone: "+1234567894",
-    company: "Digital Solutions",
-    status: "lost",
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  },
-];
 
 export function LeadListContainer() {
   const [leads] = useState<Lead[]>(sampleLeads);
   const [isLoading] = useState(false);
+  
+  // Toolbar state
+  const [activeTab, setActiveTab] = useState("All");
+  const [searchValue, setSearchValue] = useState("");
+  
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(25);
+  const totalItems = sampleLeads.length;
+  const totalPages = Math.ceil(totalItems / itemsPerPage);
 
-  // Selection state from store
   const {
     selectedRows,
     selectAll,
@@ -75,7 +32,6 @@ export function LeadListContainer() {
     isLeadSelected,
   } = useLeadStore();
 
-  // Calculate selection state
   const selectedCount = useMemo(
     () => getSelectedCount(leads.length),
     [selectedRows, selectAllAcrossPages, leads.length, getSelectedCount]
@@ -122,36 +78,80 @@ export function LeadListContainer() {
   // Action handlers
   const handleEditLead = (lead: Lead) => {
     console.log("Edit lead:", lead);
-    // TODO: Implement edit lead modal
   };
 
   const handleDeleteLead = (lead: Lead) => {
     console.log("Delete lead:", lead);
-    // TODO: Implement delete confirmation
   };
 
   const handleRowClick = (lead: Lead) => {
     console.log("Row clicked:", lead);
-    // TODO: Implement row click action (e.g., open detail view)
+  };
+
+  // Pagination handlers
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+  };
+
+  const handleItemsPerPageChange = (items: number) => {
+    setItemsPerPage(items);
+    setCurrentPage(1);
+  };
+
+  // Toolbar handlers
+  const handleTabChange = (tab: string) => {
+    setActiveTab(tab);
+    console.log("Tab changed:", tab);
+  };
+
+  const handleSearchChange = (value: string) => {
+    setSearchValue(value);
+    console.log("Search:", value);
+  };
+
+  const handleFilterClick = (filter: string) => {
+    console.log("Filter clicked:", filter);
+  };
+
+  const handleAddLeadClick = () => {
+    console.log("Add lead clicked");
   };
 
   return (
-    <LeadTablePresenter
-      leads={leads}
-      isLoading={isLoading}
-      isAllSelected={isAllSelected}
-      isIndeterminate={isIndeterminate}
-      hasSelectedLeads={hasSelectedLeads}
-      selectedCount={selectedCount}
-      totalCount={leads.length}
-      showSelectAllBanner={showSelectAllBanner}
-      onSelectAllChange={handleSelectAllChange}
-      onSelectAllAcrossPages={handleSelectAllAcrossPages}
-      onCheckboxChange={handleCheckboxChange}
-      isLeadSelected={isLeadSelected}
-      onEditClick={handleEditLead}
-      onDeleteClick={handleDeleteLead}
-      onRowClick={handleRowClick}
-    />
+    <div className="bg-white border border-[#e2e6f0] overflow-hidden shadow-sm">
+      {/* Toolbar */}
+      <LeadToolbarPresenter
+        activeTab={activeTab}
+        onTabChange={handleTabChange}
+        searchValue={searchValue}
+        onSearchChange={handleSearchChange}
+        onFilterClick={handleFilterClick}
+        onAddLeadClick={handleAddLeadClick}
+      />
+
+      {/* Table */}
+      <LeadTablePresenter
+        leads={leads}
+        isLoading={isLoading}
+        isAllSelected={isAllSelected}
+        isIndeterminate={isIndeterminate}
+        hasSelectedLeads={hasSelectedLeads}
+        selectedCount={selectedCount}
+        totalCount={leads.length}
+        showSelectAllBanner={showSelectAllBanner}
+        onSelectAllChange={handleSelectAllChange}
+        onSelectAllAcrossPages={handleSelectAllAcrossPages}
+        onCheckboxChange={handleCheckboxChange}
+        isLeadSelected={isLeadSelected}
+        onEditClick={handleEditLead}
+        onDeleteClick={handleDeleteLead}
+        onRowClick={handleRowClick}
+        currentPage={currentPage}
+        totalPages={totalPages}
+        itemsPerPage={itemsPerPage}
+        onPageChange={handlePageChange}
+        onItemsPerPageChange={handleItemsPerPageChange}
+      />
+    </div>
   );
 }

@@ -1,15 +1,29 @@
 import { LeadListContainer } from "@/components/leads";
+import { StatCard, ActionCard, SectionHeading } from "@/components/shared";
+import { stats, adminActions } from "@/mocks";
 
 export default function LeadsPage() {
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-3xl font-bold mb-2">Leads</h2>
-        <p className="text-gray-600">
-          Manage and track your sales leads. This is where you'll see all your potential customers.
-        </p>
+      {/* Stats */}
+      <div className="grid grid-cols-4 gap-4">
+        {stats.map((item) => (
+          <StatCard key={item.title} {...item} />
+        ))}
       </div>
 
+      {/* Action Required */}
+      <div>
+        <SectionHeading title="Admin Action Required" />
+
+        <div className="grid grid-cols-4 gap-4">
+          {adminActions.map((item) => (
+            <ActionCard key={item.title} {...item} />
+          ))}
+        </div>
+      </div>
+
+      {/* Leads Table */}
       <LeadListContainer />
     </div>
   );

@@ -57,7 +57,7 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
-  --background: oklch(1 0 0);
+  --background: #f0f2f7;
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
@@ -179,13 +179,63 @@
    TABLE STYLES
    ============================================================ */
 
+/* Table CSS Variables */
+:root {
+  --table-header-bg: #f4f6fb;
+  --table-border: #e2e6f0;
+  --table-row-hover: #f8faff;
+  --table-text-primary: #202638;
+  --table-text-secondary: #7a84a0;
+  --table-text-muted: #98a2b3;
+  --table-accent: #00b87a;
+}
+
+.dark {
+  --table-header-bg: rgba(10, 154, 143, 0.08);
+  --table-border: oklch(1 0 0 / 10%);
+  --table-row-hover: rgba(10, 154, 143, 0.05);
+  --table-text-primary: #f0f0f0;
+  --table-text-secondary: #a0a8b8;
+  --table-text-muted: #6b7280;
+  --table-accent: #00b87a;
+}
+
 /* Table Container */
 .data-table-container {
-  border-radius: 1rem;
-  border: 1px solid var(--border);
+  border-radius: 0;
+  border: none;
   background-color: var(--card);
-  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
   overflow: hidden;
+}
+
+/* Lead Table Specific Styles */
+.lead-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.lead-table thead {
+  background-color: var(--table-header-bg);
+  border-bottom: 1px solid var(--table-border);
+}
+
+.lead-table th {
+  text-align: left;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 600;
+  color: var(--table-text-secondary);
+  padding: 1rem;
+}
+
+.lead-table tbody tr {
+  border-bottom: 1px solid var(--table-border);
+  transition: background-color 0.15s ease;
+}
+
+.lead-table tbody tr:hover {
+  background-color: var(--table-row-hover);
 }
 
 /* Base Table Styles */
@@ -199,15 +249,15 @@
 
 /* Table Header */
 [data-slot="table-header"] {
-  background-color: rgba(10, 154, 143, 0.08);
+  background-color: #f4f6fb;
 }
 
 [data-slot="table-header"] [data-slot="table-row"] {
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid #e2e6f0;
 }
 
 [data-slot="table-header"] [data-slot="table-row"]:hover {
-  background-color: rgba(10, 154, 143, 0.08);
+  background-color: #f4f6fb;
 }
 
 /* Table Head Cells */
@@ -275,3 +325,108 @@
     height: 2.25rem;
   }
 }
+
+/* ============================================================
+   TYPOGRAPHY UTILITIES
+   ============================================================ */
+
+/* Text Sizes */
+.text-2xs {
+  font-size: 0.625rem;    /* 10px */
+  line-height: 0.875rem;  /* 14px */
+}
+
+.text-2xs-plus {
+  font-size: 0.65625rem;  /* 10.5px */
+  line-height: 0.9375rem; /* 15px */
+}
+
+.text-xs-minus {
+  font-size: 0.6875rem;   /* 11px */
+  line-height: 1rem;      /* 16px */
+}
+
+.text-xs-plus {
+  font-size: 0.8125rem;   /* 13px */
+  line-height: 1.125rem;  /* 18px */
+}
+
+.text-xl-plus {
+  font-size: 1.375rem;    /* 22px */
+  line-height: 1.75rem;   /* 28px */
+}
+
+/* Text Colors */
+.text-label {
+  color: #7f8aa3;
+}
+
+.text-primary-dark {
+  color: #202638;
+}
+
+.text-success {
+  color: #00b87a;
+}
+
+.text-danger {
+  color: #e02d4f;
+}
+
+.text-whatsapp {
+  color: #25D366;
+}
+
+/* Card Styles */
+.stat-card {
+  position: relative;
+  overflow: hidden;
+  background-color: white;
+  border: 1px solid #e2e6f0;
+  border-radius: 1rem;
+  padding: 0;
+  min-height: 7rem;
+  width: 100%;
+  cursor: pointer;
+  transition: all 150ms ease;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.stat-card:hover {
+  transform: translateY(-0.125rem);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+  border-color: #cfd6e4;
+}
+
+.stat-card-accent {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 0.1875rem;
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+.stat-card:hover .stat-card-accent {
+  opacity: 1;
+}
+
+/* Action Button Styles */
+.action-btn {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.5rem;
+  border: 1px solid #e2e6f0;
+  background-color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 150ms ease;
+}
+
+.action-btn:hover {
+  background-color: #f4f6fb;
+}
+

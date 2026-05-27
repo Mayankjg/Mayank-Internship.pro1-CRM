@@ -2,14 +2,33 @@
 export interface Lead {
   id: number;
   name: string;
-  email: string;
+  email?: string;
   phone: string;
-  status: LeadStatus;
+  status?: LeadStatus;
   source?: string;
   company?: string;
   notes?: string;
-  createdAt: Date;
-  updatedAt: Date;
+  createdAt?: Date;
+  updatedAt?: Date;
+
+  // Extended fields for CRM UI
+  initials?: string;
+  business?: string;
+  sourceVariant?: string;
+  stage?: string;
+  stageVariant?: string;
+  priority?: string;
+  priorityVariant?: string;
+  action?: string;
+  actionDesc?: string;
+  followUpDate?: string;
+  followUpTime?: string;
+  product?: string;
+  productType?: string;
+  assignedTo?: string;
+  assignedInitials?: string;
+  lastActivity?: string;
+  activityNote?: string;
 }
 
 export type LeadStatus = "new" | "contacted" | "qualified" | "converted" | "lost";
