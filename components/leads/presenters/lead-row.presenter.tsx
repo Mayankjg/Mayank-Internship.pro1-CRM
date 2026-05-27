@@ -3,6 +3,7 @@
 import { Phone, MessageCircle, Mail, Eye, Monitor, CreditCard } from "lucide-react";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { Lead } from "@/types/lead";
 
@@ -35,30 +36,6 @@ const assignedColors = [
 ];
 
 type BadgeVariant = "blue" | "green" | "purple" | "pink" | "orange" | "gray" | "yellow" | "red";
-
-const badgeVariants: Record<BadgeVariant, string> = {
-  blue: "bg-blue-100 text-blue-700 border border-blue-200",
-  green: "bg-green-100 text-green-700 border border-green-200",
-  purple: "bg-purple-100 text-purple-700 border border-purple-200",
-  pink: "bg-pink-100 text-pink-700 border border-pink-200",
-  orange: "bg-orange-100 text-orange-700 border border-orange-200",
-  gray: "bg-gray-100 text-gray-600 border border-gray-200",
-  yellow: "bg-yellow-100 text-yellow-700 border border-yellow-200",
-  red: "bg-red-100 text-red-700 border border-red-200",
-};
-
-function Badge({ children, variant = "gray" }: { children: React.ReactNode; variant?: BadgeVariant }) {
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold whitespace-nowrap",
-        badgeVariants[variant] || badgeVariants.gray
-      )}
-    >
-      {children}
-    </span>
-  );
-}
 
 export function LeadRowPresenter({
   lead,

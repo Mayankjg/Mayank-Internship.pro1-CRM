@@ -17,10 +17,7 @@ export function ProductHeaderPresenter({ onAddClick }: ProductHeaderPresenterPro
         </div>
         <p className="text-gray-500 mt-1">Manage products that can be associated with leads.</p>
       </div>
-      <Button
-        onClick={onAddClick}
-        className="bg-black hover:bg-zinc-800 text-white rounded-lg px-4 h-9 shadow-sm cursor-pointer"
-      >
+      <Button onClick={onAddClick}>
         <Plus className="h-4 w-4 mr-1" /> New Product
       </Button>
     </div>

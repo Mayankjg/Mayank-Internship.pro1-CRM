@@ -1,5 +1,9 @@
-import { LeadListContainer } from "@/components/leads";
-import { StatCard, ActionCard, SectionHeading } from "@/components/shared";
+import {
+  LeadListContainer,
+  StatCardPresenter,
+  ActionCardPresenter,
+  SectionHeadingPresenter,
+} from "@/components/leads";
 import { stats, adminActions } from "@/mocks";
 
 export default function LeadsPage() {
@@ -8,17 +12,17 @@ export default function LeadsPage() {
       {/* Stats */}
       <div className="grid grid-cols-4 gap-4">
         {stats.map((item) => (
-          <StatCard key={item.title} {...item} />
+          <StatCardPresenter key={item.title} {...item} />
         ))}
       </div>
 
       {/* Action Required */}
       <div>
-        <SectionHeading title="Admin Action Required" />
+        <SectionHeadingPresenter title="Admin Action Required" />
 
         <div className="grid grid-cols-4 gap-4">
           {adminActions.map((item) => (
-            <ActionCard key={item.title} {...item} />
+            <ActionCardPresenter key={item.title} {...item} />
           ))}
         </div>
       </div>

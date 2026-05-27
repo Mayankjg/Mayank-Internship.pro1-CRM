@@ -7,6 +7,7 @@ export const stats: Stat[] = [
     change: "+18.6%",
     description: "vs last 30 days",
     color: "bg-green-100",
+    icon: "users",
   },
   {
     title: "New / Unassigned",
@@ -14,6 +15,7 @@ export const stats: Stat[] = [
     change: "-8%",
     description: "Needs attention",
     color: "bg-blue-100",
+    icon: "user-plus",
   },
   {
     title: "Today's Follow-Ups",
@@ -21,6 +23,7 @@ export const stats: Stat[] = [
     change: "+12%",
     description: "Scheduled today",
     color: "bg-yellow-100",
+    icon: "calendar",
   },
   {
     title: "Missed Follow-Ups",
@@ -28,6 +31,7 @@ export const stats: Stat[] = [
     change: "+25%",
     description: "Action required",
     color: "bg-red-100",
+    icon: "alert-circle",
   },
   {
     title: "Hot Leads",
@@ -35,6 +39,7 @@ export const stats: Stat[] = [
     change: "+15%",
     description: "High priority",
     color: "bg-orange-100",
+    icon: "flame",
   },
   {
     title: "Demo Scheduled",
@@ -42,6 +47,7 @@ export const stats: Stat[] = [
     change: "+23%",
     description: "Upcoming demos",
     color: "bg-purple-100",
+    icon: "monitor",
   },
   {
     title: "Won This Month",
@@ -49,6 +55,7 @@ export const stats: Stat[] = [
     change: "+32%",
     description: "Revenue $18,450",
     color: "bg-emerald-100",
+    icon: "trophy",
   },
   {
     title: "Closed Leads",
@@ -56,5 +63,6 @@ export const stats: Stat[] = [
     change: "+11%",
     description: "Total closed all time",
     color: "bg-cyan-100",
+    icon: "check-circle",
   },
 ];

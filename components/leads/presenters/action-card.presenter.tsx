@@ -12,7 +12,7 @@ interface Props {
   urgent?: boolean;
 }
 
-export default function ActionCard({
+export function ActionCardPresenter({
   title,
   value,
   action,
@@ -25,22 +25,24 @@ export default function ActionCard({
   return (
     <Card
       className={cn(
-        "bg-white transition-all hover:-translate-y-1",
-        urgent ? "border-red-200 bg-red-50" : "border-[#e2e6f0]"
+        "stat-card group",
+        urgent && "border-red-200 bg-red-50"
       )}
     >
-      <CardContent className="p-4">
-        <h2 className={cn("text-3xl font-bold", textColor)}>
-          {value}
-        </h2>
+      <CardContent className="p-3.5 flex flex-col justify-between h-full">
+        <div>
+          <h2 className={cn("text-3xl font-bold", textColor)}>
+            {value}
+          </h2>
 
-        <p className="text-[#7a84a0] mt-2 text-sm">
-          {title}
-        </p>
+          <p className="text-label mt-2 text-sm">
+            {title}
+          </p>
+        </div>
 
         <Button
           variant="link"
-          className="mt-3 p-0 h-auto text-sm font-semibold text-[#00b87a] hover:text-[#00a06a]"
+          className="mt-auto p-0 h-auto text-sm font-semibold text-success hover:text-[#00a06a] justify-start cursor-pointer"
         >
           {action}
         </Button>

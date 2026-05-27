@@ -4,4 +4,5 @@ export interface Stat {
   change: string;
   description: string;
   color: string;
+  icon: string;
 }

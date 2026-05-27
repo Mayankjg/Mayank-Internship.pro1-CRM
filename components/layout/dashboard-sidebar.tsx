@@ -6,7 +6,6 @@ import { memo, useState } from "react";
 import { cn } from "@/lib/utils";
 import {
   LayoutDashboard,
-  Users,
   UserPlus,
   Settings,
   Menu,
@@ -38,7 +37,6 @@ const navItems: NavItem[] = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { label: "Leads", href: "/leads", icon: UserPlus },
   { label: "Contacts", href: "/contacts", icon: Contact },
-  { label: "Customers", href: "/customers", icon: Users },
   { label: "Products", href: "/products", icon: Package },
   { label: "Tags", href: "/tags", icon: Tag },
   { label: "Categories", href: "/categories", icon: Tags },

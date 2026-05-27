@@ -1,7 +1,6 @@
 "use client";
 
 import { Pencil, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { TableCell, TableRow } from "@/components/ui/table";
 import type { Product } from "@/types/product";
@@ -19,21 +18,9 @@ export function ProductRowPresenter({ product, onEdit, onDelete }: ProductRowPre
         {product.name}
       </TableCell>
       <TableCell>
-        {product.active ? (
-          <Badge
-            variant="default"
-            className="bg-zinc-950 text-white hover:bg-zinc-900 h-5 font-semibold text-[10px] uppercase tracking-wider px-2.5 rounded-full"
-          >
-            Active
-          </Badge>
-        ) : (
-          <Badge
-            variant="outline"
-            className="bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-100/80 h-5 font-semibold text-[10px] uppercase tracking-wider px-2.5 rounded-full"
-          >
-            Inactive
-          </Badge>
-        )}
+        <Badge variant={product.active ? "active" : "inactive"}>
+          {product.active ? "Active" : "Inactive"}
+        </Badge>
       </TableCell>
       <TableCell className="text-muted-foreground font-medium">
         {product.createdAt}
