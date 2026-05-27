@@ -6,8 +6,8 @@ import {
   type CreateOrgPayload,
   type JoinOrgPayload,
 } from "@/services/org-service";
-import { useAppStore } from "@/stores/app-store";
-import { toActiveOrg } from "@/types";
+import { useOrgStore } from "@/stores/org-store";
+import { toActiveOrgFromList, toActiveOrgFromData } from "@/types";
 import { getUserFriendlyError } from "@/lib/errors";
 
 export { type CreateOrgPayload, type JoinOrgPayload };
@@ -23,7 +23,7 @@ export const orgKeys = {
 
 /* =========================
    useMyOrg
-   Fetch current user's active organization.
+   Fetch current user's organizations list.
    Returns null if user has no org yet ("homeless" state).
 ========================= */
 
@@ -32,11 +32,9 @@ export function useMyOrg() {
     queryKey: orgKeys.myOrg,
     queryFn:  () => orgService.getMyOrganizations().then((res) => res.data),
     select:   (response: any) => {
-      if (!response.success || !response.data?.organization) return null;
-      return toActiveOrg(
-        response.data.organization,
-        response.data.membership
-      );
+      if (!response.success || !response.data?.organizations?.length) return null;
+      // Return full list mapped to ActiveOrg[]
+      return response.data.organizations.map(toActiveOrgFromList);
     },
     retry: false, // 404 = no org — don't retry
   });
@@ -44,16 +42,17 @@ export function useMyOrg() {
 
 /* =========================
    useCreateOrg
-   POST /v1/org  — user creates a new organization and becomes ADMIN
+   POST /v1/organizations/ — user creates a new organization and becomes ADMIN
 ========================= */
 
 export function useCreateOrg() {
-  const router   = useRouter();
-  const setOrg   = useAppStore((state: any) => state.setOrg);
+  const router = useRouter();
+  const setOrg = useOrgStore((state) => state.setOrg);
 
   const mutation = useMutation({
     // res.data → ApiResponse<CreateOrgData>
-    // = { success, message, data: { organization, membership } }
+    // = { success, message, data: { organization } }
+    // membership is NOT returned — creator is always admin (handled server-side)
     mutationFn: async (payload: CreateOrgPayload) => {
       const res = await orgService.create(payload);
 
@@ -72,10 +71,8 @@ export function useCreateOrg() {
     },
 
     onSuccess: (response) => {
-      const activeOrg = toActiveOrg(
-        response.data.organization,
-        response.data.membership
-      );
+      // Creator is always admin — role is not in the response
+      const activeOrg = toActiveOrgFromData(response.data.organization, "admin");
       setOrg(activeOrg);
       toast.success(
         response.message ?? `${activeOrg.name} has been created successfully.`
@@ -96,12 +93,12 @@ export function useCreateOrg() {
 
 /* =========================
    useJoinOrg
-   POST /v1/org/join  — user joins via invitation token or invite code
+   POST /v1/org/join — user joins via invitation token or invite code
 ========================= */
 
 export function useJoinOrg() {
   const router = useRouter();
-  const setOrg = useAppStore((state: any) => state.setOrg);
+  const setOrg = useOrgStore((state) => state.setOrg);
 
   const mutation = useMutation({
     // res.data → ApiResponse<JoinOrgData>
@@ -124,9 +121,10 @@ export function useJoinOrg() {
     },
 
     onSuccess: (response) => {
-      const activeOrg = toActiveOrg(
+      // Role comes from membership returned by the join endpoint
+      const activeOrg = toActiveOrgFromData(
         response.data.organization,
-        response.data.membership
+        response.data.membership.role
       );
       setOrg(activeOrg);
       toast.success(

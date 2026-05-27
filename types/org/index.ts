@@ -2,10 +2,12 @@ export * from "./org.constants";
 
 export type {
   OrganizationData,
+  OrgListItem,
   UserOrgRole,
   CreateOrgData,
+  ListOrgsData,
+  GetOrgData,
   JoinOrgData,
-  MyOrgData,
 } from "./org.api";
 
 export type {
@@ -16,4 +18,4 @@ export type {
 } from "./org.payload";
 
 export type { ActiveOrg } from "./org.ui";
-export { toActiveOrg } from "./org.ui";
+export { toActiveOrgFromList, toActiveOrgFromData } from "./org.ui";

@@ -11,6 +11,10 @@ import type {
   RegisterData,
   RefreshData,
   MeData,
+  LogoutData,
+  ForgotPasswordData,
+  VerifyOtpData,
+  ResetPasswordData,
 } from "@/types";
 
 // Re-export payloads so hooks import from the service layer only
@@ -23,11 +27,14 @@ export type {
 };
 
 // Typed response aliases
-export type LoginResponse    = ApiResponse<LoginData>;
-export type RegisterResponse = ApiResponse<RegisterData>;
-export type RefreshResponse  = ApiResponse<RefreshData>;
-export type MeResponse       = ApiResponse<MeData>;
-export type LogoutResponse   = ApiResponse<null>;
+export type LoginResponse          = ApiResponse<LoginData>;
+export type RegisterResponse       = ApiResponse<RegisterData>;
+export type RefreshResponse        = ApiResponse<RefreshData>;
+export type MeResponse             = ApiResponse<MeData>;
+export type LogoutResponse         = ApiResponse<LogoutData>;
+export type ForgotPasswordResponse = ApiResponse<ForgotPasswordData>;
+export type VerifyOtpResponse      = ApiResponse<VerifyOtpData>;
+export type ResetPasswordResponse  = ApiResponse<ResetPasswordData>;
 
 export const authService = {
   // POST /v1/auth/login
@@ -57,13 +64,13 @@ export const authService = {
 
   // POST /v1/auth/forgot-password
   forgotPassword: (payload: ForgotPasswordPayload) =>
-    api.post<ApiResponse<null>>(API_ENDPOINTS.AUTH.FORGOT_PASSWORD, payload),
+    api.post<ForgotPasswordResponse>(API_ENDPOINTS.AUTH.FORGOT_PASSWORD, payload),
 
   // POST /v1/auth/verify-otp
   verifyOtp: (payload: VerifyOtpPayload) =>
-    api.post<ApiResponse<null>>(API_ENDPOINTS.AUTH.VERIFY_OTP, payload),
+    api.post<VerifyOtpResponse>(API_ENDPOINTS.AUTH.VERIFY_OTP, payload),
 
   // POST /v1/auth/reset-password
   resetPassword: (payload: ResetPasswordPayload) =>
-    api.post<ApiResponse<null>>(API_ENDPOINTS.AUTH.RESET_PASSWORD, payload),
+    api.post<ResetPasswordResponse>(API_ENDPOINTS.AUTH.RESET_PASSWORD, payload),
 };

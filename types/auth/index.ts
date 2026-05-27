@@ -6,6 +6,10 @@ export type {
   RegisterData,
   RefreshData,
   MeData,
+  LogoutData,
+  ForgotPasswordData,
+  VerifyOtpData,
+  ResetPasswordData,
 } from "./auth.api";
 
 export type {

@@ -127,11 +127,22 @@ export function useLogin(options?: LoginOptions) {
 
       // Check if user already belongs to an org.
       // New users are "homeless" — no org yet — send to /organization.
+      // Users with 1 org → auto-select → dashboard.
+      // Users with 2+ orgs → organization selector page.
       try {
         const orgRes = await orgService.getMyOrganizations();
-        if (orgRes.data.success && orgRes.data.data?.organization) {
-          router.replace("/dashboard");
+        const orgCount = orgRes.data.data?.organizations?.length ?? 0;
+
+        if (orgRes.data.success && orgCount > 0) {
+          if (orgCount === 1) {
+            // Single org — auto-select and go to dashboard
+            router.replace("/dashboard");
+          } else {
+            // Multiple orgs — show selector
+            router.replace("/select-organization");
+          }
         } else {
+          // No orgs — create or join
           router.replace("/organization");
         }
       } catch {

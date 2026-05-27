@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -10,11 +9,16 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ArrowLeft, Mail, Key } from "lucide-react";
 import { AuthCard } from "./auth-card";
-import { toast } from "sonner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useJoinOrg } from "@/hooks/use-org";
 
-const joinByEmailSchema = z.object({
-  inviteEmail: z.string().email("Invalid email address"),
+// invitationToken — the token from the email invite link (inv_...)
+const joinByTokenSchema = z.object({
+  invitationToken: z
+    .string()
+    .trim()
+    .min(6, "Invitation token must be at least 6 characters")
+    .max(255),
 });
 
 const joinByCodeSchema = z.object({
@@ -25,70 +29,40 @@ const joinByCodeSchema = z.object({
     .max(50),
 });
 
-type JoinByEmailFormData = z.infer<typeof joinByEmailSchema>;
-type JoinByCodeFormData = z.infer<typeof joinByCodeSchema>;
+type JoinByTokenFormData = z.infer<typeof joinByTokenSchema>;
+type JoinByCodeFormData  = z.infer<typeof joinByCodeSchema>;
 
 interface JoinOrganizationFormProps {
   onBack: () => void;
 }
 
 export function JoinOrganizationForm({ onBack }: JoinOrganizationFormProps) {
-  const [isLoading, setIsLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<"email" | "code">("email");
-  const router = useRouter();
+  const joinOrgMutation = useJoinOrg();
+  // router, toast, and success handling are all inside useJoinOrg
 
-  const emailForm = useForm<JoinByEmailFormData>({
-    resolver: zodResolver(joinByEmailSchema),
-    defaultValues: {
-      inviteEmail: "",
-    },
+  const isPending = joinOrgMutation.isPending;
+
+  const tokenForm = useForm<JoinByTokenFormData>({
+    resolver: zodResolver(joinByTokenSchema),
+    defaultValues: { invitationToken: "" },
   });
 
   const codeForm = useForm<JoinByCodeFormData>({
     resolver: zodResolver(joinByCodeSchema),
-    defaultValues: {
-      inviteCode: "",
-    },
+    defaultValues: { inviteCode: "" },
   });
 
-  const onSubmitEmail = async (data: JoinByEmailFormData) => {
-    setIsLoading(true);
-    try {
-      // TODO: Call API to join by email
-      console.log("Joining by email:", data);
-      
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 1500));
-      
-      toast.success("Successfully joined organization!");
-      router.replace("/dashboard");
-    } catch (error) {
-      toast.error("Failed to join organization. Please check your invite.");
-    } finally {
-      setIsLoading(false);
-    }
+  const onSubmitToken = (data: JoinByTokenFormData) => {
+    joinOrgMutation.mutate({ invitationToken: data.invitationToken });
   };
 
-  const onSubmitCode = async (data: JoinByCodeFormData) => {
-    setIsLoading(true);
-    try {
-      // TODO: Call API to join by code
-      console.log("Joining by code:", data);
-      
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 1500));
-      
-      toast.success("Successfully joined organization!");
-      router.replace("/dashboard");
-    } catch (error) {
-      toast.error("Invalid invite code. Please try again.");
-    } finally {
-      setIsLoading(false);
-    }
+  const onSubmitCode = (data: JoinByCodeFormData) => {
+    joinOrgMutation.mutate({ inviteCode: data.inviteCode });
   };
 
   return (
-    <AuthCard isLoading={isLoading}>
+    <AuthCard isLoading={isPending}>
       <motion.div
         initial={{ opacity: 0, y: 4 }}
         animate={{ opacity: 1, y: 0 }}
@@ -99,7 +73,7 @@ export function JoinOrganizationForm({ onBack }: JoinOrganizationFormProps) {
           size="sm"
           onClick={onBack}
           className="mb-4 -ml-2"
-          disabled={isLoading}
+          disabled={isPending}
         >
           <ArrowLeft className="h-4 w-4 mr-2" />
           Back
@@ -125,44 +99,41 @@ export function JoinOrganizationForm({ onBack }: JoinOrganizationFormProps) {
           </TabsList>
 
           <TabsContent value="email" className="mt-6">
-            <form onSubmit={emailForm.handleSubmit(onSubmitEmail)} className="space-y-5">
+            <form onSubmit={tokenForm.handleSubmit(onSubmitToken)} className="space-y-5">
               <div>
-                <label
-                  htmlFor="inviteEmail"
-                  className="block text-sm font-medium text-foreground mb-2"
-                >
-                  Invitation Email
+                <label htmlFor="invitationToken" className="block text-sm font-medium text-foreground mb-2">
+                  Invitation Token
                 </label>
                 <div className="relative">
                   <div className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
                     <Mail className="h-4 w-4" />
                   </div>
                   <Input
-                    {...emailForm.register("inviteEmail")}
-                    id="inviteEmail"
-                    type="email"
-                    placeholder="you@example.com"
-                    className="h-11 pl-10"
-                    disabled={isLoading}
+                    {...tokenForm.register("invitationToken")}
+                    id="invitationToken"
+                    type="text"
+                    placeholder="inv_5f4a8b2c9d..."
+                    className="h-11 pl-10 font-mono"
+                    disabled={isPending}
                     autoFocus
                   />
                 </div>
-                {emailForm.formState.errors.inviteEmail && (
+                {tokenForm.formState.errors.invitationToken && (
                   <p className="text-sm font-medium text-destructive mt-1 animate-in fade-in duration-200">
-                    {emailForm.formState.errors.inviteEmail.message}
+                    {tokenForm.formState.errors.invitationToken.message}
                   </p>
                 )}
                 <p className="text-xs text-muted-foreground mt-2">
-                  You've received an invitation to join an organization
+                  Paste the invitation token from the email you received
                 </p>
               </div>
 
               <Button
                 type="submit"
                 className="w-full h-11 text-base font-medium rounded-xl bg-gradient-to-r from-indigo-500 via-indigo-600 to-violet-600 hover:from-indigo-600 hover:via-violet-600 hover:to-violet-700 text-white shadow-lg transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-[1.02] hover:shadow-xl active:scale-[0.98] disabled:hover:scale-100 disabled:active:scale-100 disabled:opacity-70"
-                disabled={isLoading}
+                disabled={isPending}
               >
-                {isLoading ? "Joining..." : "Join Organization"}
+                {isPending ? "Joining..." : "Join Organization"}
               </Button>
             </form>
           </TabsContent>
@@ -170,10 +141,7 @@ export function JoinOrganizationForm({ onBack }: JoinOrganizationFormProps) {
           <TabsContent value="code" className="mt-6">
             <form onSubmit={codeForm.handleSubmit(onSubmitCode)} className="space-y-5">
               <div>
-                <label
-                  htmlFor="inviteCode"
-                  className="block text-sm font-medium text-foreground mb-2"
-                >
+                <label htmlFor="inviteCode" className="block text-sm font-medium text-foreground mb-2">
                   Invitation Code
                 </label>
                 <div className="relative">
@@ -184,10 +152,9 @@ export function JoinOrganizationForm({ onBack }: JoinOrganizationFormProps) {
                     {...codeForm.register("inviteCode")}
                     id="inviteCode"
                     type="text"
-                    placeholder="inv_5f4a8b2c9d..."
+                    placeholder="ABC123"
                     className="h-11 pl-10 font-mono"
-                    disabled={isLoading}
-                    autoFocus
+                    disabled={isPending}
                   />
                 </div>
                 {codeForm.formState.errors.inviteCode && (
@@ -196,16 +163,16 @@ export function JoinOrganizationForm({ onBack }: JoinOrganizationFormProps) {
                   </p>
                 )}
                 <p className="text-xs text-muted-foreground mt-2">
-                  Enter the invitation code shared with you
+                  Enter the short invite code shared with you
                 </p>
               </div>
 
               <Button
                 type="submit"
                 className="w-full h-11 text-base font-medium rounded-xl bg-gradient-to-r from-indigo-500 via-indigo-600 to-violet-600 hover:from-indigo-600 hover:via-violet-600 hover:to-violet-700 text-white shadow-lg transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-[1.02] hover:shadow-xl active:scale-[0.98] disabled:hover:scale-100 disabled:active:scale-100 disabled:opacity-70"
-                disabled={isLoading}
+                disabled={isPending}
               >
-                {isLoading ? "Joining..." : "Join Organization"}
+                {isPending ? "Joining..." : "Join Organization"}
               </Button>
             </form>
           </TabsContent>

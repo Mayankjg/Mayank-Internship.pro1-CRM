@@ -7,3 +7,4 @@ export { AuthLogoutListener } from "./auth-logout-listener";
 export { OrganizationChoice } from "./organization-choice";
 export { CreateOrganizationForm } from "./create-organization-form";
 export { JoinOrganizationForm } from "./join-organization-form";
+export { OrganizationSelector } from "./organization-selector";

@@ -48,3 +48,23 @@ export interface RefreshData {
 export interface MeData {
   user: UserData;
 }
+
+// ─── POST /v1/auth/logout ────────────────────────────────────────────────────
+// Server clears the HttpOnly refresh-token cookie; no data payload expected
+
+export type LogoutData = Record<string, never>;
+
+// ─── POST /v1/auth/forgot-password ───────────────────────────────────────────
+// Server sends an OTP to the provided email; no sensitive data returned
+
+export type ForgotPasswordData = Record<string, never>;
+
+// ─── POST /v1/auth/verify-otp ────────────────────────────────────────────────
+// Server validates the OTP; no extra data returned beyond success + message
+
+export type VerifyOtpData = Record<string, never>;
+
+// ─── POST /v1/auth/reset-password ────────────────────────────────────────────
+// Server resets the password; no extra data returned beyond success + message
+
+export type ResetPasswordData = Record<string, never>;

@@ -1,8 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import { motion } from "framer-motion";
-import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -10,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Building2, ArrowLeft, Globe, Phone, MapPin } from "lucide-react";
 import { AuthCard } from "./auth-card";
-import { toast } from "sonner";
 import { useCreateOrg } from "@/hooks/use-org";
 
 const createOrgSchema = z.object({
@@ -38,8 +36,8 @@ interface CreateOrganizationFormProps {
 }
 
 export function CreateOrganizationForm({ onBack }: CreateOrganizationFormProps) {
-  const router = useRouter();
   const createOrgMutation = useCreateOrg();
+  // router, toast, and success handling are all inside useCreateOrg
 
   const form = useForm<CreateOrgFormData>({
     resolver: zodResolver(createOrgSchema),
@@ -70,15 +68,7 @@ export function CreateOrganizationForm({ onBack }: CreateOrganizationFormProps) 
   }, [form]);
 
   const onSubmit = (data: CreateOrgFormData) => {
-    createOrgMutation.mutate(data, {
-      onSuccess: () => {
-        toast.success("Organization created successfully!");
-        router.replace("/dashboard");
-      },
-      onError: (error: any) => {
-        toast.error(error?.message || "Failed to create organization");
-      },
-    });
+    createOrgMutation.mutate(data);
   };
 
   const isPending = createOrgMutation.isPending;
@@ -116,10 +106,7 @@ export function CreateOrganizationForm({ onBack }: CreateOrganizationFormProps) 
       >
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
           <div>
-            <label
-              htmlFor="name"
-              className="block text-sm font-medium text-foreground mb-2"
-            >
+            <label htmlFor="name" className="block text-sm font-medium text-foreground mb-2">
               Organization Name
             </label>
             <div className="relative">
@@ -144,10 +131,7 @@ export function CreateOrganizationForm({ onBack }: CreateOrganizationFormProps) 
           </div>
 
           <div>
-            <label
-              htmlFor="slug"
-              className="block text-sm font-medium text-foreground mb-2"
-            >
+            <label htmlFor="slug" className="block text-sm font-medium text-foreground mb-2">
               Slug
             </label>
             <Input
@@ -169,10 +153,7 @@ export function CreateOrganizationForm({ onBack }: CreateOrganizationFormProps) 
           </div>
 
           <div>
-            <label
-              htmlFor="website"
-              className="block text-sm font-medium text-foreground mb-2"
-            >
+            <label htmlFor="website" className="block text-sm font-medium text-foreground mb-2">
               Website (optional)
             </label>
             <div className="relative">
@@ -191,10 +172,7 @@ export function CreateOrganizationForm({ onBack }: CreateOrganizationFormProps) 
           </div>
 
           <div>
-            <label
-              htmlFor="phone"
-              className="block text-sm font-medium text-foreground mb-2"
-            >
+            <label htmlFor="phone" className="block text-sm font-medium text-foreground mb-2">
               Phone (optional)
             </label>
             <div className="relative">
@@ -213,10 +191,7 @@ export function CreateOrganizationForm({ onBack }: CreateOrganizationFormProps) 
           </div>
 
           <div>
-            <label
-              htmlFor="address"
-              className="block text-sm font-medium text-foreground mb-2"
-            >
+            <label htmlFor="address" className="block text-sm font-medium text-foreground mb-2">
               Address (optional)
             </label>
             <div className="relative">

@@ -4,18 +4,38 @@ import type { OrgRole } from "./org.constants";
  * Shapes of the `data` field inside ApiResponse<T> for org endpoints.
  */
 
-// ─── Organization entity ──────────────────────────────────────────────────────
+// ─── Full Organization entity — POST /create, GET /:id ───────────────────────
 
 export interface OrganizationData {
   id: string;
   name: string;
-  slug: string;               // used in org URL  e.g. "acme-solutions"
-  industry: string | null;
+  slug: string;
+  plan: string;
+  logo_url: string | null;
+  website: string | null;
+  phone: string | null;
+  address: string | null;
+  is_active: 0 | 1;
   created_at: string;
-  updated_at?: string;
+  updated_at: string;
 }
 
-// ─── User ↔ Org membership row (user_organization_roles table) ───────────────
+// ─── Org list item — GET /mine ────────────────────────────────────────────────
+// Lighter shape: no website/phone/address; role + joined_at embedded directly
+
+export interface OrgListItem {
+  id: string;
+  name: string;
+  slug: string;
+  plan: string;
+  logo_url: string | null;
+  is_active: 0 | 1;
+  role: OrgRole;       // current user's role in this org
+  joined_at: string;
+}
+
+// ─── User ↔ Org membership row ────────────────────────────────────────────────
+// Used for future invite / join endpoints; not returned by create or /mine
 
 export interface UserOrgRole {
   user_id: string;
@@ -24,23 +44,28 @@ export interface UserOrgRole {
   joined_at: string;
 }
 
-// ─── POST /v1/org  (create) → data ───────────────────────────────────────────
+// ─── POST /v1/organizations/ (create) → data ─────────────────────────────────
+// Server does NOT return membership in response; creator role handled server-side
 
 export interface CreateOrgData {
   organization: OrganizationData;
-  membership: UserOrgRole;     // creator is added as ADMIN automatically
 }
 
-// ─── POST /v1/org/join  (join via invite) → data ─────────────────────────────
+// ─── GET /v1/organizations/mine → data ───────────────────────────────────────
+
+export interface ListOrgsData {
+  organizations: OrgListItem[];
+}
+
+// ─── GET /v1/organizations/:id → data ────────────────────────────────────────
+
+export interface GetOrgData {
+  organization: OrganizationData;
+}
+
+// ─── POST /v1/org/join (join via invite) → data ───────────────────────────────
 
 export interface JoinOrgData {
-  organization: OrganizationData;
-  membership: UserOrgRole;
-}
-
-// ─── GET /v1/org/me  (current user's org) → data ─────────────────────────────
-
-export interface MyOrgData {
   organization: OrganizationData;
   membership: UserOrgRole;
 }

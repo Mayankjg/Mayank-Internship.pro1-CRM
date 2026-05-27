@@ -37,7 +37,7 @@ const REFRESH_BUFFER_MS = 30 * 1_000; // refresh 30s before expiry
 const api = axios.create({
   baseURL: API_BASE,
   withCredentials: true, // sends HttpOnly refresh-token cookie automatically
-  headers: { "Content-Type": "application/json" },
+  headers: { 'ngrok-skip-browser-warning': 'true', "Content-Type": "application/json" },
 });
 
 // ─── Internal state ───────────────────────────────────────────────────────────

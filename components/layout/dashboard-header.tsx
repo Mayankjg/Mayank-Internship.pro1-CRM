@@ -14,6 +14,7 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useState } from "react";
+import { OrganizationSwitcher } from "./organization-switcher";
 
 export function DashboardHeader() {
     const router = useRouter();
@@ -27,11 +28,9 @@ export function DashboardHeader() {
 
     return (
         <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between border-b bg-white/80 px-4 backdrop-blur-md sm:px-6">
-            <div className="flex items-center gap-4">
-                {/* Workspace/Tenant Label */}
-                <div className="flex items-center">
-                    <span className="text-sm font-medium text-gray-700">CRM Dashboard</span>
-                </div>
+            <div className="flex items-center gap-3">
+                {/* Organization Switcher */}
+                <OrganizationSwitcher />
             </div>
 
             <div className="flex items-center gap-2 md:gap-4">
