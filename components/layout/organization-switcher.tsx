@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Building2, ChevronsUpDown, Check } from "lucide-react";
+import { Building2, ChevronsUpDown, Check, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -27,17 +27,21 @@ export function OrganizationSwitcher() {
     router.refresh();
   };
 
+  const handleCreateOrg = () => {
+    router.push("/organization");
+  };
+
   // If no active org, show placeholder
   if (!activeOrg) {
     return (
       <Button
-        variant="ghost"
+        variant="outline"
         size="sm"
+        onClick={handleCreateOrg}
         className="gap-2 text-muted-foreground"
-        disabled
       >
-        <Building2 className="h-4 w-4" />
-        <span className="hidden sm:inline">No Organization</span>
+        <Plus className="h-4 w-4" />
+        <span className="hidden sm:inline">Create Organization</span>
       </Button>
     );
   }
@@ -109,6 +113,11 @@ export function OrganizationSwitcher() {
               )}
             </DropdownMenuItem>
           ))}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onClick={handleCreateOrg} className="cursor-pointer">
+            <Plus className="h-4 w-4 mr-2" />
+            Create or Join Organization
+          </DropdownMenuItem>
         </DropdownMenuContent>
       )}
     </DropdownMenu>
