@@ -16,6 +16,18 @@ export const API_ENDPOINTS = {
     BY_ID:  (id: string) => `/api/v1/organizations/${id}`, // GET - Get by ID
   },
 
+  LEADS: {
+    LIST:   (orgId: string) => `/api/v1/organizations/${orgId}/leads`,
+    CREATE: (orgId: string) => `/api/v1/organizations/${orgId}/leads`,
+    BY_ID:  (orgId: string, id: string) => `/api/v1/organizations/${orgId}/leads/${id}`,
+  },
+
+  CONTACTS: {
+    LIST:   (orgId: string) => `/api/v1/organizations/${orgId}/contacts`,
+    CREATE: (orgId: string) => `/api/v1/organizations/${orgId}/contacts`,
+    BY_ID:  (orgId: string, id: string) => `/api/v1/organizations/${orgId}/contacts/${id}`,
+  },
+
   CATEGORIES: {
     LIST:    (orgId: string) => `/api/v1/organizations/${orgId}/categories`,
     CREATE:  (orgId: string) => `/api/v1/organizations/${orgId}/categories`,

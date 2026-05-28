@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LeadRowPresenter } from "./lead-row.presenter";
 import Pagination from "@/components/shared/pagination";
-import type { Lead } from "@/types/lead";
+import type { UILead } from "@/types";
 
 const COLUMN_HEADERS = [
   "Lead",
@@ -28,7 +28,7 @@ const COLUMN_HEADERS = [
 ];
 
 export interface LeadTablePresenterProps {
-  leads: Lead[];
+  leads: UILead[];
   isLoading: boolean;
   isAllSelected: boolean;
   isIndeterminate: boolean;
@@ -38,11 +38,11 @@ export interface LeadTablePresenterProps {
   showSelectAllBanner: boolean;
   onSelectAllChange: (checked: boolean) => void;
   onSelectAllAcrossPages: () => void;
-  onCheckboxChange: (leadId: number, checked: boolean) => void;
-  isLeadSelected: (leadId: number) => boolean;
-  onEditClick?: (lead: Lead) => void;
-  onDeleteClick?: (lead: Lead) => void;
-  onRowClick?: (lead: Lead) => void;
+  onCheckboxChange: (leadId: string, checked: boolean) => void;
+  isLeadSelected: (leadId: string) => boolean;
+  onEditClick?: (lead: UILead) => void;
+  onDeleteClick?: (lead: UILead) => void;
+  onRowClick?: (lead: UILead) => void;
   // Pagination props
   currentPage: number;
   totalPages: number;

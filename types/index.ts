@@ -4,7 +4,10 @@
  */
 
 export type { ApiResponse } from "./api";
+export type { PaginationData } from "./common";
 export * from "./auth";
 export * from "./org";
+export * from "./lead";
+export * from "./contact";
 export * from "./category";
 export * from "./product";

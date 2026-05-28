@@ -1,5 +1,4 @@
 export type {
-  PaginationData,
   ProductData,
   ListProductsData,
   CreateProductData,

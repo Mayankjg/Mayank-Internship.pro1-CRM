@@ -1,24 +1,49 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import { toast } from "sonner";
 import { useLeadStore } from "@/stores/lead-store";
 import { LeadTablePresenter } from "../presenters/lead-table.presenter";
 import { LeadToolbarPresenter } from "../presenters/lead-toolbar.presenter";
-import { sampleLeads } from "@/mocks/leads";
-import type { Lead } from "@/types/lead";
+import { LeadFormDialogPresenter } from "../presenters/lead-form-dialog.presenter";
+import { useLeads, useCreateLead } from "@/hooks/use-lead";
+import { useOrgStore } from "@/stores/org-store";
+import type { UILead } from "@/types";
 
 export function LeadListContainer() {
-  const [leads] = useState<Lead[]>(sampleLeads);
-  const [isLoading] = useState(false);
+  // Get organization ID from store
+  const activeOrg = useOrgStore((state) => state.activeOrg);
+  const orgId = activeOrg?.id || "";
+
+  // Use the real leads hooks
+  const leadsQuery = useLeads(orgId);
+  const leads = leadsQuery.data?.leads || [];
+  const isLoading = leadsQuery.isLoading;
+  const createLead = useCreateLead(orgId);
   
   // Toolbar state
   const [activeTab, setActiveTab] = useState("All");
   const [searchValue, setSearchValue] = useState("");
   
+  // Form dialog state
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  
+  // Form field states
+  const [formTitle, setFormTitle] = useState("");
+  const [formSource, setFormSource] = useState("");
+  const [formNotes, setFormNotes] = useState("");
+  const [formFirstName, setFormFirstName] = useState("");
+  const [formLastName, setFormLastName] = useState("");
+  const [formEmail, setFormEmail] = useState("");
+  const [formPhone, setFormPhone] = useState("");
+  const [formMobile, setFormMobile] = useState("");
+  const [formCompany, setFormCompany] = useState("");
+  const [formJobTitle, setFormJobTitle] = useState("");
+  
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(25);
-  const totalItems = sampleLeads.length;
+  const totalItems = leads.length;
   const totalPages = Math.ceil(totalItems / itemsPerPage);
 
   const {
@@ -71,20 +96,20 @@ export function LeadListContainer() {
     setSelectAllAcrossPages(true);
   };
 
-  const handleCheckboxChange = (leadId: number, checked: boolean) => {
+  const handleCheckboxChange = (leadId: string, checked: boolean) => {
     toggleRowSelection(leadId, checked);
   };
 
   // Action handlers
-  const handleEditLead = (lead: Lead) => {
+  const handleEditLead = (lead: UILead) => {
     console.log("Edit lead:", lead);
   };
 
-  const handleDeleteLead = (lead: Lead) => {
+  const handleDeleteLead = (lead: UILead) => {
     console.log("Delete lead:", lead);
   };
 
-  const handleRowClick = (lead: Lead) => {
+  const handleRowClick = (lead: UILead) => {
     console.log("Row clicked:", lead);
   };
 
@@ -114,7 +139,51 @@ export function LeadListContainer() {
   };
 
   const handleAddLeadClick = () => {
-    console.log("Add lead clicked");
+    // Reset form fields
+    setFormTitle("");
+    setFormSource("");
+    setFormNotes("");
+    setFormFirstName("");
+    setFormLastName("");
+    setFormEmail("");
+    setFormPhone("");
+    setFormMobile("");
+    setFormCompany("");
+    setFormJobTitle("");
+    setIsFormOpen(true);
+  };
+
+  const handleFormSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+
+    if (!formTitle.trim() || !formFirstName.trim() || !formLastName.trim()) {
+      toast.error("Lead title, first name, and last name are required");
+      return;
+    }
+
+    try {
+      await createLead.mutateAsync({
+        title: formTitle.trim(),
+        contact: {
+          first_name: formFirstName.trim(),
+          last_name: formLastName.trim(),
+          email: formEmail.trim() || undefined,
+          phone: formPhone.trim() || undefined,
+          mobile: formMobile.trim() || undefined,
+          company: formCompany.trim() || undefined,
+          job_title: formJobTitle.trim() || undefined,
+          source: formSource.trim() || undefined,
+        },
+        notes: formNotes.trim() || undefined,
+        source: formSource.trim() || undefined,
+      });
+      
+      setIsFormOpen(false);
+      // Form fields will be reset when dialog opens again
+    } catch (error) {
+      // Error is already handled by the hook
+      console.error("Failed to create lead:", error);
+    }
   };
 
   return (
@@ -151,6 +220,34 @@ export function LeadListContainer() {
         itemsPerPage={itemsPerPage}
         onPageChange={handlePageChange}
         onItemsPerPageChange={handleItemsPerPageChange}
+      />
+
+      {/* Lead Form Dialog */}
+      <LeadFormDialogPresenter
+        isOpen={isFormOpen}
+        onOpenChange={setIsFormOpen}
+        formTitle={formTitle}
+        formSource={formSource}
+        formNotes={formNotes}
+        formFirstName={formFirstName}
+        formLastName={formLastName}
+        formEmail={formEmail}
+        formPhone={formPhone}
+        formMobile={formMobile}
+        formCompany={formCompany}
+        formJobTitle={formJobTitle}
+        onFormTitleChange={setFormTitle}
+        onFormSourceChange={setFormSource}
+        onFormNotesChange={setFormNotes}
+        onFormFirstNameChange={setFormFirstName}
+        onFormLastNameChange={setFormLastName}
+        onFormEmailChange={setFormEmail}
+        onFormPhoneChange={setFormPhone}
+        onFormMobileChange={setFormMobile}
+        onFormCompanyChange={setFormCompany}
+        onFormJobTitleChange={setFormJobTitle}
+        onSubmit={handleFormSubmit}
+        isSubmitting={createLead.isCreating}
       />
     </div>
   );

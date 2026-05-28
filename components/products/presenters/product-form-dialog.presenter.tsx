@@ -58,6 +58,7 @@ export interface ProductFormDialogPresenterProps {
   onFormImageUrlChange: (value: string) => void;
   onFormIsActiveChange: (value: boolean) => void;
   onSubmit: () => void;
+  isSubmitting?: boolean;
 }
 
 export function ProductFormDialogPresenter({
@@ -94,6 +95,7 @@ export function ProductFormDialogPresenter({
   onFormImageUrlChange,
   onFormIsActiveChange,
   onSubmit,
+  isSubmitting = false,
 }: ProductFormDialogPresenterProps) {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -389,15 +391,17 @@ export function ProductFormDialogPresenter({
                 type="button"
                 variant="outline"
                 onClick={() => onOpenChange(false)}
+                disabled={isSubmitting}
                 className="rounded-lg h-9 border-gray-200 cursor-pointer"
               >
                 Cancel
               </Button>
               <Button
                 type="submit"
+                disabled={isSubmitting}
                 className="bg-black hover:bg-zinc-800 text-white rounded-lg h-9 shadow-sm cursor-pointer"
               >
-                Save Product
+                {isSubmitting ? (product ? "Updating..." : "Creating...") : "Save Product"}
               </Button>
             </DialogFooter>
           </form>

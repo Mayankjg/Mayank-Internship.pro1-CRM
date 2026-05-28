@@ -46,6 +46,7 @@ export interface CategoryFormDialogPresenterProps {
   onFormSortOrderChange: (value: number) => void;
   onFormIsActiveChange: (value: boolean) => void;
   onSubmit: () => void;
+  isSubmitting?: boolean;
 }
 
 export function CategoryFormDialogPresenter({
@@ -70,6 +71,7 @@ export function CategoryFormDialogPresenter({
   onFormSortOrderChange,
   onFormIsActiveChange,
   onSubmit,
+  isSubmitting = false,
 }: CategoryFormDialogPresenterProps) {
   // Filter out current category from parent options (can't be its own parent)
   const parentOptions = categories.filter((c) => c.id !== category?.id);
@@ -210,11 +212,23 @@ export function CategoryFormDialogPresenter({
         </div>
 
         <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={() => onOpenChange(false)} className="border-[#e2e6f0]">
+          <Button 
+            variant="outline" 
+            onClick={() => onOpenChange(false)} 
+            disabled={isSubmitting}
+            className="border-[#e2e6f0]"
+          >
             Cancel
           </Button>
-          <Button variant="accent" onClick={onSubmit}>
-            {category ? "Save Changes" : "Create"}
+          <Button 
+            variant="accent" 
+            onClick={onSubmit}
+            disabled={isSubmitting}
+          >
+            {isSubmitting 
+              ? (category ? "Updating..." : "Creating...") 
+              : (category ? "Save Changes" : "Create")
+            }
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -1,3 +1,5 @@
 export { authService } from "./auth-service";
+export { contactService } from "./contact-service";
 export { orgService }  from "./org-service";
 export { productService } from "./product-service";
+export { leadService } from "./lead-service";

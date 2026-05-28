@@ -10,19 +10,21 @@ import {
   TableCell,
 } from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ContactRowPresenter } from "./contact-row.presenter";
 import Pagination from "@/components/shared/pagination";
-import type { Contact } from "@/types/contact";
+import type { UIContact } from "@/types/contact";
 
 export interface ContactTablePresenterProps {
-  contacts: Contact[];
+  contacts: UIContact[];
   selectedIds: Set<string>;
   isAllSelected: boolean;
+  isLoading: boolean;
   onSelectAll: (checked: boolean) => void;
   onSelectRow: (id: string, checked: boolean) => void;
-  onEdit: (contact: Contact) => void;
-  onDelete: (contact: Contact) => void;
-  onCall: (contact: Contact) => void;
+  onEdit: (contact: UIContact) => void;
+  onDelete: (contact: UIContact) => void;
+  onCall: (contact: UIContact) => void;
   // Pagination
   currentPage: number;
   totalPages: number;
@@ -36,6 +38,7 @@ export function ContactTablePresenter({
   contacts,
   selectedIds,
   isAllSelected,
+  isLoading,
   onSelectAll,
   onSelectRow,
   onEdit,
@@ -64,14 +67,16 @@ export function ContactTablePresenter({
               <TableHead>Name</TableHead>
               <TableHead>Phone</TableHead>
               <TableHead>Email</TableHead>
-              <TableHead>Stage</TableHead>
-              <TableHead>Leads</TableHead>
-              <TableHead>Deals</TableHead>
+              <TableHead>Company</TableHead>
+              <TableHead>Job Title</TableHead>
+              <TableHead>Status</TableHead>
               <TableHead>Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {contacts.length > 0 ? (
+            {isLoading ? (
+              <ContactTableSkeleton />
+            ) : contacts.length > 0 ? (
               contacts.map((contact) => (
                 <ContactRowPresenter
                   key={contact.id}
@@ -104,5 +109,24 @@ export function ContactTablePresenter({
         onItemsPerPageChange={onItemsPerPageChange}
       />
     </div>
+  );
+}
+
+function ContactTableSkeleton() {
+  return (
+    <>
+      {Array.from({ length: 5 }).map((_, i) => (
+        <TableRow key={i}>
+          <TableCell><Skeleton className="h-5 w-5" /></TableCell>
+          <TableCell><Skeleton className="h-10 w-40" /></TableCell>
+          <TableCell><Skeleton className="h-8 w-32" /></TableCell>
+          <TableCell><Skeleton className="h-8 w-36" /></TableCell>
+          <TableCell><Skeleton className="h-8 w-28" /></TableCell>
+          <TableCell><Skeleton className="h-8 w-24" /></TableCell>
+          <TableCell><Skeleton className="h-6 w-20" /></TableCell>
+          <TableCell><Skeleton className="h-8 w-28" /></TableCell>
+        </TableRow>
+      ))}
+    </>
   );
 }

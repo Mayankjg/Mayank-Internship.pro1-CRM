@@ -8,12 +8,22 @@ import { ContactFiltersPresenter } from "../presenters/contact-filters.presenter
 import { ContactTablePresenter } from "../presenters/contact-table.presenter";
 import { ContactFormDialogPresenter } from "../presenters/contact-form-dialog.presenter";
 import { ContactDeleteDialogPresenter } from "../presenters/contact-delete-dialog.presenter";
-import { sampleContacts } from "@/mocks/contacts";
-import type { Contact } from "@/types/contact";
+import { useContacts, useCreateContact, useUpdateContact, useDeleteContact } from "@/hooks/use-contact";
+import { useOrgStore } from "@/stores/org-store";
+import type { UIContact } from "@/types/contact";
 
 export function ContactListContainer() {
-  // Contacts State
-  const [contacts, setContacts] = useState<Contact[]>(sampleContacts);
+  // Get organization ID from store
+  const activeOrg = useOrgStore((state) => state.activeOrg);
+  const orgId = activeOrg?.id || "";
+
+  // Use the real contacts hooks
+  const contactsQuery = useContacts(orgId);
+  const contacts = contactsQuery.data?.contacts || [];
+  const pagination = contactsQuery.data?.pagination;
+  const createContact = useCreateContact(orgId);
+  const updateContact = useUpdateContact(orgId);
+  const deleteContactMutation = useDeleteContact(orgId);
 
   // Filters State
   const [searchQuery, setSearchQuery] = useState("");
@@ -31,34 +41,73 @@ export function ContactListContainer() {
 
   // Modal States
   const [isFormOpen, setIsFormOpen] = useState(false);
-  const [currentContact, setCurrentContact] = useState<Contact | null>(null);
+  const [currentContact, setCurrentContact] = useState<UIContact | null>(null);
 
   // Form Field States
-  const [formName, setFormName] = useState("");
-  const [formCountryCode, setFormCountryCode] = useState("US");
-  const [formPhone, setFormPhone] = useState("");
+  const [formFirstName, setFormFirstName] = useState("");
+  const [formLastName, setFormLastName] = useState("");
   const [formEmail, setFormEmail] = useState("");
+  const [formPhone, setFormPhone] = useState("");
+  const [formMobile, setFormMobile] = useState("");
+  const [formCompany, setFormCompany] = useState("");
+  const [formJobTitle, setFormJobTitle] = useState("");
+  const [formWebsite, setFormWebsite] = useState("");
+  const [formSource, setFormSource] = useState("");
+  const [formLinkedinUrl, setFormLinkedinUrl] = useState("");
+  const [formAddress, setFormAddress] = useState("");
+  const [formNotes, setFormNotes] = useState("");
   const [formActive, setFormActive] = useState(true);
 
   // Delete dialog State
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
-  const [deleteContact, setDeleteContact] = useState<Contact | null>(null);
+  const [deleteContact, setDeleteContact] = useState<UIContact | null>(null);
 
   // Filtered and Sorted contacts
   const filteredSortedContacts = useMemo(() => {
+    if (!contacts) return [];
+    
     return contacts
       .filter((contact) => {
         const matchesSearch =
-          contact.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          contact.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          contact.phone.includes(searchQuery);
-        const matchesStage = stageFilter === "all" || contact.stage.toLowerCase() === stageFilter.toLowerCase();
-        const matchesActive = !activeOnly || contact.active;
+          contact.full_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          (contact.email?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false) ||
+          (contact.phone?.includes(searchQuery) ?? false) ||
+          (contact.mobile?.includes(searchQuery) ?? false) ||
+          (contact.company?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false);
+        
+        // Note: UIContact doesn't have 'stage' field, so we'll skip stage filtering for now
+        const matchesStage = stageFilter === "all";
+        
+        const matchesActive = !activeOnly || contact.is_active;
         return matchesSearch && matchesStage && matchesActive;
       })
       .sort((a, b) => {
-        let fieldA: string | number = a[sortField as keyof Contact] as string | number;
-        let fieldB: string | number = b[sortField as keyof Contact] as string | number;
+        // Map sortField to actual UIContact fields
+        let fieldA: string | number | null = "";
+        let fieldB: string | number | null = "";
+        
+        switch (sortField) {
+          case "name":
+            fieldA = a.full_name;
+            fieldB = b.full_name;
+            break;
+          case "email":
+            fieldA = a.email || "";
+            fieldB = b.email || "";
+            break;
+          case "phone":
+            fieldA = a.phone || "";
+            fieldB = b.phone || "";
+            break;
+          case "company":
+            fieldA = a.company || "";
+            fieldB = b.company || "";
+            break;
+          default:
+            fieldA = a.full_name;
+            fieldB = b.full_name;
+        }
+        
         if (typeof fieldA === "string") {
           fieldA = fieldA.toLowerCase();
           fieldB = (fieldB as string).toLowerCase();
@@ -131,101 +180,114 @@ export function ContactListContainer() {
   // Add modal
   const handleAddClick = () => {
     setCurrentContact(null);
-    setFormName("");
-    setFormCountryCode("US");
-    setFormPhone("");
+    setFormFirstName("");
+    setFormLastName("");
     setFormEmail("");
+    setFormPhone("");
+    setFormMobile("");
+    setFormCompany("");
+    setFormJobTitle("");
+    setFormWebsite("");
+    setFormSource("");
+    setFormLinkedinUrl("");
+    setFormAddress("");
+    setFormNotes("");
     setFormActive(true);
     setIsFormOpen(true);
   };
 
   // Edit modal
-  const handleEditClick = (contact: Contact) => {
+  const handleEditClick = (contact: UIContact) => {
     setCurrentContact(contact);
-    setFormName(contact.name);
-    setFormCountryCode(contact.countryCode);
-    setFormPhone(contact.phone);
-    setFormEmail(contact.email);
-    setFormActive(contact.active);
+    setFormFirstName(contact.first_name);
+    setFormLastName(contact.last_name);
+    setFormEmail(contact.email || "");
+    setFormPhone(contact.phone || "");
+    setFormMobile(contact.mobile || "");
+    setFormCompany(contact.company || "");
+    setFormJobTitle(contact.job_title || "");
+    setFormWebsite(contact.website || "");
+    setFormSource(contact.source || "");
+    setFormLinkedinUrl(contact.linkedin_url || "");
+    setFormAddress(contact.address || "");
+    setFormNotes(contact.notes || "");
+    setFormActive(contact.is_active);
     setIsFormOpen(true);
   };
 
   // Save contact
-  const handleSaveContact = (e: React.FormEvent) => {
+  const handleSaveContact = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    if (!formName.trim()) {
-      toast.error("Name is required");
-      return;
-    }
-    if (!formEmail.trim() || !formEmail.includes("@")) {
-      toast.error("Valid email is required");
-      return;
-    }
-    if (!formPhone.trim()) {
-      toast.error("Phone number is required");
+    if (!formFirstName.trim() || !formLastName.trim()) {
+      toast.error("First name and last name are required");
       return;
     }
 
-    if (currentContact) {
-      setContacts((prev) =>
-        prev.map((c) =>
-          c.id === currentContact.id
-            ? {
-                ...c,
-                name: formName,
-                countryCode: formCountryCode,
-                phone: formPhone.startsWith("+") ? formPhone : `+${formPhone}`,
-                email: formEmail,
-                active: formActive,
-              }
-            : c
-        )
-      );
-      toast.success(`Contact "${formName}" updated successfully`);
-    } else {
-      const newContact: Contact = {
-        id: Math.random().toString(36).substr(2, 9),
-        name: formName,
-        countryCode: formCountryCode,
-        phone: formPhone.startsWith("+") ? formPhone : `+${formPhone}`,
-        email: formEmail,
-        stage: "Lead",
-        leads: 1,
-        deals: 0,
-        active: formActive,
-        createdAt: new Date().toISOString(),
+    try {
+      const payload = {
+        first_name: formFirstName.trim(),
+        last_name: formLastName.trim(),
+        email: formEmail.trim() || undefined,
+        phone: formPhone.trim() || undefined,
+        mobile: formMobile.trim() || undefined,
+        company: formCompany.trim() || undefined,
+        job_title: formJobTitle.trim() || undefined,
+        website: formWebsite.trim() || undefined,
+        source: formSource.trim() || undefined,
+        linkedin_url: formLinkedinUrl.trim() || undefined,
+        address: formAddress.trim() || undefined,
+        notes: formNotes.trim() || undefined,
+        is_active: formActive,
       };
-      setContacts((prev) => [newContact, ...prev]);
-      toast.success(`Contact "${formName}" created successfully`);
-    }
 
-    setIsFormOpen(false);
+      if (currentContact) {
+        await updateContact.mutateAsync({
+          id: currentContact.id,
+          payload,
+        });
+        toast.success(`Contact "${formFirstName} ${formLastName}" updated successfully`);
+      } else {
+        await createContact.mutateAsync(payload);
+        toast.success(`Contact "${formFirstName} ${formLastName}" created successfully`);
+      }
+
+      setIsFormOpen(false);
+    } catch (error) {
+      toast.error(currentContact ? "Failed to update contact" : "Failed to create contact");
+      console.error(error);
+    }
   };
 
   // Delete handlers
-  const handleDeleteClick = (contact: Contact) => {
+  const handleDeleteClick = (contact: UIContact) => {
     setDeleteContact(contact);
     setIsDeleteOpen(true);
   };
 
-  const handleConfirmDelete = () => {
+  const handleConfirmDelete = async () => {
     if (deleteContact) {
-      setContacts((prev) => prev.filter((c) => c.id !== deleteContact.id));
-      setSelectedIds((prev) => {
-        const next = new Set(prev);
-        next.delete(deleteContact.id);
-        return next;
-      });
-      toast.success(`Contact "${deleteContact.name}" deleted successfully`);
+      try {
+        await deleteContactMutation.mutateAsync(deleteContact.id);
+        setSelectedIds((prev) => {
+          const next = new Set(prev);
+          next.delete(deleteContact.id);
+          return next;
+        });
+        toast.success(`Contact "${deleteContact.full_name}" deleted successfully`);
+      } catch (error) {
+        toast.error("Failed to delete contact");
+        console.error(error);
+      }
     }
     setIsDeleteOpen(false);
     setDeleteContact(null);
   };
 
   // Call handler
-  const handleCallContact = (contact: Contact) => {
-    toast(`Calling ${contact.name} at ${contact.countryCode} ${contact.phone}...`, {
+  const handleCallContact = (contact: UIContact) => {
+    const phoneNumber = contact.phone || contact.mobile || "";
+    toast(`Calling ${contact.full_name} at ${phoneNumber}...`, {
       description: "Connecting line via VoIP",
       icon: <Phone className="h-4 w-4 text-blue-500" />,
     });
@@ -252,6 +314,7 @@ export function ContactListContainer() {
         contacts={paginatedContacts}
         selectedIds={selectedIds}
         isAllSelected={isAllSelected}
+        isLoading={contactsQuery.isLoading}
         onSelectAll={handleSelectAll}
         onSelectRow={handleSelectRow}
         onEdit={handleEditClick}
@@ -269,17 +332,34 @@ export function ContactListContainer() {
         isOpen={isFormOpen}
         onOpenChange={setIsFormOpen}
         contact={currentContact}
-        formName={formName}
-        formCountryCode={formCountryCode}
-        formPhone={formPhone}
+        formFirstName={formFirstName}
+        formLastName={formLastName}
         formEmail={formEmail}
+        formPhone={formPhone}
+        formMobile={formMobile}
+        formCompany={formCompany}
+        formJobTitle={formJobTitle}
+        formWebsite={formWebsite}
+        formSource={formSource}
+        formLinkedinUrl={formLinkedinUrl}
+        formAddress={formAddress}
+        formNotes={formNotes}
         formActive={formActive}
-        onFormNameChange={setFormName}
-        onFormCountryCodeChange={setFormCountryCode}
-        onFormPhoneChange={setFormPhone}
+        onFormFirstNameChange={setFormFirstName}
+        onFormLastNameChange={setFormLastName}
         onFormEmailChange={setFormEmail}
+        onFormPhoneChange={setFormPhone}
+        onFormMobileChange={setFormMobile}
+        onFormCompanyChange={setFormCompany}
+        onFormJobTitleChange={setFormJobTitle}
+        onFormWebsiteChange={setFormWebsite}
+        onFormSourceChange={setFormSource}
+        onFormLinkedinUrlChange={setFormLinkedinUrl}
+        onFormAddressChange={setFormAddress}
+        onFormNotesChange={setFormNotes}
         onFormActiveChange={setFormActive}
         onSubmit={handleSaveContact}
+        isSubmitting={createContact.isPending || updateContact.isPending}
       />
 
       <ContactDeleteDialogPresenter

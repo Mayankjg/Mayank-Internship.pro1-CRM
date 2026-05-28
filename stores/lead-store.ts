@@ -1,19 +1,19 @@
 import { create } from "zustand";
-import type { Lead } from "@/types/lead";
+import type { UILead } from "@/types";
 
 interface LeadState {
   // Selection
-  selectedRows: Record<number, boolean>;
+  selectedRows: Record<string, boolean>;
   selectAll: boolean;
   selectAllAcrossPages: boolean;
 
   // Actions
-  toggleRowSelection: (id: number, isSelected: boolean) => void;
-  setSelectAll: (value: boolean, leads?: Lead[]) => void;
+  toggleRowSelection: (id: string, isSelected: boolean) => void;
+  setSelectAll: (value: boolean, leads?: UILead[]) => void;
   setSelectAllAcrossPages: (value: boolean) => void;
   clearSelection: () => void;
   getSelectedCount: (totalItems: number) => number;
-  isLeadSelected: (id: number) => boolean;
+  isLeadSelected: (id: string) => boolean;
 }
 
 export const useLeadStore = create<LeadState>((set, get) => ({
@@ -45,8 +45,8 @@ export const useLeadStore = create<LeadState>((set, get) => ({
   setSelectAll: (value, leads = []) =>
     set(() => {
       if (value) {
-        const selected: Record<number, boolean> = {};
-        leads.forEach((lead) => (selected[Number(lead.id)] = true));
+        const selected: Record<string, boolean> = {};
+        leads.forEach((lead) => (selected[lead.id] = true));
         return { selectAll: true, selectedRows: selected };
       }
       return { selectAll: false, selectedRows: {} };

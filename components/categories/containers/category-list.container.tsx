@@ -187,6 +187,7 @@ export function CategoryListContainer() {
         onFormSortOrderChange={setFormSortOrder}
         onFormIsActiveChange={setFormIsActive}
         onSubmit={handleSaveCategory}
+        isSubmitting={createCategory.isPending || updateCategory.isPending}
       />
 
       <CategoryDeleteDialogPresenter

@@ -5,16 +5,16 @@ import { TableCell, TableRow } from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import type { Lead } from "@/types/lead";
+import type { UILead } from "@/types";
 
 export interface LeadRowPresenterProps {
-  lead: Lead;
+  lead: UILead;
   index: number;
   isChecked: boolean;
-  onCheckboxChange: (id: number, checked: boolean) => void;
-  onEditClick?: (lead: Lead) => void;
-  onDeleteClick?: (lead: Lead) => void;
-  onRowClick?: (lead: Lead) => void;
+  onCheckboxChange: (id: string, checked: boolean) => void;
+  onEditClick?: (lead: UILead) => void;
+  onDeleteClick?: (lead: UILead) => void;
+  onRowClick?: (lead: UILead) => void;
 }
 
 const avatarColors = [
@@ -44,28 +44,60 @@ export function LeadRowPresenter({
   onCheckboxChange,
   onRowClick,
 }: LeadRowPresenterProps) {
-  // Generate initials from name
-  const initials = lead.initials || lead.name?.charAt(0).toUpperCase() || "?";
-  const business = lead.business || lead.company || "—";
-  const phone = lead.phone || "—";
-
-  // Default values for extended fields
-  const source = lead.source || "Website";
-  const sourceVariant = (lead.sourceVariant || "blue") as BadgeVariant;
-  const stage = lead.stage || lead.status || "New";
-  const stageVariant = (lead.stageVariant || "green") as BadgeVariant;
-  const priority = lead.priority || "Warm";
-  const priorityVariant = (lead.priorityVariant || "yellow") as BadgeVariant;
-  const action = lead.action || "First Call";
-  const actionDesc = lead.actionDesc || "Intro & requirements";
-  const followUpDate = lead.followUpDate || "Today";
-  const followUpTime = lead.followUpTime || "4:00 PM";
-  const product = lead.product || "POS";
-  const productType = lead.productType || "Restaurant";
-  const assignedTo = lead.assignedTo || "Unassigned";
-  const assignedInitials = lead.assignedInitials || assignedTo.split(" ").map(n => n[0]).join("").slice(0, 2);
-  const lastActivity = lead.lastActivity || "—";
-  const activityNote = lead.activityNote || "—";
+  // Map UILead fields to display format
+  const name = lead.contact_name || "Unknown";
+  const initials = name
+    .split(" ")
+    .map((n) => n[0])
+    .join("")
+    .toUpperCase()
+    .slice(0, 2) || "?";
+  const business = lead.contact_company || "—";
+  const phone = "—"; // Not available in UILead
+  
+  // Lead fields
+  const source = lead.source || "Unknown";
+  const sourceVariant = "blue" as BadgeVariant;
+  
+  const stage = lead.status || "new";
+  const stageVariant = (
+    stage === "new" ? "green" :
+    stage === "contacted" ? "blue" :
+    stage === "qualified" ? "purple" :
+    stage === "proposal" ? "orange" :
+    stage === "negotiation" ? "yellow" :
+    stage === "won" ? "green" :
+    stage === "lost" ? "red" :
+    "gray"
+  ) as BadgeVariant;
+  
+  // Priority based on score
+  const score = lead.score || 0;
+  const priority = score >= 80 ? "Hot" : score >= 50 ? "Warm" : "Cold";
+  const priorityVariant = (
+    priority === "Hot" ? "red" :
+    priority === "Warm" ? "yellow" :
+    "blue"
+  ) as BadgeVariant;
+  
+  // These fields are not in UILead - show placeholders
+  const action = "First Call";
+  const actionDesc = "Intro & requirements";
+  const followUpDate = "—";
+  const followUpTime = "—";
+  const product = "—";
+  const productType = "—";
+  
+  const assignedTo = lead.assigned_to_name || "Unassigned";
+  const assignedInitials = assignedTo
+    .split(" ")
+    .map((n) => n[0])
+    .join("")
+    .toUpperCase()
+    .slice(0, 2) || "UN";
+  
+  const lastActivity = "—";
+  const activityNote = lead.notes || "—";
 
   // Get action icon based on action type
   const getActionIcon = () => {
@@ -111,13 +143,13 @@ export function LeadRowPresenter({
           </div>
           <div className="min-w-0">
             <p className="font-semibold text-sm text-foreground truncate">
-              {lead.name}
+              {name}
             </p>
             <p className="text-xs-plus text-muted-foreground truncate">
               {business}
             </p>
             <p className="text-xs text-muted-foreground/70">
-              {phone}
+              {lead.contact_email || phone}
             </p>
           </div>
         </div>
@@ -130,7 +162,7 @@ export function LeadRowPresenter({
 
       {/* Stage */}
       <TableCell>
-        <Badge variant={stageVariant}>{stage}</Badge>
+        <Badge variant={stageVariant}>{stage.charAt(0).toUpperCase() + stage.slice(1)}</Badge>
       </TableCell>
 
       {/* Priority */}

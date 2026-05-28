@@ -1,17 +1,8 @@
+import type { PaginationData } from "@/types/common";
+
 /**
  * Shapes of the `data` field inside ApiResponse<T> for product endpoints.
  */
-
-// ─── Pagination ───────────────────────────────────────────────────────────────
-
-export interface PaginationData {
-  total:       number;
-  page:        number;
-  limit:       number;
-  total_pages: number;
-  has_next:    boolean;
-  has_prev:    boolean;
-}
 
 // ─── Product entity ───────────────────────────────────────────────────────────
 // price and tax_rate come back as strings from the server ("49.99", "18.00")

@@ -232,6 +232,7 @@ export function ProductListContainer() {
         onFormImageUrlChange={setFormImageUrl}
         onFormIsActiveChange={setFormIsActive}
         onSubmit={handleSaveProduct}
+        isSubmitting={createProduct.isPending}
       />
 
       <ProductDeleteDialogPresenter

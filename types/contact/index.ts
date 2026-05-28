@@ -1,12 +1,11 @@
-export interface Contact {
-  id: string;
-  name: string;
-  countryCode: string;
-  phone: string;
-  email: string;
-  stage: "Lead" | "Customer" | "Prospect" | "Deal";
-  leads: number;
-  deals: number;
-  active: boolean;
-  createdAt: string;
-}
+export type {
+  ContactData,
+  ListContactsData,
+  CreateContactData,
+  GetContactData,
+} from "./contact.api";
+
+export type { CreateContactPayload } from "./contact.payload";
+
+export type { UIContact } from "./contact.ui";
+export { toUIContact } from "./contact.ui";

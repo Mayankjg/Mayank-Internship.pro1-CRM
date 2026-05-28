@@ -4,23 +4,16 @@ import { Phone, Pencil, Trash2 } from "lucide-react";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
-import type { Contact } from "@/types/contact";
+import type { UIContact } from "@/types/contact";
 
 export interface ContactRowPresenterProps {
-  contact: Contact;
+  contact: UIContact;
   isSelected: boolean;
   onSelect: (id: string, checked: boolean) => void;
-  onEdit: (contact: Contact) => void;
-  onDelete: (contact: Contact) => void;
-  onCall: (contact: Contact) => void;
+  onEdit: (contact: UIContact) => void;
+  onDelete: (contact: UIContact) => void;
+  onCall: (contact: UIContact) => void;
 }
-
-const stageVariantMap: Record<Contact["stage"], "lead" | "customer" | "prospect" | "deal"> = {
-  Lead: "lead",
-  Customer: "customer",
-  Prospect: "prospect",
-  Deal: "deal",
-};
 
 export function ContactRowPresenter({
   contact,
@@ -36,7 +29,7 @@ export function ContactRowPresenter({
         <Checkbox
           checked={isSelected}
           onCheckedChange={(checked) => onSelect(contact.id, !!checked)}
-          aria-label={`Select ${contact.name}`}
+          aria-label={`Select ${contact.full_name}`}
         />
       </TableCell>
       <TableCell className="font-medium">
@@ -44,40 +37,39 @@ export function ContactRowPresenter({
           onClick={() => onEdit(contact)}
           className="text-blue-600 font-semibold hover:underline text-left cursor-pointer transition-all duration-150"
         >
-          {contact.name}
+          {contact.full_name}
         </button>
       </TableCell>
       <TableCell className="text-muted-foreground font-medium">
-        <span className="text-muted-foreground/70 font-semibold text-xs mr-2">{contact.countryCode}</span>
-        {contact.phone}
+        {contact.phone || contact.mobile || "-"}
       </TableCell>
-      <TableCell className="text-muted-foreground">{contact.email}</TableCell>
+      <TableCell className="text-muted-foreground">{contact.email || "-"}</TableCell>
+      <TableCell className="text-muted-foreground">{contact.company || "-"}</TableCell>
+      <TableCell className="text-muted-foreground">{contact.job_title || "-"}</TableCell>
       <TableCell>
-        <Badge variant={stageVariantMap[contact.stage]}>
-          {contact.stage}
+        <Badge variant={contact.is_active ? "success" : "secondary"}>
+          {contact.is_active ? "Active" : "Inactive"}
         </Badge>
       </TableCell>
-      <TableCell className="text-center font-medium">{contact.leads}</TableCell>
-      <TableCell className="text-center font-medium">{contact.deals}</TableCell>
       <TableCell onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-center gap-2">
           <button
             onClick={() => onCall(contact)}
-            title={`Call ${contact.name}`}
+            title={`Call ${contact.full_name}`}
             className="action-btn text-blue-600"
           >
             <Phone className="h-4 w-4" />
           </button>
           <button
             onClick={() => onEdit(contact)}
-            title={`Edit ${contact.name}`}
+            title={`Edit ${contact.full_name}`}
             className="action-btn text-label"
           >
             <Pencil className="h-4 w-4" />
           </button>
           <button
             onClick={() => onDelete(contact)}
-            title={`Delete ${contact.name}`}
+            title={`Delete ${contact.full_name}`}
             className="action-btn text-red-500 hover:bg-red-50"
           >
             <Trash2 className="h-4 w-4" />
