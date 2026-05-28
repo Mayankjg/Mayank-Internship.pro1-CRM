@@ -1,4 +1,44 @@
 import { z } from "zod";
+import { parsePhoneNumber, isValidPhoneNumber, getExampleNumber, CountryCode } from "libphonenumber-js/min";
+import examples from "libphonenumber-js/mobile/examples";
+
+/* =========================
+   Helper Functions
+========================= */
+
+// Get phone placeholder based on country code
+export const getPhonePlaceholder = (countryId: string): string => {
+  try {
+    const example = getExampleNumber(countryId as CountryCode, examples);
+    if (example) {
+      // Return national format without country code
+      return example.formatNational();
+    }
+  } catch {
+    // Fallback
+  }
+  return "Enter phone number";
+};
+
+// Get max length for phone number based on country
+export const getPhoneMaxLength = (countryId: string): number => {
+  try {
+    const example = getExampleNumber(countryId as CountryCode, examples);
+    if (example) {
+      // Get the national number (without country code) and return its length
+      return example.nationalNumber.length;
+    }
+  } catch {
+    // Fallback
+  }
+  return 15; // Default max length
+};
+
+// Map dial code to country code (e.g., "+1" -> "US")
+// @deprecated This function is unused and ignores dialCode parameter. Consider removing.
+export const getCountryCodeFromDialCode = (dialCode: string, countryId: string): CountryCode => {
+  return countryId as CountryCode;
+};
 
 /* =========================
    Base Field Schemas
@@ -34,6 +74,15 @@ const otpSchema = z
   .string()
   .regex(/^\d{6}$/, "OTP must be 6 digits");
 
+const phoneSchema = z
+  .string()
+  .optional();
+
+const countryCodeSchema = z
+  .string()
+  .trim()
+  .min(1, "Country code is required");
+
 /* =========================
    Auth Schemas
 ========================= */
@@ -47,7 +96,8 @@ export const registerSchema = z.object({
   name: nameSchema,
   email: emailSchema,
   password: passwordSchema,
-  phone: z.string().optional(),
+  phone: phoneSchema,
+  country_code: countryCodeSchema.optional(),
 });
 
 export const forgotPasswordSchema = z.object({

@@ -1,17 +1,28 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { toast } from "sonner";
 import { CategoryHeaderPresenter } from "../presenters/category-header.presenter";
 import { CategorySearchPresenter } from "../presenters/category-search.presenter";
 import { CategoryTablePresenter } from "../presenters/category-table.presenter";
 import { CategoryFormDialogPresenter } from "../presenters/category-form-dialog.presenter";
 import { CategoryDeleteDialogPresenter } from "../presenters/category-delete-dialog.presenter";
-import { sampleCategories, CATEGORY_COLORS } from "@/mocks/categories";
-import type { Category } from "@/types/category";
+import { CATEGORY_COLORS } from "@/constants/categories";
+import type { Category, UICategoryWithChildren } from "@/types/category";
+import {
+  useCategories,
+  useCreateCategory,
+  useUpdateCategory,
+  useDeleteCategory,
+  type CreateCategoryPayload,
+  type UpdateCategoryPayload,
+} from "@/hooks/use-category";
+import { useOrgStore } from "@/stores/org-store";
 
 export function CategoryListContainer() {
-  const [categories, setCategories] = useState<Category[]>(sampleCategories);
+  // Get organization ID from store
+  const activeOrg = useOrgStore((state) => state.activeOrg);
+  const orgId = activeOrg?.id || "";
+
   const [searchQuery, setSearchQuery] = useState("");
 
   // Modal states
@@ -28,11 +39,30 @@ export function CategoryListContainer() {
 
   // Delete dialog state
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
-  const [deleteCategory, setDeleteCategory] = useState<Category | null>(null);
+  const [deleteTargetCategory, setDeleteTargetCategory] = useState<Category | null>(null);
+
+  // Fetch categories from API
+  const categoriesQuery = useCategories(orgId);
+  const categories = categoriesQuery.data || [];
+  const createCategory = useCreateCategory(orgId);
+  const updateCategory = useUpdateCategory(orgId, currentCategory?.id || "");
+  const deleteCategory = useDeleteCategory(orgId);
 
   // Filtered categories
   const filteredCategories = useMemo(() => {
-    return categories.filter((category) =>
+    // Flatten nested categories for search
+    const flattenCategories = (cats: UICategoryWithChildren[]): Category[] => {
+      return cats.reduce((acc, cat) => {
+        acc.push(cat);
+        if (cat.children && cat.children.length > 0) {
+          acc.push(...cat.children);
+        }
+        return acc;
+      }, [] as Category[]);
+    };
+
+    const allCategories = flattenCategories(categories);
+    return allCategories.filter((category) =>
       category.name.toLowerCase().includes(searchQuery.toLowerCase())
     );
   }, [categories, searchQuery]);
@@ -62,55 +92,46 @@ export function CategoryListContainer() {
     setFormName(category.name);
     setFormSlug(category.slug);
     setFormParentId(category.parent_id);
-    setFormDescription(category.description);
-    setFormColor(category.color);
-    setFormImageUrl(category.image_url);
+    setFormDescription(category.description || "");
+    setFormColor(category.color || CATEGORY_COLORS[0]);
+    setFormImageUrl(category.image_url || "");
     setFormSortOrder(category.sort_order);
     setFormIsActive(category.is_active);
     setIsFormOpen(true);
   };
 
   // Save category
-  const handleSaveCategory = () => {
+  const handleSaveCategory = async () => {
     if (!formName.trim()) {
-      toast.error("Name is required");
-      return;
+      return; // Hook will show error toast
     }
 
     if (currentCategory) {
-      setCategories((prev) =>
-        prev.map((c) =>
-          c.id === currentCategory.id
-            ? {
-                ...c,
-                name: formName,
-                slug: formSlug,
-                parent_id: formParentId,
-                description: formDescription,
-                color: formColor,
-                image_url: formImageUrl,
-                sort_order: formSortOrder,
-                is_active: formIsActive,
-              }
-            : c
-        )
-      );
-      toast.success(`Category "${formName}" updated successfully`);
-    } else {
-      const newCategory: Category = {
-        id: Math.random().toString(36).substr(2, 9),
+      // Update existing category
+      const payload: UpdateCategoryPayload = {
         name: formName,
         slug: formSlug || formName.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
         parent_id: formParentId,
-        description: formDescription,
-        color: formColor,
-        image_url: formImageUrl,
+        description: formDescription || undefined,
+        color: formColor || undefined,
+        image_url: formImageUrl || undefined,
         sort_order: formSortOrder,
         is_active: formIsActive,
-        createdAt: new Date().toISOString(),
       };
-      setCategories((prev) => [newCategory, ...prev]);
-      toast.success(`Category "${formName}" created successfully`);
+      await updateCategory.mutateAsync(payload);
+    } else {
+      // Create new category
+      const payload: CreateCategoryPayload = {
+        name: formName,
+        slug: formSlug || formName.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+        parent_id: formParentId,
+        description: formDescription || undefined,
+        color: formColor || undefined,
+        image_url: formImageUrl || undefined,
+        sort_order: formSortOrder,
+        is_active: formIsActive,
+      };
+      await createCategory.mutateAsync(payload);
     }
 
     setIsFormOpen(false);
@@ -118,17 +139,16 @@ export function CategoryListContainer() {
 
   // Delete handlers
   const handleDeleteClick = (category: Category) => {
-    setDeleteCategory(category);
+    setDeleteTargetCategory(category);
     setIsDeleteOpen(true);
   };
 
-  const handleConfirmDelete = () => {
-    if (deleteCategory) {
-      setCategories((prev) => prev.filter((c) => c.id !== deleteCategory.id));
-      toast.success(`Category "${deleteCategory.name}" deleted successfully`);
+  const handleConfirmDelete = async () => {
+    if (deleteTargetCategory) {
+      await deleteCategory.mutateAsync(deleteTargetCategory.id);
     }
     setIsDeleteOpen(false);
-    setDeleteCategory(null);
+    setDeleteTargetCategory(null);
   };
 
   return (

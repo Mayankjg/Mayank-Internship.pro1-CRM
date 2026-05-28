@@ -1,29 +1,62 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { toast } from "sonner";
 import { ProductHeaderPresenter } from "../presenters/product-header.presenter";
 import { ProductSearchPresenter } from "../presenters/product-search.presenter";
 import { ProductTablePresenter } from "../presenters/product-table.presenter";
 import { ProductFormDialogPresenter } from "../presenters/product-form-dialog.presenter";
 import { ProductDeleteDialogPresenter } from "../presenters/product-delete-dialog.presenter";
-import { sampleProducts } from "@/mocks/products";
-import type { Product } from "@/types/product";
+import type { UIProduct } from "@/types";
+import {
+  useProducts,
+  useCreateProduct,
+  type CreateProductPayload,
+} from "@/hooks/use-product";
+import { useOrgStore } from "@/stores/org-store";
 
 export function ProductListContainer() {
-  const [products, setProducts] = useState<Product[]>(sampleProducts);
+  // Get organization ID from store
+  const activeOrg = useOrgStore((state) => state.activeOrg);
+  const orgId = activeOrg?.id || "";
+
   const [searchQuery, setSearchQuery] = useState("");
+
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(25);
 
   // Modal states
   const [isFormOpen, setIsFormOpen] = useState(false);
-  const [currentProduct, setCurrentProduct] = useState<Product | null>(null);
+  const [currentProduct, setCurrentProduct] = useState<UIProduct | null>(null);
   const [formName, setFormName] = useState("");
-  const [formActive, setFormActive] = useState(true);
-  const [formDate, setFormDate] = useState("");
+  const [formSku, setFormSku] = useState("");
+  const [formPrice, setFormPrice] = useState("");
+  const [formCurrency, setFormCurrency] = useState("USD");
+  const [formUnit, setFormUnit] = useState("");
+  const [formTaxRate, setFormTaxRate] = useState("");
+  const [formDescription, setFormDescription] = useState("");
+  const [formCategoryId, setFormCategoryId] = useState<string | null>(null);
+  const [formIsRecurring, setFormIsRecurring] = useState(false);
+  const [formBillingCycle, setFormBillingCycle] = useState<string | null>(null);
+  const [formTrialDays, setFormTrialDays] = useState("");
+  const [formStockQty, setFormStockQty] = useState("");
+  const [formImageUrl, setFormImageUrl] = useState("");
+  const [formIsActive, setFormIsActive] = useState(true);
 
   // Delete dialog state
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
-  const [deleteProduct, setDeleteProduct] = useState<Product | null>(null);
+  const [deleteProduct, setDeleteProduct] = useState<UIProduct | null>(null);
+
+  // Fetch products from API
+  const productsQuery = useProducts(orgId);
+  const products = productsQuery.data?.products || [];
+  const pagination = productsQuery.data?.pagination;
+  const createProduct = useCreateProduct(orgId);
+
+  // Fetch categories for dropdown
+  const { useCategories } = require("@/hooks/use-category");
+  const categoriesQuery = useCategories(orgId);
+  const categories = categoriesQuery.data || [];
 
   // Filtered products
   const filteredProducts = useMemo(() => {
@@ -32,75 +65,114 @@ export function ProductListContainer() {
     );
   }, [products, searchQuery]);
 
+  // Paginated products
+  const paginatedProducts = useMemo(() => {
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    const endIndex = startIndex + itemsPerPage;
+    return filteredProducts.slice(startIndex, endIndex);
+  }, [filteredProducts, currentPage, itemsPerPage]);
+
+  const totalItems = filteredProducts.length;
+  const totalPages = Math.ceil(totalItems / itemsPerPage);
+
+  // Pagination handlers
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+  };
+
+  const handleItemsPerPageChange = (items: number) => {
+    setItemsPerPage(items);
+    setCurrentPage(1);
+  };
+
+  // Reset form
+  const resetForm = () => {
+    setFormName("");
+    setFormSku("");
+    setFormPrice("");
+    setFormCurrency("USD");
+    setFormUnit("");
+    setFormTaxRate("");
+    setFormDescription("");
+    setFormCategoryId(null);
+    setFormIsRecurring(false);
+    setFormBillingCycle(null);
+    setFormTrialDays("");
+    setFormStockQty("");
+    setFormImageUrl("");
+    setFormIsActive(true);
+  };
+
   // Open add modal
   const handleAddClick = () => {
-    const today = new Date();
-    const formattedDate = `${today.getMonth() + 1}/${today.getDate()}/${today.getFullYear()}`;
-
     setCurrentProduct(null);
-    setFormName("");
-    setFormActive(true);
-    setFormDate(formattedDate);
+    resetForm();
     setIsFormOpen(true);
   };
 
   // Open edit modal
-  const handleEditClick = (product: Product) => {
+  const handleEditClick = (product: UIProduct) => {
     setCurrentProduct(product);
     setFormName(product.name);
-    setFormActive(product.active);
-    setFormDate(product.createdAt);
+    setFormSku(product.sku);
+    setFormPrice(product.price.toString());
+    setFormCurrency(product.currency);
+    setFormUnit(product.unit || "");
+    setFormTaxRate(product.tax_rate.toString());
+    setFormDescription(product.description || "");
+    setFormCategoryId(product.category_id);
+    setFormIsRecurring(product.is_recurring);
+    setFormBillingCycle(product.billing_cycle);
+    setFormTrialDays(product.trial_days?.toString() || "");
+    setFormStockQty(product.stock_qty?.toString() || "");
+    setFormImageUrl(product.image_url || "");
+    setFormIsActive(product.is_active);
     setIsFormOpen(true);
   };
 
   // Save product
-  const handleSaveProduct = (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!formName.trim()) {
-      toast.error("Product name is required");
-      return;
-    }
-
-    let dateStr = formDate.trim();
-    if (!dateStr) {
-      const today = new Date();
-      dateStr = `${today.getMonth() + 1}/${today.getDate()}/${today.getFullYear()}`;
+  const handleSaveProduct = async () => {
+    if (!formName.trim() || !formSku.trim() || !formPrice.trim()) {
+      return; // Hook will show error toast
     }
 
     if (currentProduct) {
-      setProducts((prev) =>
-        prev.map((p) =>
-          p.id === currentProduct.id
-            ? { ...p, name: formName, active: formActive, createdAt: dateStr }
-            : p
-        )
-      );
-      toast.success(`Product "${formName}" updated successfully`);
+      // TODO: Update existing product when API endpoint is available
+      console.log("Update not yet implemented");
     } else {
-      const newProduct: Product = {
-        id: Math.random().toString(36).substr(2, 9),
+      // Create new product
+      const payload: CreateProductPayload = {
         name: formName,
-        active: formActive,
-        createdAt: dateStr,
+        sku: formSku,
+        price: parseFloat(formPrice),
+        currency: formCurrency,
+        unit: formUnit || undefined,
+        tax_rate: formTaxRate ? parseFloat(formTaxRate) : undefined,
+        description: formDescription || undefined,
+        category_id: formCategoryId,
+        is_recurring: formIsRecurring,
+        billing_cycle: formBillingCycle || undefined,
+        trial_days: formTrialDays ? parseInt(formTrialDays) : undefined,
+        stock_qty: formStockQty ? parseInt(formStockQty) : undefined,
+        image_url: formImageUrl || undefined,
+        is_active: formIsActive,
       };
-      setProducts((prev) => [newProduct, ...prev]);
-      toast.success(`Product "${formName}" created successfully`);
+      await createProduct.mutateAsync(payload);
     }
 
     setIsFormOpen(false);
   };
 
   // Delete handlers
-  const handleDeleteClick = (product: Product) => {
+  const handleDeleteClick = (product: UIProduct) => {
     setDeleteProduct(product);
     setIsDeleteOpen(true);
   };
 
-  const handleConfirmDelete = () => {
+  const handleConfirmDelete = async () => {
     if (deleteProduct) {
-      setProducts((prev) => prev.filter((p) => p.id !== deleteProduct.id));
-      toast.success(`Product "${deleteProduct.name}" deleted successfully`);
+      // TODO: Delete product when API endpoint is available
+      console.log("Delete not yet implemented");
     }
     setIsDeleteOpen(false);
     setDeleteProduct(null);
@@ -113,18 +185,52 @@ export function ProductListContainer() {
       <ProductSearchPresenter value={searchQuery} onChange={setSearchQuery} />
 
       <ProductTablePresenter
-        products={filteredProducts}
+        products={paginatedProducts}
         searchQuery={searchQuery}
+        isLoading={productsQuery.isLoading}
         onEdit={handleEditClick}
         onDelete={handleDeleteClick}
+        currentPage={currentPage}
+        totalPages={totalPages}
+        totalItems={totalItems}
+        itemsPerPage={itemsPerPage}
+        onPageChange={handlePageChange}
+        onItemsPerPageChange={handleItemsPerPageChange}
       />
 
       <ProductFormDialogPresenter
         isOpen={isFormOpen}
         onOpenChange={setIsFormOpen}
         product={currentProduct}
+        categories={categories}
         formName={formName}
+        formSku={formSku}
+        formPrice={formPrice}
+        formCurrency={formCurrency}
+        formUnit={formUnit}
+        formTaxRate={formTaxRate}
+        formDescription={formDescription}
+        formCategoryId={formCategoryId}
+        formIsRecurring={formIsRecurring}
+        formBillingCycle={formBillingCycle}
+        formTrialDays={formTrialDays}
+        formStockQty={formStockQty}
+        formImageUrl={formImageUrl}
+        formIsActive={formIsActive}
         onFormNameChange={setFormName}
+        onFormSkuChange={setFormSku}
+        onFormPriceChange={setFormPrice}
+        onFormCurrencyChange={setFormCurrency}
+        onFormUnitChange={setFormUnit}
+        onFormTaxRateChange={setFormTaxRate}
+        onFormDescriptionChange={setFormDescription}
+        onFormCategoryIdChange={setFormCategoryId}
+        onFormIsRecurringChange={setFormIsRecurring}
+        onFormBillingCycleChange={setFormBillingCycle}
+        onFormTrialDaysChange={setFormTrialDays}
+        onFormStockQtyChange={setFormStockQty}
+        onFormImageUrlChange={setFormImageUrl}
+        onFormIsActiveChange={setFormIsActive}
         onSubmit={handleSaveProduct}
       />
 

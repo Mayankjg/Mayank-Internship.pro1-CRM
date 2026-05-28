@@ -7,17 +7,27 @@ import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { registerSchema, type RegisterFormData } from "@/lib/validators/auth";
+import { getPhonePlaceholder, getPhoneMaxLength } from "@/lib/validators/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SearchableCountryCode } from "@/components/ui/searchable-country-code";
 import { Mail, Lock, User, Eye, EyeOff } from "lucide-react";
 import { useRegister } from "@/hooks/use-auth";
 import { AuthCard } from "./auth-card";
+import { COUNTRY_CODES } from "@/config/constants";
 
 export function RegisterForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [globalError, setGlobalError] = useState<string | null>(null);
   const router = useRouter();
   const registerMutation = useRegister();
+
+  // Phone configuration state
+  const [phoneConfig, setPhoneConfig] = useState({
+    countryCode: "US",
+    placeholder: getPhonePlaceholder("US"),
+    maxLength: getPhoneMaxLength("US"),
+  });
 
   const form = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
@@ -26,6 +36,7 @@ export function RegisterForm() {
       email: "",
       password: "",
       phone: "",
+      country_code: "+1",
     },
   });
 
@@ -146,6 +157,51 @@ export function RegisterForm() {
           </div>
 
           <div>
+            <label htmlFor="phone" className="block text-sm font-medium text-foreground mb-2">
+              Phone (optional)
+            </label>
+            <div className="flex gap-2">
+              <div className="w-28 flex-shrink-0">
+                <SearchableCountryCode
+                  options={COUNTRY_CODES}
+                  value={phoneConfig.countryCode}
+                  onValueChange={(id, code) => {
+                    setPhoneConfig({
+                      countryCode: id,
+                      placeholder: getPhonePlaceholder(id),
+                      maxLength: getPhoneMaxLength(id),
+                    });
+                    form.setValue("country_code", code);
+                    form.setValue("phone", "");
+                  }}
+                  className="[&>div]:!h-11"
+                />
+              </div>
+              <Input
+                {...form.register("phone")}
+                id="phone"
+                type="tel"
+                inputMode="numeric"
+                placeholder={phoneConfig.placeholder}
+                maxLength={phoneConfig.maxLength}
+                className="h-11 flex-1"
+                disabled={isPending}
+                autoComplete="tel"
+                onKeyDown={(e) => {
+                  const allowed = /[0-9]/.test(e.key) || 
+                    ["Backspace", "Delete", "Tab", "ArrowLeft", "ArrowRight"].includes(e.key);
+                  if (!allowed) e.preventDefault();
+                }}
+              />
+            </div>
+            {form.formState.errors.phone && (
+              <p className="text-sm font-medium text-destructive mt-1 animate-in fade-in duration-200">
+                {form.formState.errors.phone.message}
+              </p>
+            )}
+          </div>
+
+          <div>
             <label htmlFor="password" className="block text-sm font-medium text-foreground mb-2">
               Password
             </label>
@@ -192,26 +248,6 @@ export function RegisterForm() {
             {form.formState.errors.password && (
               <p className="text-sm font-medium text-destructive mt-1 animate-in fade-in duration-200">
                 {form.formState.errors.password.message}
-              </p>
-            )}
-          </div>
-
-          <div>
-            <label htmlFor="phone" className="block text-sm font-medium text-foreground mb-2">
-              Phone (optional)
-            </label>
-            <Input
-              {...form.register("phone")}
-              id="phone"
-              type="tel"
-              placeholder="+1234567890"
-              className="h-11"
-              disabled={isPending}
-              autoComplete="tel"
-            />
-            {form.formState.errors.phone && (
-              <p className="text-sm font-medium text-destructive mt-1 animate-in fade-in duration-200">
-                {form.formState.errors.phone.message}
               </p>
             )}
           </div>

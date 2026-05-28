@@ -20,7 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { CATEGORY_COLORS } from "@/mocks/categories";
+import { CATEGORY_COLORS } from "@/constants/categories";
 import type { Category } from "@/types/category";
 import { cn } from "@/lib/utils";
 
@@ -111,20 +111,6 @@ export function CategoryFormDialogPresenter({
             />
           </div>
 
-          {/* Slug */}
-          <div className="space-y-2">
-            <Label htmlFor="category-slug" className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-              Slug
-            </Label>
-            <Input
-              id="category-slug"
-              value={formSlug}
-              onChange={(e) => onFormSlugChange(e.target.value)}
-              placeholder="e.g. electronics"
-              className="h-9 border-[#e2e6f0] rounded-lg text-sm bg-white"
-            />
-          </div>
-
           {/* Parent Category */}
           <div className="space-y-2">
             <Label htmlFor="category-parent" className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
@@ -201,22 +187,6 @@ export function CategoryFormDialogPresenter({
               onChange={(e) => onFormImageUrlChange(e.target.value)}
               placeholder="https://example.com/image.jpg"
               className="h-9 border-[#e2e6f0] rounded-lg text-sm bg-white"
-            />
-          </div>
-
-          {/* Sort Order */}
-          <div className="space-y-2">
-            <Label htmlFor="category-sort" className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-              Sort Order
-            </Label>
-            <Input
-              id="category-sort"
-              type="number"
-              min={0}
-              value={formSortOrder}
-              onChange={(e) => onFormSortOrderChange(parseInt(e.target.value) || 0)}
-              placeholder="1"
-              className="h-9 border-[#e2e6f0] rounded-lg text-sm bg-white w-24"
             />
           </div>
 

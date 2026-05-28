@@ -9,9 +9,24 @@ export const API_ENDPOINTS = {
     VERIFY_OTP:     "/api/v1/auth/verify-otp",
     RESET_PASSWORD: "/api/v1/auth/reset-password",
   },
+
   ORGANIZATIONS: {
     CREATE: "/api/v1/organizations/",           // POST - Create org
     MINE:   "/api/v1/organizations/mine",       // GET - Get my orgs
     BY_ID:  (id: string) => `/api/v1/organizations/${id}`, // GET - Get by ID
   },
+
+  CATEGORIES: {
+    LIST:    (orgId: string) => `/api/v1/organizations/${orgId}/categories`,
+    CREATE:  (orgId: string) => `/api/v1/organizations/${orgId}/categories`,
+    BY_ID:   (orgId: string, id: string) => `/api/v1/organizations/${orgId}/categories/${id}`,
+    UPDATE:  (orgId: string, id: string) => `/api/v1/organizations/${orgId}/categories/${id}`,
+    DELETE:  (orgId: string, id: string) => `/api/v1/organizations/${orgId}/categories/${id}`,
+  },
+
+  PRODUCTS: {
+    LIST:   (orgId: string) => `/api/v1/organizations/${orgId}/products`,
+    CREATE: (orgId: string) => `/api/v1/organizations/${orgId}/products`,
+  },
+  
 } as const;

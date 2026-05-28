@@ -1,17 +1,18 @@
-export interface Category {
-  id: string;
-  name: string;
-  slug: string;
-  parent_id: string | null;
-  description: string;
-  color: string;
-  image_url: string;
-  sort_order: number;
-  is_active: boolean;
-  createdAt: string;
-}
+export type {
+  CategoryData,
+  CategoryWithChildren,
+  ListCategoriesData,
+  CreateCategoryData,
+  GetCategoryData,
+} from "./category.api";
 
-export type CategoryFormData = Pick<
-  Category,
-  "name" | "slug" | "parent_id" | "description" | "color" | "image_url" | "sort_order" | "is_active"
->;
+export type {
+  CreateCategoryPayload,
+  UpdateCategoryPayload,
+} from "./category.payload";
+
+export type { UICategory, UICategoryWithChildren } from "./category.ui";
+export { toUICategory, toUICategoryWithChildren } from "./category.ui";
+
+// Alias for backward compatibility with components
+export type { UICategory as Category } from "./category.ui";
