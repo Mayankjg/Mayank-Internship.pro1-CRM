@@ -5,6 +5,10 @@ export type {
   ListLeadsData,
   GetLeadData,
   CreateLeadData,
+  LeadMetric,
+  LeadMetricWithRevenue,
+  LeadAdminAction,
+  LeadDashboardData,
 } from "./lead.api";
 
 export type {

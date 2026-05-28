@@ -1,11 +1,12 @@
 "use client";
 
-import { Phone, MessageCircle, Mail, Eye, Monitor, CreditCard } from "lucide-react";
+import { Phone, MessageCircle, Mail, Monitor, CreditCard } from "lucide-react";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { UILead } from "@/types";
+import { LeadAssignDropdownPresenter, type TeamMember } from "./lead-assign-dropdown.presenter";
 
 export interface LeadRowPresenterProps {
   lead: UILead;
@@ -15,6 +16,9 @@ export interface LeadRowPresenterProps {
   onEditClick?: (lead: UILead) => void;
   onDeleteClick?: (lead: UILead) => void;
   onRowClick?: (lead: UILead) => void;
+  onAssignLead?: (leadId: string, memberId: string | null) => void;
+  teamMembers?: TeamMember[];
+  isAssigning?: boolean;
 }
 
 const avatarColors = [
@@ -43,6 +47,9 @@ export function LeadRowPresenter({
   isChecked,
   onCheckboxChange,
   onRowClick,
+  onAssignLead,
+  teamMembers = [],
+  isAssigning = false,
 }: LeadRowPresenterProps) {
   // Map UILead fields to display format
   const name = lead.contact_name || "Unknown";
@@ -89,15 +96,18 @@ export function LeadRowPresenter({
   const productType = "—";
   
   const assignedTo = lead.assigned_to_name || "Unassigned";
-  const assignedInitials = assignedTo
-    .split(" ")
-    .map((n) => n[0])
-    .join("")
-    .toUpperCase()
-    .slice(0, 2) || "UN";
+  const assignedInitials = lead.assigned_to_name 
+    ? lead.assigned_to_name
+        .split(" ")
+        .map((n) => n[0])
+        .join("")
+        .toUpperCase()
+        .slice(0, 2)
+    : "—";
   
-  const lastActivity = "—";
-  const activityNote = lead.notes || "—";
+  // TODO: Uncomment when backend provides last activity data
+  // const lastActivity = "—";
+  // const activityNote = lead.notes || "—";
 
   // Get action icon based on action type
   const getActionIcon = () => {
@@ -202,23 +212,20 @@ export function LeadRowPresenter({
       </TableCell>
 
       {/* Assigned */}
-      <TableCell>
-        <div className="flex items-center gap-2">
-          <div
-            className={cn(
-              "w-7 h-7 min-w-7 min-h-7 rounded-full text-white text-xs-minus font-bold flex items-center justify-center leading-none shrink-0 overflow-hidden",
-              assignedColors[index % assignedColors.length]
-            )}
-          >
-            {assignedInitials}
-          </div>
-          <span className="text-xs-plus font-medium text-foreground">
-            {assignedTo}
-          </span>
-        </div>
+      <TableCell onClick={(e) => e.stopPropagation()}>
+        <LeadAssignDropdownPresenter
+          currentAssignee={lead.assigned_to}
+          currentAssigneeName={assignedTo}
+          teamMembers={teamMembers}
+          onAssign={(memberId) => onAssignLead?.(lead.id, memberId)}
+          isLoading={isAssigning}
+          avatarColor={assignedColors[index % assignedColors.length]}
+          initials={assignedInitials}
+        />
       </TableCell>
 
       {/* Activity */}
+      {/* TODO: Uncomment when backend provides last activity data
       <TableCell>
         <div className="font-semibold text-xs-plus text-foreground">
           {lastActivity}
@@ -227,6 +234,7 @@ export function LeadRowPresenter({
           {activityNote}
         </div>
       </TableCell>
+      */}
 
       {/* Actions */}
       <TableCell onClick={(e) => e.stopPropagation()}>
@@ -239,9 +247,6 @@ export function LeadRowPresenter({
           </button>
           <button className="action-btn text-label">
             <Mail size={16} />
-          </button>
-          <button className="action-btn text-label">
-            <Eye size={16} />
           </button>
         </div>
       </TableCell>

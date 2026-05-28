@@ -3,10 +3,10 @@
 import { useState, useMemo } from "react";
 import { toast } from "sonner";
 import { useLeadStore } from "@/stores/lead-store";
-import { LeadTablePresenter } from "../presenters/lead-table.presenter";
+import { LeadTablePresenter, type TeamMember } from "../presenters/lead-table.presenter";
 import { LeadToolbarPresenter } from "../presenters/lead-toolbar.presenter";
 import { LeadFormDialogPresenter } from "../presenters/lead-form-dialog.presenter";
-import { useLeads, useCreateLead } from "@/hooks/use-lead";
+import { useLeads, useCreateLead, useUpdateLead } from "@/hooks/use-lead";
 import { useOrgStore } from "@/stores/org-store";
 import type { UILead } from "@/types";
 
@@ -20,6 +20,16 @@ export function LeadListContainer() {
   const leads = leadsQuery.data?.leads || [];
   const isLoading = leadsQuery.isLoading;
   const createLead = useCreateLead(orgId);
+  const updateLead = useUpdateLead(orgId);
+  
+  // TODO: Replace with actual team members from API when available
+  // For now, using mock data - this should be fetched from a team members endpoint
+  const teamMembers: TeamMember[] = [
+    { id: "user-1", name: "John Doe" },
+    { id: "user-2", name: "Jane Smith" },
+    { id: "user-3", name: "Mike Johnson" },
+    { id: "user-4", name: "Sarah Williams" },
+  ];
   
   // Toolbar state
   const [activeTab, setActiveTab] = useState("All");
@@ -111,6 +121,19 @@ export function LeadListContainer() {
 
   const handleRowClick = (lead: UILead) => {
     console.log("Row clicked:", lead);
+  };
+
+  // Assignment handler
+  const handleAssignLead = async (leadId: string, memberId: string | null) => {
+    try {
+      await updateLead.mutateAsync({
+        id: leadId,
+        payload: { assigned_to: memberId },
+      });
+    } catch (error) {
+      // Error is already handled by the hook
+      console.error("Failed to assign lead:", error);
+    }
   };
 
   // Pagination handlers
@@ -215,6 +238,9 @@ export function LeadListContainer() {
         onEditClick={handleEditLead}
         onDeleteClick={handleDeleteLead}
         onRowClick={handleRowClick}
+        onAssignLead={handleAssignLead}
+        teamMembers={teamMembers}
+        isAssigning={updateLead.isUpdating}
         currentPage={currentPage}
         totalPages={totalPages}
         itemsPerPage={itemsPerPage}

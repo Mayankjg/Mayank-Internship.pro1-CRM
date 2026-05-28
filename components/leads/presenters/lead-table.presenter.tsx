@@ -13,6 +13,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { LeadRowPresenter } from "./lead-row.presenter";
 import Pagination from "@/components/shared/pagination";
 import type { UILead } from "@/types";
+import type { TeamMember } from "./lead-assign-dropdown.presenter";
+
+export type { TeamMember };
 
 const COLUMN_HEADERS = [
   "Lead",
@@ -23,7 +26,7 @@ const COLUMN_HEADERS = [
   "Follow-Up",
   "Product",
   "Assigned To",
-  "Last Activity",
+  // "Last Activity",  // TODO: Uncomment when backend provides this data
   "Actions",
 ];
 
@@ -43,6 +46,9 @@ export interface LeadTablePresenterProps {
   onEditClick?: (lead: UILead) => void;
   onDeleteClick?: (lead: UILead) => void;
   onRowClick?: (lead: UILead) => void;
+  onAssignLead?: (leadId: string, memberId: string | null) => void;
+  teamMembers?: TeamMember[];
+  isAssigning?: boolean;
   // Pagination props
   currentPage: number;
   totalPages: number;
@@ -67,6 +73,9 @@ export function LeadTablePresenter({
   onEditClick,
   onDeleteClick,
   onRowClick,
+  onAssignLead,
+  teamMembers = [],
+  isAssigning = false,
   currentPage,
   totalPages,
   itemsPerPage,
@@ -136,6 +145,9 @@ export function LeadTablePresenter({
                   onEditClick={onEditClick}
                   onDeleteClick={onDeleteClick}
                   onRowClick={onRowClick}
+                  onAssignLead={onAssignLead}
+                  teamMembers={teamMembers}
+                  isAssigning={isAssigning}
                 />
               ))
             )}
