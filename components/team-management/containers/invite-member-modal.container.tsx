@@ -2,70 +2,47 @@
 
 import { useState, useEffect } from "react";
 import { InviteMemberModalPresenter } from "../presenters/invite-member-modal.presenter";
+import type { OrgRole } from "@/types";
+import { ORG_ROLE } from "@/types";
 
 interface Props {
-  members: any[];
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (data: any) => void;
+  onSubmit: (data: { email: string; role: OrgRole }) => void;
+  isSubmitting?: boolean;
 }
 
 export function InviteMemberModalContainer({
-  members,
   isOpen,
   onClose,
   onSubmit,
+  isSubmitting,
 }: Props) {
   const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
-  const [role, setRole] = useState("Sales");
-  const [department, setDepartment] = useState("");
-  const [jobTitle, setJobTitle] = useState("");
-  const [manager, setManager] = useState("No manager");
+  const [role, setRole] = useState<OrgRole>(ORG_ROLE.SALES);
 
-  // Reset all fields when modal closes
+  // Reset fields when modal closes
   useEffect(() => {
     if (!isOpen) {
       setEmail("");
-      setPhone("");
-      setRole("Sales");
-      setDepartment("");
-      setJobTitle("");
-      setManager("No manager");
+      setRole(ORG_ROLE.SALES);
     }
   }, [isOpen]);
 
-  const handleSubmit = (data: { firstName: string; lastName: string }) => {
-    onSubmit({
-      firstName: data.firstName,
-      lastName: data.lastName,
-      email,
-      phone,
-      role,
-      department,
-      jobTitle,
-      manager,
-    });
+  const handleSubmit = () => {
+    onSubmit({ email, role });
   };
 
   return (
     <InviteMemberModalPresenter
-      members={members}
       isOpen={isOpen}
       onClose={onClose}
       email={email}
       setEmail={setEmail}
-      phone={phone}
-      setPhone={setPhone}
       role={role}
       setRole={setRole}
-      department={department}
-      setDepartment={setDepartment}
-      jobTitle={jobTitle}
-      setJobTitle={setJobTitle}
-      manager={manager}
-      setManager={setManager}
       onSubmit={handleSubmit}
+      isSubmitting={isSubmitting}
     />
   );
 }

@@ -10,10 +10,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import type { UIRole } from "@/types/role/role.ui";
+import type { RoleData } from "@/types";
 
 interface Props {
-  role: UIRole | null;
+  role: RoleData | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onDelete: () => void;
@@ -34,9 +34,9 @@ export function DeleteRoleModalPresenter({
           <DialogTitle>Delete Role</DialogTitle>
           <DialogDescription>
             Are you sure you want to delete &quot;{role?.name}&quot;? This cannot be undone.
-            {(role?.memberCount ?? 0) > 0 && (
-              <span className="block mt-2 text-destructive font-medium">
-                This role has {role?.memberCount} active member(s). You must reassign them first.
+            {(role?.permission_count ?? 0) > 0 && (
+              <span className="block mt-2 text-muted-foreground text-sm">
+                This role has {role?.permission_count} permission(s) configured.
               </span>
             )}
           </DialogDescription>

@@ -1,90 +1,65 @@
 "use client";
 
 import { useState } from "react";
-import { sampleRoles, mockCompareRoles } from "@/mocks/roles";
-import type { UIRole } from "@/types/role/role.ui";
+import { toast } from "sonner";
+import { useRoles } from "@/hooks/use-role";
+import { useOrgStore } from "@/stores/org-store";
 import { RoleListPresenter } from "../presenters/role-list.presenter";
 import { CloneRoleModalPresenter } from "../presenters/clone-role-modal.presenter";
 import { CompareRolesModalPresenter } from "../presenters/compare-roles-modal.presenter";
 import { DeleteRoleModalPresenter } from "../presenters/delete-role-modal.presenter";
-import { toast } from "sonner";
+import type { RoleData } from "@/types";
 
 export function RoleListContainer() {
-  const [roles, setRoles] = useState<UIRole[]>(sampleRoles);
+  const activeOrg = useOrgStore((state) => state.activeOrg);
+  const orgId = activeOrg?.id || "";
+
+  // Real hook
+  const rolesQuery = useRoles(orgId);
+  const roles = rolesQuery.data ?? [];
 
   // Clone modal state
-  const [cloneTarget, setCloneTarget] = useState<UIRole | null>(null);
+  const [cloneTarget, setCloneTarget] = useState<RoleData | null>(null);
   const [cloneName, setCloneName] = useState("");
-  const [cloning, setCloning] = useState(false);
 
   // Compare modal state
   const [compareOpen, setCompareOpen] = useState(false);
   const [compareRoleId, setCompareRoleId] = useState<string | undefined>();
 
   // Delete modal state
-  const [deleteTarget, setDeleteTarget] = useState<UIRole | null>(null);
-  const [deleting, setDeleting] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<RoleData | null>(null);
 
-  // ─── Provision default roles ────────────────────────────────────────────────
+  // ─── Handlers ────────────────────────────────────────────────────────────────
 
-  const handleProvision = () => {
-    // Already have sample roles loaded — nothing to provision in mock mode
-    toast.success("Default roles are already provisioned.");
+  const handleProvision = async () => {
+    // TODO: wire up provision API when available
+    toast.info("Provision default roles coming soon.");
   };
-
-  // ─── Repair system roles ────────────────────────────────────────────────────
 
   const handleRepair = () => {
-    toast.success("All system roles are up to date. No changes needed.");
+    // TODO: wire up repair API when available
+    toast.info("Repair system roles coming soon.");
   };
-
-  // ─── Clone role ─────────────────────────────────────────────────────────────
 
   const handleClone = () => {
-    if (!cloneTarget || !cloneName.trim()) return;
-    setCloning(true);
-
-    // Simulate async delay
-    setTimeout(() => {
-      const cloned: UIRole = {
-        ...cloneTarget,
-        id: `role-${Date.now()}`,
-        name: cloneName.trim(),
-        isSystem: false,
-        templateKey: null,
-        createdAt: new Date().toISOString(),
-        memberCount: 0,
-      };
-      setRoles((prev) => [...prev, cloned]);
-      toast.success(`Role "${cloneName.trim()}" created from "${cloneTarget.name}"`);
-      setCloneTarget(null);
-      setCloneName("");
-      setCloning(false);
-    }, 500);
+    // TODO: wire up clone API when available
+    toast.info("Clone role coming soon.");
+    setCloneTarget(null);
+    setCloneName("");
   };
-
-  // ─── Delete role ────────────────────────────────────────────────────────────
 
   const handleDelete = () => {
-    if (!deleteTarget) return;
-    setDeleting(true);
-
-    setTimeout(() => {
-      setRoles((prev) => prev.filter((r) => r.id !== deleteTarget.id));
-      toast.success(`Role "${deleteTarget.name}" deleted`);
-      setDeleteTarget(null);
-      setDeleting(false);
-    }, 400);
+    // TODO: wire up delete API when available
+    toast.info("Delete role coming soon.");
+    setDeleteTarget(null);
   };
-
-  // ─── Render ─────────────────────────────────────────────────────────────────
 
   return (
     <>
       <RoleListPresenter
         roles={roles}
-        loading={false}
-        onRefresh={() => setRoles(sampleRoles)}
+        loading={rolesQuery.isLoading}
+        onRefresh={() => rolesQuery.refetch()}
         onProvision={handleProvision}
         onRepair={handleRepair}
         onClone={(role) => {
@@ -101,8 +76,8 @@ export function RoleListContainer() {
       <CloneRoleModalPresenter
         role={cloneTarget}
         open={!!cloneTarget}
-        onOpenChange={(open: boolean) => {
-          if (!open && !cloning) {
+        onOpenChange={(open) => {
+          if (!open) {
             setCloneTarget(null);
             setCloneName("");
           }
@@ -110,7 +85,7 @@ export function RoleListContainer() {
         name={cloneName}
         onNameChange={setCloneName}
         onClone={handleClone}
-        cloning={cloning}
+        cloning={false}
       />
 
       <CompareRolesModalPresenter
@@ -118,17 +93,16 @@ export function RoleListContainer() {
         initialRoleId={compareRoleId}
         open={compareOpen}
         onOpenChange={setCompareOpen}
-        compareRoles={mockCompareRoles}
       />
 
       <DeleteRoleModalPresenter
         role={deleteTarget}
         open={!!deleteTarget}
-        onOpenChange={(open: boolean) => {
-          if (!open && !deleting) setDeleteTarget(null);
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
         }}
         onDelete={handleDelete}
-        deleting={deleting}
+        deleting={false}
       />
     </>
   );

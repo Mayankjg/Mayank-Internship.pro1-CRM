@@ -12,10 +12,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import type { UIRole } from "@/types/role/role.ui";
+import type { RoleData } from "@/types";
 
 interface Props {
-  role: UIRole | null;
+  role: RoleData | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   name: string;

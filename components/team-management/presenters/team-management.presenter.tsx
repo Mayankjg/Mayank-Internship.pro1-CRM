@@ -4,6 +4,7 @@ import { Users, Mail, Search, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -13,55 +14,59 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { TeamRowPresenter } from "./team-row.presenter";
-import type { Invitation } from "../containers/team-management.container";
+import type { UIMember, InviteCodeItem } from "@/types";
 
 interface Props {
   activeTab: "members" | "invitations";
   setActiveTab: (tab: "members" | "invitations") => void;
-  members: any[];
-  invitations: Invitation[];
+  members: UIMember[];
+  isMembersLoading: boolean;
+  totalMembers: number;
+  inviteCodes: InviteCodeItem[];
+  isInviteCodesLoading: boolean;
   searchTerm: string;
   onSearchChange: (value: string) => void;
   onInviteClick: () => void;
-  onEditMember: (member: any) => void;
-  onSuspendMember: (memberId: number) => void;
 }
 
 export function TeamManagementPresenter({
   activeTab,
   setActiveTab,
   members,
-  invitations,
+  isMembersLoading,
+  totalMembers,
+  inviteCodes,
+  isInviteCodesLoading,
   searchTerm,
   onSearchChange,
   onInviteClick,
-  onEditMember,
-  onSuspendMember,
 }: Props) {
+  const formatDate = (dateString: string) =>
+    new Date(dateString).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+
+  const isExpired = (dateString: string) => new Date(dateString) < new Date();
+
   return (
     <div className="flex flex-col gap-6 w-full">
 
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-
         <div>
           <div className="flex items-center gap-2">
             <Users className="h-6 w-6 text-gray-900" />
-
             <h1 className="text-3xl font-bold tracking-tight text-gray-900">
               Team Management
             </h1>
           </div>
-
           <p className="mt-1 text-gray-500">
             Manage your organization's team members, roles and invitations.
           </p>
         </div>
-
-        <Button
-          onClick={onInviteClick}
-          className="rounded-lg h-10"
-        >
+        <Button onClick={onInviteClick} className="rounded-lg h-10">
           <UserPlus className="mr-2 h-4 w-4" />
           Invite Member
         </Button>
@@ -69,50 +74,46 @@ export function TeamManagementPresenter({
 
       {/* Tabs */}
       <div className="flex items-center gap-6 border-b border-[#e2e6f0]">
-
         <button
           onClick={() => setActiveTab("members")}
-          className={`relative flex h-11 items-center gap-2 border-b-2 px-1 text-sm font-medium transition-all ${activeTab === "members"
-            ? "border-black text-black"
-            : "border-transparent text-gray-500 hover:text-black"
-            }`}
+          className={`relative flex h-11 items-center gap-2 border-b-2 px-1 text-sm font-medium transition-all ${
+            activeTab === "members"
+              ? "border-black text-black"
+              : "border-transparent text-gray-500 hover:text-black"
+          }`}
         >
           <Users className="h-4 w-4" />
-
           Members
-
-          <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-gray-100 px-1.5 text-[11px] font-semibold text-gray-600">
-            {members.length}
-          </span>
+          {totalMembers > 0 && (
+            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-gray-100 px-1.5 text-[11px] font-semibold text-gray-600">
+              {totalMembers}
+            </span>
+          )}
         </button>
 
         <button
           onClick={() => setActiveTab("invitations")}
-          className={`relative flex h-11 items-center gap-2 border-b-2 px-1 text-sm font-medium transition-all ${activeTab === "invitations"
-            ? "border-black text-black"
-            : "border-transparent text-gray-500 hover:text-black"
-            }`}
+          className={`relative flex h-11 items-center gap-2 border-b-2 px-1 text-sm font-medium transition-all ${
+            activeTab === "invitations"
+              ? "border-black text-black"
+              : "border-transparent text-gray-500 hover:text-black"
+          }`}
         >
           <Mail className="h-4 w-4" />
-
-          Invitations
-
-          {invitations.length > 0 && (
+          Invite Codes
+          {inviteCodes.length > 0 && (
             <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-gray-100 px-1.5 text-[11px] font-semibold text-gray-600">
-              {invitations.length}
+              {inviteCodes.length}
             </span>
           )}
         </button>
       </div>
 
-      {/* Members */}
+      {/* Members tab */}
       {activeTab === "members" && (
         <div className="flex flex-col gap-4">
-
-          {/* Search */}
           <div className="relative max-w-sm">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-
             <Input
               type="text"
               value={searchTerm}
@@ -122,120 +123,143 @@ export function TeamManagementPresenter({
             />
           </div>
 
-          {/* Table */}
-          <div className="bg-white border border-[#e2e6f0] overflow-hidden shadow-sm ">
+          <div className="bg-white border border-[#e2e6f0] overflow-hidden shadow-sm">
             <div className="overflow-x-auto">
-
-              <Table >
+              <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Member</TableHead>
                     <TableHead>Role</TableHead>
-                    <TableHead>Department</TableHead>
-                    <TableHead>Manager</TableHead>
                     <TableHead>Phone</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>Joined</TableHead>
-                    <TableHead className="w-[70px] text-left">
-                    </TableHead>
                   </TableRow>
                 </TableHeader>
-
                 <TableBody>
-                  {members.length === 0 ? (
+                  {isMembersLoading ? (
+                    <MembersTableSkeleton />
+                  ) : members.length === 0 ? (
                     <TableRow>
-                      <TableCell
-                        colSpan={8}
-                        className="h-24 text-center text-muted-foreground"
-                      >
-                        No members found.
+                      <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
+                        {searchTerm
+                          ? `No members match "${searchTerm}".`
+                          : "No members found."}
                       </TableCell>
                     </TableRow>
                   ) : (
                     members.map((member) => (
                       <TeamRowPresenter
-                        key={member.id}
+                        key={member.membership_id}
                         member={member}
-                        onEdit={onEditMember}
-                        onSuspend={onSuspendMember}
                       />
                     ))
                   )}
                 </TableBody>
               </Table>
-
             </div>
           </div>
         </div>
       )}
 
-      {/* Invitations */}
+      {/* Invite Codes tab */}
       {activeTab === "invitations" && (
         <div className="bg-white border border-[#e2e6f0] overflow-hidden shadow-sm w-full">
           <div className="overflow-x-auto">
-
             <Table className="w-full">
               <TableHeader>
                 <TableRow>
-                  <TableHead>Email</TableHead>
+                  <TableHead>Code</TableHead>
                   <TableHead>Role</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Sent</TableHead>
+                  <TableHead>Uses</TableHead>
+                  <TableHead>Created</TableHead>
                   <TableHead>Expires</TableHead>
+                  <TableHead>Status</TableHead>
                 </TableRow>
               </TableHeader>
-
               <TableBody>
-                {invitations.length === 0 ? (
+                {isInviteCodesLoading ? (
+                  <InviteCodesTableSkeleton />
+                ) : inviteCodes.length === 0 ? (
                   <TableRow>
-                    <TableCell
-                      colSpan={5}
-                      className="h-24 text-center text-muted-foreground"
-                    >
-                      No invitations yet.
+                    <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
+                      No invite codes yet. Send an invitation to get started.
                     </TableCell>
                   </TableRow>
                 ) : (
-                  invitations.map((invite) => (
-                    <TableRow key={invite.id}>
+                  inviteCodes.map((code) => (
+                    <TableRow key={code.code}>
                       <TableCell>
-                        <div className="flex flex-col">
-                          <span className="font-semibold text-foreground">
-                            {invite.email}
-                          </span>
-
-                          <span className="text-xs text-muted-foreground mt-0.5">
-                            {invite.name}
-                          </span>
-                        </div>
+                        <span className="font-mono text-xs bg-gray-100 px-2 py-1 rounded">
+                          {code.code}
+                        </span>
                       </TableCell>
-
                       <TableCell>
-                        <Badge variant="blue">{invite.role}</Badge>
+                        <Badge variant="blue">{code.role}</Badge>
                       </TableCell>
-
+                      <TableCell className="text-muted-foreground text-sm">
+                        {code.use_count}
+                        {code.max_uses !== null ? ` / ${code.max_uses}` : ""}
+                      </TableCell>
+                      <TableCell className="text-muted-foreground text-sm">
+                        {formatDate(code.created_at)}
+                      </TableCell>
+                      <TableCell className="text-muted-foreground text-sm">
+                        {formatDate(code.expires_at)}
+                      </TableCell>
                       <TableCell>
-                        <Badge variant="active">{invite.status}</Badge>
+                        <Badge variant={isExpired(code.expires_at) ? "inactive" : "active"}>
+                          {isExpired(code.expires_at) ? "Expired" : "Active"}
+                        </Badge>
                       </TableCell>
-
-
-                      <TableCell className="text-muted-foreground font-medium">
-                        {invite.sent}
-                      </TableCell>
-                      
-                      <TableCell className="text-muted-foreground font-medium">
-                        {invite.expires}
-                      </TableCell>
-
                     </TableRow>
                   ))
                 )}
               </TableBody>
             </Table>
-
           </div>
         </div>
       )}
     </div>
+  );
+}
+
+function MembersTableSkeleton() {
+  return (
+    <>
+      {Array.from({ length: 5 }).map((_, i) => (
+        <TableRow key={i}>
+          <TableCell>
+            <div className="flex items-center gap-3">
+              <Skeleton className="h-10 w-10 rounded-full" />
+              <div className="flex flex-col gap-1.5">
+                <Skeleton className="h-4 w-32" />
+                <Skeleton className="h-3 w-44" />
+              </div>
+            </div>
+          </TableCell>
+          <TableCell><Skeleton className="h-6 w-16 rounded" /></TableCell>
+          <TableCell><Skeleton className="h-4 w-28" /></TableCell>
+          <TableCell><Skeleton className="h-6 w-16 rounded" /></TableCell>
+          <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+        </TableRow>
+      ))}
+    </>
+  );
+}
+
+function InviteCodesTableSkeleton() {
+  return (
+    <>
+      {Array.from({ length: 3 }).map((_, i) => (
+        <TableRow key={i}>
+          <TableCell><Skeleton className="h-6 w-24 rounded" /></TableCell>
+          <TableCell><Skeleton className="h-6 w-16 rounded" /></TableCell>
+          <TableCell><Skeleton className="h-4 w-10" /></TableCell>
+          <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+          <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+          <TableCell><Skeleton className="h-6 w-16 rounded" /></TableCell>
+        </TableRow>
+      ))}
+    </>
   );
 }

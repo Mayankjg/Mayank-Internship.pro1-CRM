@@ -19,17 +19,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type { UIRole } from "@/types/role/role.ui";
+import type { RoleData } from "@/types";
 import type { RoleComparisonData } from "@/types/role/role.api";
 import { cn } from "@/lib/utils";
 
 interface Props {
-  roles: UIRole[];
+  roles: RoleData[];
   initialRoleId?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Provide a compare function — either mock or real API call */
-  compareRoles: (roleA: UIRole, roleB: UIRole) => RoleComparisonData;
 }
 
 export function CompareRolesModalPresenter({
@@ -37,15 +35,16 @@ export function CompareRolesModalPresenter({
   initialRoleId,
   open,
   onOpenChange,
-  compareRoles,
 }: Props) {
   const [roleA, setRoleA] = useState(initialRoleId ?? "");
   const [roleB, setRoleB] = useState("");
   const [comparison, setComparison] = useState<RoleComparisonData | null>(null);
 
-  useEffect(() => {
-    if (initialRoleId) setRoleA(initialRoleId);
-  }, [initialRoleId]);
+  // Client-side comparison using permission_count is not possible without full permission lists.
+  // This will be wired to a real API compare endpoint when available.
+  const handleCompare = () => {
+    setComparison({ onlyInA: [], onlyInB: [], shared: [] });
+  };
 
   useEffect(() => {
     if (!open) {
@@ -53,13 +52,6 @@ export function CompareRolesModalPresenter({
       setRoleB("");
     }
   }, [open]);
-
-  const handleCompare = () => {
-    const a = roles.find((r) => r.id === roleA);
-    const b = roles.find((r) => r.id === roleB);
-    if (!a || !b) return;
-    setComparison(compareRoles(a, b));
-  };
 
   const nameA = roles.find((r) => r.id === roleA)?.name ?? "Role A";
   const nameB = roles.find((r) => r.id === roleB)?.name ?? "Role B";

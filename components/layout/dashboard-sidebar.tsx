@@ -14,6 +14,9 @@ import {
   Tag,
   Tags,
   GitBranch,
+  FolderTree,
+  Handshake,
+  Workflow,
 } from "lucide-react";
 import { useMobileSidebar } from "@/stores/mobile-sidebar-store";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -38,10 +41,11 @@ const navItems: NavItem[] = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { label: "Leads", href: "/leads", icon: UserPlus },
   { label: "Contacts", href: "/contacts", icon: Contact },
-  { label: "Pipelines", href: "/pipelines", icon: GitBranch },
+  { label: "Pipelines", href: "/pipelines", icon: Workflow },
   { label: "Products", href: "/products", icon: Package },
   { label: "Tags", href: "/tags", icon: Tag },
-  { label: "Categories", href: "/categories", icon: Tags },
+  { label: "Categories", href: "/categories", icon: FolderTree },
+  { label: "Deals", href: "/deals", icon: Handshake },
   { label: "Settings", href: "/settings", icon: Settings },
 ];
 

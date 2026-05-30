@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { Loader2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -9,11 +9,9 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-
 import {
   Select,
   SelectContent,
@@ -21,24 +19,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { ORG_ROLE, type OrgRole } from "@/types";
 
 interface Props {
   isOpen: boolean;
   onClose: () => void;
   email: string;
   setEmail: (value: string) => void;
-  phone: string;
-  setPhone: (value: string) => void;
-  role: string;
-  setRole: (value: string) => void;
-  department: string;
-  setDepartment: (value: string) => void;
-  manager: string;
-  setManager: (value: string) => void;
-  jobTitle: string;
-  setJobTitle: (value: string) => void;
-  members: any[];
-  onSubmit: (data: { firstName: string; lastName: string }) => void;
+  role: OrgRole;
+  setRole: (value: OrgRole) => void;
+  onSubmit: () => void;
+  isSubmitting?: boolean;
 }
 
 export function InviteMemberModalPresenter({
@@ -46,90 +37,35 @@ export function InviteMemberModalPresenter({
   onClose,
   email,
   setEmail,
-  phone,
-  setPhone,
   role,
   setRole,
-  department,
-  setDepartment,
-  manager,
-  setManager,
-  jobTitle,
-  setJobTitle,
-  members,
   onSubmit,
+  isSubmitting,
 }: Props) {
-  const [fullName, setFullName] = useState("");
-
-  useEffect(() => {
-    if (!isOpen) {
-      setFullName("");
-    }
-  }, [isOpen]);
-
-  const handleSubmit = () => {
-    const parts = fullName.trim().split(" ");
-    const firstName = parts[0] || "";
-    const lastName = parts.slice(1).join(" ");
-
-    onSubmit({ firstName, lastName });
-  };
-
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="bg-white border border-gray-200 p-6 rounded-2xl sm:max-w-2xl w-full shadow-lg">
-
+      <DialogContent className="bg-white border border-gray-200 p-6 rounded-2xl sm:max-w-md w-full shadow-lg">
         <DialogHeader className="mb-4">
           <DialogTitle className="text-xl font-bold text-gray-900">
             Invite Team Member
           </DialogTitle>
-
           <DialogDescription className="text-gray-500 text-sm">
             Send an invitation email to join your organization.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-
-          {/* Full Name */}
-          <div className="flex flex-col gap-1.5">
-            <Label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-              Full Name
-            </Label>
-
-            <Input
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              placeholder="John Doe"
-              className="border-gray-200 h-9 rounded-lg text-sm"
-            />
-          </div>
-
+        <div className="flex flex-col gap-4">
           {/* Email */}
           <div className="flex flex-col gap-1.5">
             <Label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
               Email Address
             </Label>
-
             <Input
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="john@company.com"
               type="email"
-              className="border-gray-200 h-9 rounded-lg text-sm"
-            />
-          </div>
-
-          {/* Phone */}
-          <div className="flex flex-col gap-1.5">
-            <Label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-              Phone
-            </Label>
-
-            <Input
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="+91 9876543210"
+              disabled={isSubmitting}
               className="border-gray-200 h-9 rounded-lg text-sm"
             />
           </div>
@@ -139,74 +75,23 @@ export function InviteMemberModalPresenter({
             <Label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
               Role
             </Label>
-
-            <Select value={role} onValueChange={setRole}>
+            <Select
+              value={role}
+              onValueChange={(v) => setRole(v as OrgRole)}
+              disabled={isSubmitting}
+            >
               <SelectTrigger className="h-9 w-full rounded-lg border-gray-200">
                 <SelectValue />
               </SelectTrigger>
-
               <SelectContent>
-                <SelectItem value="Admin">Admin</SelectItem>
-                <SelectItem value="Manager">Manager</SelectItem>
-                <SelectItem value="Sales">Sales</SelectItem>
+                <SelectItem value={ORG_ROLE.ADMIN}>Admin</SelectItem>
+                <SelectItem value={ORG_ROLE.MANAGER}>Manager</SelectItem>
+                <SelectItem value={ORG_ROLE.SALES}>Sales</SelectItem>
+                <SelectItem value={ORG_ROLE.AGENT}>Agent</SelectItem>
+                <SelectItem value={ORG_ROLE.MEMBER}>Member</SelectItem>
               </SelectContent>
             </Select>
           </div>
-
-          {/* Department */}
-          <div className="flex flex-col gap-1.5">
-            <Label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-              Department
-            </Label>
-
-            <Input
-              value={department}
-              onChange={(e) => setDepartment(e.target.value)}
-              placeholder="Sales"
-              className="border-gray-200 h-9 rounded-lg text-sm"
-            />
-          </div>
-
-          {/* Job Title */}
-          <div className="flex flex-col gap-1.5">
-            <Label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-              Job Title
-            </Label>
-
-            <Input
-              value={jobTitle}
-              onChange={(e) => setJobTitle(e.target.value)}
-              placeholder="Sales Executive"
-              className="border-gray-200 h-9 rounded-lg text-sm"
-            />
-          </div>
-
-        </div>
-
-        {/* Manager */}
-        <div className="flex flex-col gap-1.5 mt-4">
-          <Label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-            Report To Manager
-          </Label>
-
-          <Select value={manager} onValueChange={setManager}>
-            <SelectTrigger className="h-9 w-[300px] rounded-lg border-gray-200">
-              <SelectValue />
-            </SelectTrigger>
-
-            <SelectContent>
-              <SelectItem value="No manager">No manager</SelectItem>
-
-              {members.map((m) => (
-                <SelectItem
-                  key={m.id}
-                  value={`${m.firstName} ${m.lastName}`}
-                >
-                  {m.firstName} {m.lastName}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
         </div>
 
         <DialogFooter className="mt-6 gap-2 border-t pt-4">
@@ -214,20 +99,21 @@ export function InviteMemberModalPresenter({
             type="button"
             variant="outline"
             onClick={onClose}
+            disabled={isSubmitting}
             className="rounded-lg h-9 border-gray-200 cursor-pointer"
           >
             Cancel
           </Button>
-
           <Button
             type="button"
-            onClick={handleSubmit}
+            onClick={onSubmit}
+            disabled={isSubmitting || !email.trim()}
             className="bg-black hover:bg-zinc-800 text-white rounded-lg h-9 shadow-sm cursor-pointer"
           >
+            {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Send Invitation
           </Button>
         </DialogFooter>
-
       </DialogContent>
     </Dialog>
   );

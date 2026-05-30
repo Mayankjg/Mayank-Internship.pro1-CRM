@@ -20,19 +20,20 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import type { UIRole } from "@/types/role/role.ui";
-import { useState } from "react";
+import type { RoleData } from "@/types";
 
 interface Props {
-  roles: UIRole[];
+  roles: RoleData[];
   loading: boolean;
   onRefresh: () => void;
   onProvision: () => void;
   onRepair: () => void;
-  onClone: (role: UIRole) => void;
+  onClone: (role: RoleData) => void;
   onCompare: (roleId: string) => void;
-  onDelete: (role: UIRole) => void;
+  onDelete: (role: RoleData) => void;
 }
+
+import { useState } from "react";
 
 export function RoleListPresenter({
   roles,
@@ -98,7 +99,6 @@ export function RoleListPresenter({
               <TableRow>
                 <TableHead className="w-[280px]">Role</TableHead>
                 <TableHead>Permissions</TableHead>
-                <TableHead>Members</TableHead>
                 <TableHead>Type</TableHead>
                 <TableHead className="w-[70px]" />
               </TableRow>
@@ -106,7 +106,7 @@ export function RoleListPresenter({
             <TableBody>
               {roles.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="h-40 py-8">
+                  <TableCell colSpan={4} className="h-40 py-8">
                     <div className="flex flex-col items-center justify-center gap-3 text-center">
                       <Shield className="h-10 w-10 text-gray-300" />
                       <div>
@@ -136,11 +136,7 @@ export function RoleListPresenter({
                   <TableRow key={role.id}>
                     <TableCell>
                       <div className="flex items-center gap-2.5">
-                        <Shield
-                          className={`h-4 w-4 shrink-0 ${
-                            role.isSystem ? "text-primary" : "text-gray-400"
-                          }`}
-                        />
+                        <Shield className="h-4 w-4 shrink-0 text-gray-400" />
                         <div>
                           <Link
                             href={`/settings/roles/${role.id}`}
@@ -158,22 +154,13 @@ export function RoleListPresenter({
                     </TableCell>
                     <TableCell>
                       <Badge variant="secondary" className="text-xs font-normal">
-                        {role.permissions.length} permissions
+                        {role.permission_count} permissions
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      <span className="text-sm tabular-nums">{role.memberCount}</span>
-                    </TableCell>
-                    <TableCell>
-                      {role.isSystem ? (
-                        <Badge variant="outline" className="text-xs">
-                          System
-                        </Badge>
-                      ) : (
-                        <Badge variant="secondary" className="text-xs">
-                          Custom
-                        </Badge>
-                      )}
+                      <Badge variant="secondary" className="text-xs">
+                        Custom
+                      </Badge>
                     </TableCell>
                     <TableCell>
                       <DropdownMenu>
@@ -197,18 +184,14 @@ export function RoleListPresenter({
                             <ArrowLeftRight className="mr-2 h-4 w-4" />
                             Compare
                           </DropdownMenuItem>
-                          {!role.isSystem && (
-                            <>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem
-                                className="text-destructive focus:text-destructive"
-                                onClick={() => onDelete(role)}
-                              >
-                                <Trash2 className="mr-2 h-4 w-4" />
-                                Delete
-                              </DropdownMenuItem>
-                            </>
-                          )}
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            className="text-destructive focus:text-destructive"
+                            onClick={() => onDelete(role)}
+                          >
+                            <Trash2 className="mr-2 h-4 w-4" />
+                            Delete
+                          </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>
