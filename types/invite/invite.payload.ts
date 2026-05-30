@@ -1,0 +1,33 @@
+import type { OrgRole } from "@/types/org/org.constants";
+
+/**
+ * Request payload types for Invite / Join endpoints.
+ */
+
+// ─── POST /v1/organizations/:orgId/invite/email ───────────────────────────────
+
+export interface SendEmailInvitePayload {
+  email: string;
+  role:  OrgRole;
+}
+
+// ─── POST /v1/organizations/:orgId/invite/code ───────────────────────────────
+
+export interface CreateInviteCodePayload {
+  email: string;
+  role:  OrgRole;
+}
+
+// ─── POST /v1/organizations/join/code ────────────────────────────────────────
+// Actual API field is `code` — not `inviteCode`
+
+export interface JoinByCodePayload {
+  code: string;
+}
+
+// ─── POST /v1/organizations/join/email ───────────────────────────────────────
+// Actual API field is `token` — not `invitationToken`
+
+export interface JoinByEmailPayload {
+  token: string;
+}

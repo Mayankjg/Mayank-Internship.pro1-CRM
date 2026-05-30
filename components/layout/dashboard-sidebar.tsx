@@ -13,6 +13,7 @@ import {
   Package,
   Tag,
   Tags,
+  GitBranch,
 } from "lucide-react";
 import { useMobileSidebar } from "@/stores/mobile-sidebar-store";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -37,6 +38,7 @@ const navItems: NavItem[] = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { label: "Leads", href: "/leads", icon: UserPlus },
   { label: "Contacts", href: "/contacts", icon: Contact },
+  { label: "Pipelines", href: "/pipelines", icon: GitBranch },
   { label: "Products", href: "/products", icon: Package },
   { label: "Tags", href: "/tags", icon: Tag },
   { label: "Categories", href: "/categories", icon: Tags },

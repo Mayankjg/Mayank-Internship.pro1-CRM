@@ -2,14 +2,13 @@
 
 import { Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { TableCell, TableRow } from "@/components/ui/table";
-import type { Tag } from "@/types/tag";
+import type { UITag } from "@/types/tag";
 
 interface TagRowPresenterProps {
-  tag: Tag;
-  onEdit: (tag: Tag) => void;
-  onDelete: (tag: Tag) => void;
+  tag: UITag;
+  onEdit: (tag: UITag) => void;
+  onDelete: (tag: UITag) => void;
 }
 
 export function TagRowPresenter({
@@ -17,19 +16,13 @@ export function TagRowPresenter({
   onEdit,
   onDelete,
 }: TagRowPresenterProps) {
-  const getRiskBadgeVariant = (
-    riskLevel?: "low" | "medium" | "high"
-  ): "green" | "yellow" | "red" | "gray" => {
-    switch (riskLevel) {
-      case "high":
-        return "red";
-      case "medium":
-        return "yellow";
-      case "low":
-        return "green";
-      default:
-        return "gray";
-    }
+  // Format date for display
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
   };
 
   return (
@@ -38,40 +31,30 @@ export function TagRowPresenter({
         <div className="flex items-center gap-3">
           <div
             className="h-7 w-7 shrink-0 rounded-full border shadow-sm"
-            style={{ backgroundColor: tag.color }}
+            style={{ backgroundColor: tag.color || "#64748b" }}
           />
           <span
             className="inline-flex items-center rounded-md px-2.5 py-0.5 text-xs font-medium text-white shadow-sm"
-            style={{ backgroundColor: tag.color }}
+            style={{ backgroundColor: tag.color || "#64748b" }}
           >
             {tag.name}
           </span>
         </div>
       </TableCell>
       <TableCell className="hidden sm:table-cell max-w-[200px]">
-        <span className="text-muted-foreground text-xs-plus truncate block">
-          {tag.description || "—"}
+        <span className="text-muted-foreground text-xs-plus truncate block font-mono">
+          {tag.slug}
         </span>
-      </TableCell>
-      <TableCell className="hidden sm:table-cell">
-        <Badge variant={getRiskBadgeVariant(tag.riskLevel)}>
-          {tag.riskLevel || "N/A"}
-        </Badge>
-      </TableCell>
-      <TableCell className="hidden sm:table-cell">
-        <Badge variant={tag.isWebhookTrigger ? "blue" : "outline"}>
-          {tag.isWebhookTrigger ? "Enabled" : "Off"}
-        </Badge>
       </TableCell>
       <TableCell>
         <span className="tabular-nums text-muted-foreground">
-          {tag.usageCount}
+          {tag.usage_count}
         </span>
       </TableCell>
       <TableCell>
-        <Badge variant={tag.isActive ? "active" : "inactive"}>
-          {tag.isActive ? "Active" : "Inactive"}
-        </Badge>
+        <span className="text-muted-foreground text-sm">
+          {formatDate(tag.created_at)}
+        </span>
       </TableCell>
       <TableCell>
         <div className="flex items-center justify-center gap-1">

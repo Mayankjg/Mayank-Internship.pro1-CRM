@@ -2,7 +2,7 @@
  * Request payload types for Organization endpoints.
  */
 
-// ─── Create new organization (Request) ────────────────────────────────────────
+// ─── Create new organization ──────────────────────────────────────────────────
 
 export interface CreateOrgPayload {
   name: string;
@@ -13,18 +13,5 @@ export interface CreateOrgPayload {
   address?: string;
 }
 
-// ─── Join via email invitation token  (e.g. inv_9f3e8d2a7b...) ───────────────
-
-export interface JoinByTokenPayload {
-  invitationToken: string;
-}
-
-// ─── Join via short invite code ───────────────────────────────────────────────
-
-export interface JoinByCodePayload {
-  inviteCode: string;
-}
-
-// ─── Union — service accepts either form ─────────────────────────────────────
-
-export type JoinOrgPayload = JoinByTokenPayload | JoinByCodePayload;
+// JoinByTokenPayload, JoinByCodePayload, JoinOrgPayload removed —
+// replaced by JoinByEmailPayload and JoinByCodePayload in types/invite

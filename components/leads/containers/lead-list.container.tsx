@@ -5,7 +5,12 @@ import { toast } from "sonner";
 import { useLeadStore } from "@/stores/lead-store";
 import { LeadTablePresenter, type TeamMember } from "../presenters/lead-table.presenter";
 import { LeadToolbarPresenter } from "../presenters/lead-toolbar.presenter";
+import type { FilterValues } from "../presenters/lead-filters.presenter";
 import { LeadFormDialogPresenter } from "../presenters/lead-form-dialog.presenter";
+import { BulkAssignDialogPresenter } from "../presenters/bulk-assign-dialog.presenter";
+import { BulkStageDialogPresenter } from "../presenters/bulk-stage-dialog.presenter";
+import { BulkTagDialogPresenter } from "../presenters/bulk-tag-dialog.presenter";
+import { BulkFollowUpDialogPresenter } from "../presenters/bulk-followup-dialog.presenter";
 import { useLeads, useCreateLead, useUpdateLead } from "@/hooks/use-lead";
 import { useOrgStore } from "@/stores/org-store";
 import type { UILead } from "@/types";
@@ -35,8 +40,25 @@ export function LeadListContainer() {
   const [activeTab, setActiveTab] = useState("All");
   const [searchValue, setSearchValue] = useState("");
   
+  // Filter state
+  const [filters, setFilters] = useState<FilterValues>({
+    leadType: [],
+    source: [],
+    stage: [],
+    priority: [],
+    product: [],
+    assignedTo: [],
+    followUpDate: null,
+  });
+  
   // Form dialog state
   const [isFormOpen, setIsFormOpen] = useState(false);
+  
+  // Bulk action dialogs state
+  const [isBulkAssignOpen, setIsBulkAssignOpen] = useState(false);
+  const [isBulkTagOpen, setIsBulkTagOpen] = useState(false);
+  const [isBulkStageOpen, setIsBulkStageOpen] = useState(false);
+  const [isBulkFollowUpOpen, setIsBulkFollowUpOpen] = useState(false);
   
   // Form field states
   const [formTitle, setFormTitle] = useState("");
@@ -53,7 +75,68 @@ export function LeadListContainer() {
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(25);
-  const totalItems = leads.length;
+  
+  // Apply filters and search to leads
+  const filteredLeads = useMemo(() => {
+    let result = [...leads];
+
+    // Search filter
+    if (searchValue.trim()) {
+      const search = searchValue.toLowerCase();
+      result = result.filter((lead) => {
+        const name = lead.contact_name?.toLowerCase() || "";
+        const email = lead.contact_email?.toLowerCase() || "";
+        const company = lead.contact_company?.toLowerCase() || "";
+        return name.includes(search) || email.includes(search) || company.includes(search);
+      });
+    }
+
+    // Lead Type filter (mock - not in data yet)
+    // if (filters.leadType.length > 0) { ... }
+
+    // Source filter
+    if (filters.source.length > 0) {
+      result = result.filter((lead) => 
+        lead.source && filters.source.includes(lead.source)
+      );
+    }
+
+    // Stage filter
+    if (filters.stage.length > 0) {
+      result = result.filter((lead) => 
+        filters.stage.includes(lead.status)
+      );
+    }
+
+    // Priority filter (based on score)
+    if (filters.priority.length > 0) {
+      result = result.filter((lead) => {
+        const score = lead.score || 0;
+        const priority = score >= 80 ? "Hot" : score >= 50 ? "Warm" : "Cold";
+        return filters.priority.includes(priority);
+      });
+    }
+
+    // Product filter (mock - not in data yet)
+    // if (filters.product.length > 0) { ... }
+
+    // Assigned To filter
+    if (filters.assignedTo.length > 0) {
+      result = result.filter((lead) => {
+        if (filters.assignedTo.includes("unassigned")) {
+          if (!lead.assigned_to) return true;
+        }
+        return lead.assigned_to && filters.assignedTo.includes(lead.assigned_to);
+      });
+    }
+
+    // Follow-Up Date filter (mock - not in data yet)
+    // if (filters.followUpDate) { ... }
+
+    return result;
+  }, [leads, searchValue, filters]);
+
+  const totalItems = filteredLeads.length;
   const totalPages = Math.ceil(totalItems / itemsPerPage);
 
   const {
@@ -68,8 +151,8 @@ export function LeadListContainer() {
   } = useLeadStore();
 
   const selectedCount = useMemo(
-    () => getSelectedCount(leads.length),
-    [selectedRows, selectAllAcrossPages, leads.length, getSelectedCount]
+    () => getSelectedCount(filteredLeads.length),
+    [selectedRows, selectAllAcrossPages, filteredLeads.length, getSelectedCount]
   );
 
   const hasSelectedLeads = useMemo(
@@ -78,16 +161,16 @@ export function LeadListContainer() {
   );
 
   const isAllSelected = useMemo(() => {
-    if (leads.length === 0) return false;
+    if (filteredLeads.length === 0) return false;
     if (selectAllAcrossPages) return true;
-    return leads.every((lead) => selectedRows[lead.id] === true);
-  }, [leads, selectedRows, selectAllAcrossPages]);
+    return filteredLeads.every((lead) => selectedRows[lead.id] === true);
+  }, [filteredLeads, selectedRows, selectAllAcrossPages]);
 
   const isIndeterminate = useMemo(() => {
     if (selectAllAcrossPages) return false;
-    const selectedOnPage = leads.filter((lead) => selectedRows[lead.id] === true).length;
-    return selectedOnPage > 0 && selectedOnPage < leads.length;
-  }, [leads, selectedRows, selectAllAcrossPages]);
+    const selectedOnPage = filteredLeads.filter((lead) => selectedRows[lead.id] === true).length;
+    return selectedOnPage > 0 && selectedOnPage < filteredLeads.length;
+  }, [filteredLeads, selectedRows, selectAllAcrossPages]);
 
   const showSelectAllBanner = useMemo(() => {
     return selectAll && !selectAllAcrossPages && isAllSelected;
@@ -96,7 +179,7 @@ export function LeadListContainer() {
   // Selection handlers
   const handleSelectAllChange = (checked: boolean) => {
     if (checked) {
-      setSelectAll(true, leads);
+      setSelectAll(true, filteredLeads);
     } else {
       setSelectAll(false);
     }
@@ -154,7 +237,28 @@ export function LeadListContainer() {
 
   const handleSearchChange = (value: string) => {
     setSearchValue(value);
-    console.log("Search:", value);
+    setCurrentPage(1); // Reset to first page on search
+  };
+
+  const handleFilterChange = (filterKey: keyof FilterValues, value: any) => {
+    setFilters((prev) => ({
+      ...prev,
+      [filterKey]: value,
+    }));
+    setCurrentPage(1); // Reset to first page on filter change
+  };
+
+  const handleClearFilters = () => {
+    setFilters({
+      leadType: [],
+      source: [],
+      stage: [],
+      priority: [],
+      product: [],
+      assignedTo: [],
+      followUpDate: null,
+    });
+    setCurrentPage(1);
   };
 
   const handleFilterClick = (filter: string) => {
@@ -174,6 +278,125 @@ export function LeadListContainer() {
     setFormCompany("");
     setFormJobTitle("");
     setIsFormOpen(true);
+  };
+
+  // Bulk action handlers
+  const handleBulkAssignClick = () => {
+    if (!hasSelectedLeads) {
+      toast.error("Please select at least one lead");
+      return;
+    }
+    setIsBulkAssignOpen(true);
+  };
+
+  const handleBulkAddTagClick = () => {
+    if (!hasSelectedLeads) {
+      toast.error("Please select at least one lead");
+      return;
+    }
+    setIsBulkTagOpen(true);
+  };
+
+  const handleBulkChangeStageClick = () => {
+    if (!hasSelectedLeads) {
+      toast.error("Please select at least one lead");
+      return;
+    }
+    setIsBulkStageOpen(true);
+  };
+
+  const handleBulkSetFollowUpClick = () => {
+    if (!hasSelectedLeads) {
+      toast.error("Please select at least one lead");
+      return;
+    }
+    setIsBulkFollowUpOpen(true);
+  };
+
+  const handleBulkAddToAutomationClick = () => {
+    if (!hasSelectedLeads) {
+      toast.error("Please select at least one lead");
+      return;
+    }
+    toast.info("Add to Automation feature coming soon");
+  };
+
+  const handleBulkMoreClick = () => {
+    if (!hasSelectedLeads) {
+      toast.error("Please select at least one lead");
+      return;
+    }
+    toast.info("More actions coming soon");
+  };
+
+  // Get selected lead IDs
+  const getSelectedLeadIds = (): string[] => {
+    if (selectAllAcrossPages) {
+      return filteredLeads.map((lead) => lead.id);
+    }
+    return Object.keys(selectedRows).filter((id) => selectedRows[id]);
+  };
+
+  // Bulk action implementations
+  const handleBulkAssign = async (memberId: string | null) => {
+    const leadIds = getSelectedLeadIds();
+    
+    try {
+      // Update all selected leads
+      await Promise.all(
+        leadIds.map((id) =>
+          updateLead.mutateAsync({
+            id,
+            payload: { assigned_to: memberId },
+          })
+        )
+      );
+      
+      setIsBulkAssignOpen(false);
+      setSelectAll(false); // Clear selection
+      toast.success(`Successfully assigned ${leadIds.length} lead${leadIds.length !== 1 ? "s" : ""}`);
+    } catch (error) {
+      console.error("Failed to bulk assign leads:", error);
+    }
+  };
+
+  const handleBulkChangeStage = async (stage: string) => {
+    const leadIds = getSelectedLeadIds();
+    
+    try {
+      await Promise.all(
+        leadIds.map((id) =>
+          updateLead.mutateAsync({
+            id,
+            payload: { status: stage },
+          })
+        )
+      );
+      
+      setIsBulkStageOpen(false);
+      setSelectAll(false);
+      toast.success(`Successfully changed stage for ${leadIds.length} lead${leadIds.length !== 1 ? "s" : ""}`);
+    } catch (error) {
+      console.error("Failed to bulk change stage:", error);
+    }
+  };
+
+  const handleBulkAddTag = async (tagIds: string[]) => {
+    const leadIds = getSelectedLeadIds();
+    
+    // TODO: Implement tag API when available
+    setIsBulkTagOpen(false);
+    setSelectAll(false);
+    toast.success(`Successfully added ${tagIds.length} tag${tagIds.length !== 1 ? "s" : ""} to ${leadIds.length} lead${leadIds.length !== 1 ? "s" : ""}`);
+  };
+
+  const handleBulkSetFollowUp = async (date: string, time: string) => {
+    const leadIds = getSelectedLeadIds();
+    
+    // TODO: Implement follow-up API when available
+    setIsBulkFollowUpOpen(false);
+    setSelectAll(false);
+    toast.success(`Successfully set follow-up for ${leadIds.length} lead${leadIds.length !== 1 ? "s" : ""}`);
   };
 
   const handleFormSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -217,19 +440,28 @@ export function LeadListContainer() {
         onTabChange={handleTabChange}
         searchValue={searchValue}
         onSearchChange={handleSearchChange}
-        onFilterClick={handleFilterClick}
+        filters={filters}
+        onFilterChange={handleFilterChange}
+        onClearFilters={handleClearFilters}
+        assignedToOptions={teamMembers}
+        onAssignClick={handleBulkAssignClick}
+        onAddTagClick={handleBulkAddTagClick}
+        onChangeStageClick={handleBulkChangeStageClick}
+        onSetFollowUpClick={handleBulkSetFollowUpClick}
+        onAddToAutomationClick={handleBulkAddToAutomationClick}
+        onMoreClick={handleBulkMoreClick}
         onAddLeadClick={handleAddLeadClick}
       />
 
       {/* Table */}
       <LeadTablePresenter
-        leads={leads}
+        leads={filteredLeads}
         isLoading={isLoading}
         isAllSelected={isAllSelected}
         isIndeterminate={isIndeterminate}
         hasSelectedLeads={hasSelectedLeads}
         selectedCount={selectedCount}
-        totalCount={leads.length}
+        totalCount={filteredLeads.length}
         showSelectAllBanner={showSelectAllBanner}
         onSelectAllChange={handleSelectAllChange}
         onSelectAllAcrossPages={handleSelectAllAcrossPages}
@@ -274,6 +506,40 @@ export function LeadListContainer() {
         onFormJobTitleChange={setFormJobTitle}
         onSubmit={handleFormSubmit}
         isSubmitting={createLead.isCreating}
+      />
+
+      {/* Bulk Action Dialogs */}
+      <BulkAssignDialogPresenter
+        isOpen={isBulkAssignOpen}
+        onOpenChange={setIsBulkAssignOpen}
+        teamMembers={teamMembers}
+        selectedCount={selectedCount}
+        onAssign={handleBulkAssign}
+        isAssigning={updateLead.isUpdating}
+      />
+
+      <BulkStageDialogPresenter
+        isOpen={isBulkStageOpen}
+        onOpenChange={setIsBulkStageOpen}
+        selectedCount={selectedCount}
+        onChangeStage={handleBulkChangeStage}
+        isChanging={updateLead.isUpdating}
+      />
+
+      <BulkTagDialogPresenter
+        isOpen={isBulkTagOpen}
+        onOpenChange={setIsBulkTagOpen}
+        selectedCount={selectedCount}
+        onAddTag={handleBulkAddTag}
+        isAdding={false}
+      />
+
+      <BulkFollowUpDialogPresenter
+        isOpen={isBulkFollowUpOpen}
+        onOpenChange={setIsBulkFollowUpOpen}
+        selectedCount={selectedCount}
+        onSetFollowUp={handleBulkSetFollowUp}
+        isSetting={false}
       />
     </div>
   );

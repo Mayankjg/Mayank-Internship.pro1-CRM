@@ -11,3 +11,6 @@ export * from "./lead";
 export * from "./contact";
 export * from "./category";
 export * from "./product";
+export * from "./pipeline";
+export * from "./invite";
+export * from "./tag";

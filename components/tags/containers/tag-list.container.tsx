@@ -7,24 +7,42 @@ import { TagSearchPresenter } from "../presenters/tag-search.presenter";
 import { TagTablePresenter } from "../presenters/tag-table.presenter";
 import { TagFormDialogPresenter } from "../presenters/tag-form-dialog.presenter";
 import { TagDeleteDialogPresenter } from "../presenters/tag-delete-dialog.presenter";
-import { sampleTags, TAG_COLORS } from "@/mocks/tags";
-import type { Tag } from "@/types/tag";
+import { useTags, useCreateTag } from "@/hooks/use-tag";
+import { useOrgStore } from "@/stores/org-store";
+import { TAG_COLORS } from "@/constants/tags";
+import type { UITag } from "@/types/tag";
+
+// Helper to generate slug from name
+function generateSlug(name: string): string {
+  return name
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9\s-]/g, "")
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-");
+}
 
 export function TagListContainer() {
-  const [tags, setTags] = useState<Tag[]>(sampleTags);
+  // Get organization ID from store
+  const activeOrg = useOrgStore((state) => state.activeOrg);
+  const orgId = activeOrg?.id || "";
+
+  // Use real hooks
+  const tagsQuery = useTags(orgId);
+  const tags = tagsQuery.data || [];
+  const createTag = useCreateTag(orgId);
+
   const [searchQuery, setSearchQuery] = useState("");
 
   // Modal states
   const [isFormOpen, setIsFormOpen] = useState(false);
-  const [currentTag, setCurrentTag] = useState<Tag | null>(null);
+  const [currentTag, setCurrentTag] = useState<UITag | null>(null);
   const [formName, setFormName] = useState("");
   const [formColor, setFormColor] = useState(TAG_COLORS[0]);
-  const [formDescription, setFormDescription] = useState("");
-  const [formIsWebhookTrigger, setFormIsWebhookTrigger] = useState(false);
 
   // Delete dialog state
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
-  const [deleteTag, setDeleteTag] = useState<Tag | null>(null);
+  const [deleteTag, setDeleteTag] = useState<UITag | null>(null);
 
   // Filtered tags
   const filteredTags = useMemo(() => {
@@ -38,72 +56,52 @@ export function TagListContainer() {
     setCurrentTag(null);
     setFormName("");
     setFormColor(TAG_COLORS[0]);
-    setFormDescription("");
-    setFormIsWebhookTrigger(false);
     setIsFormOpen(true);
   };
 
   // Open edit modal
-  const handleEditClick = (tag: Tag) => {
+  const handleEditClick = (tag: UITag) => {
     setCurrentTag(tag);
     setFormName(tag.name);
-    setFormColor(tag.color);
-    setFormDescription(tag.description || "");
-    setFormIsWebhookTrigger(tag.isWebhookTrigger);
+    setFormColor(tag.color || TAG_COLORS[0]);
     setIsFormOpen(true);
   };
 
   // Save tag
-  const handleSaveTag = () => {
+  const handleSaveTag = async () => {
     if (!formName.trim()) {
       toast.error("Name is required");
       return;
     }
 
-    if (currentTag) {
-      setTags((prev) =>
-        prev.map((t) =>
-          t.id === currentTag.id
-            ? {
-                ...t,
-                name: formName,
-                color: formColor,
-                description: formDescription,
-                isWebhookTrigger: formIsWebhookTrigger,
-              }
-            : t
-        )
-      );
-      toast.success(`Tag "${formName}" updated successfully`);
-    } else {
-      const newTag: Tag = {
-        id: Math.random().toString(36).substr(2, 9),
-        name: formName,
-        color: formColor,
-        description: formDescription,
-        isWebhookTrigger: formIsWebhookTrigger,
-        riskLevel: "low",
-        usageCount: 0,
-        isActive: true,
-        createdAt: new Date().toISOString(),
-      };
-      setTags((prev) => [newTag, ...prev]);
-      toast.success(`Tag "${formName}" created successfully`);
+    try {
+      if (currentTag) {
+        // TODO: Implement update tag when API supports it
+        toast.info("Update functionality coming soon");
+      } else {
+        await createTag.mutateAsync({
+          name: formName.trim(),
+          slug: generateSlug(formName),
+          color: formColor,
+        });
+      }
+      setIsFormOpen(false);
+    } catch (error) {
+      // Error is handled by the hook
+      console.error(error);
     }
-
-    setIsFormOpen(false);
   };
 
   // Delete handlers
-  const handleDeleteClick = (tag: Tag) => {
+  const handleDeleteClick = (tag: UITag) => {
     setDeleteTag(tag);
     setIsDeleteOpen(true);
   };
 
-  const handleConfirmDelete = () => {
+  const handleConfirmDelete = async () => {
     if (deleteTag) {
-      setTags((prev) => prev.filter((t) => t.id !== deleteTag.id));
-      toast.success(`Tag "${deleteTag.name}" deleted successfully`);
+      // TODO: Implement delete tag when API supports it
+      toast.info("Delete functionality coming soon");
     }
     setIsDeleteOpen(false);
     setDeleteTag(null);
@@ -118,6 +116,7 @@ export function TagListContainer() {
       <TagTablePresenter
         tags={filteredTags}
         searchQuery={searchQuery}
+        isLoading={tagsQuery.isLoading}
         onEdit={handleEditClick}
         onDelete={handleDeleteClick}
         onAddClick={handleAddClick}
@@ -129,13 +128,10 @@ export function TagListContainer() {
         tag={currentTag}
         formName={formName}
         formColor={formColor}
-        formDescription={formDescription}
-        formIsWebhookTrigger={formIsWebhookTrigger}
         onFormNameChange={setFormName}
         onFormColorChange={setFormColor}
-        onFormDescriptionChange={setFormDescription}
-        onFormIsWebhookTriggerChange={setFormIsWebhookTrigger}
         onSubmit={handleSaveTag}
+        isSubmitting={createTag.isCreating}
       />
 
       <TagDeleteDialogPresenter

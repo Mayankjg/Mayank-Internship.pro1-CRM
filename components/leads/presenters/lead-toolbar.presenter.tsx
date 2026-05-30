@@ -1,7 +1,7 @@
 "use client";
 
 import { LeadTabsPresenter } from "./lead-tabs.presenter";
-import { LeadFiltersPresenter } from "./lead-filters.presenter";
+import { LeadFiltersPresenter, type FilterValues } from "./lead-filters.presenter";
 import { LeadActionsPresenter } from "./lead-actions.presenter";
 
 export interface LeadToolbarPresenterProps {
@@ -11,7 +11,14 @@ export interface LeadToolbarPresenterProps {
   // Filters
   searchValue: string;
   onSearchChange: (value: string) => void;
-  onFilterClick?: (filter: string) => void;
+  filters: FilterValues;
+  onFilterChange: (filterKey: keyof FilterValues, value: any) => void;
+  onClearFilters: () => void;
+  sourceOptions?: string[];
+  stageOptions?: string[];
+  priorityOptions?: string[];
+  productOptions?: { id: string; name: string }[];
+  assignedToOptions?: { id: string; name: string }[];
   // Actions
   onAssignClick?: () => void;
   onAddTagClick?: () => void;
@@ -27,7 +34,14 @@ export function LeadToolbarPresenter({
   onTabChange,
   searchValue,
   onSearchChange,
-  onFilterClick,
+  filters,
+  onFilterChange,
+  onClearFilters,
+  sourceOptions,
+  stageOptions,
+  priorityOptions,
+  productOptions,
+  assignedToOptions,
   onAssignClick,
   onAddTagClick,
   onChangeStageClick,
@@ -48,7 +62,14 @@ export function LeadToolbarPresenter({
       <LeadFiltersPresenter
         searchValue={searchValue}
         onSearchChange={onSearchChange}
-        onFilterClick={onFilterClick}
+        filters={filters}
+        onFilterChange={onFilterChange}
+        onClearFilters={onClearFilters}
+        sourceOptions={sourceOptions}
+        stageOptions={stageOptions}
+        priorityOptions={priorityOptions}
+        productOptions={productOptions}
+        assignedToOptions={assignedToOptions}
       />
 
       {/* Actions */}

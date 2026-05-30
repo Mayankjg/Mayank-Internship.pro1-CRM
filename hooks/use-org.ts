@@ -4,13 +4,16 @@ import { toast } from "sonner";
 import {
   orgService,
   type CreateOrgPayload,
-  type JoinOrgPayload,
 } from "@/services/org-service";
 import { useOrgStore } from "@/stores/org-store";
 import { toActiveOrgFromList, toActiveOrgFromData } from "@/types";
 import { getUserFriendlyError } from "@/lib/errors";
 
-export { type CreateOrgPayload, type JoinOrgPayload };
+export { type CreateOrgPayload };
+
+// Join functionality moved to use-invite.ts
+// useJoinByCode  → use-invite
+// useJoinByEmail → use-invite
 
 /* =========================
    Query Keys
@@ -33,7 +36,6 @@ export function useMyOrg() {
     queryFn:  () => orgService.getMyOrganizations().then((res) => res.data),
     select:   (response: any) => {
       if (!response.success || !response.data?.organizations?.length) return null;
-      // Return full list mapped to ActiveOrg[]
       return response.data.organizations.map(toActiveOrgFromList);
     },
     retry: false, // 404 = no org — don't retry
@@ -88,58 +90,5 @@ export function useCreateOrg() {
   return {
     ...mutation,
     isCreating: mutation.isPending,
-  };
-}
-
-/* =========================
-   useJoinOrg
-   POST /v1/org/join — user joins via invitation token or invite code
-========================= */
-
-export function useJoinOrg() {
-  const router = useRouter();
-  const setOrg = useOrgStore((state) => state.setOrg);
-
-  const mutation = useMutation({
-    // res.data → ApiResponse<JoinOrgData>
-    // = { success, message, data: { organization, membership } }
-    mutationFn: async (payload: JoinOrgPayload) => {
-      const res = await orgService.join(payload);
-
-      if (!res.data.success) {
-        const error: any = new Error(
-          res.data.message ?? "Failed to join organization"
-        );
-        error.response = {
-          status: 400,
-          data: { success: false, message: res.data.message },
-        };
-        throw error;
-      }
-
-      return res.data;
-    },
-
-    onSuccess: (response) => {
-      // Role comes from membership returned by the join endpoint
-      const activeOrg = toActiveOrgFromData(
-        response.data.organization,
-        response.data.membership.role
-      );
-      setOrg(activeOrg);
-      toast.success(
-        response.message ?? `Welcome to ${activeOrg.name}!`
-      );
-      router.replace("/dashboard");
-    },
-
-    onError: (error) => {
-      toast.error(getUserFriendlyError(error, "joinOrg"));
-    },
-  });
-
-  return {
-    ...mutation,
-    isJoining: mutation.isPending,
   };
 }

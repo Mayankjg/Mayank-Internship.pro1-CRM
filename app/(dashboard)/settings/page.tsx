@@ -1,5 +1,5 @@
-import { SettingsContainer } from "@/components/settings";
+import { TeamManagementContainer } from "@/components/team-management/containers/team-management.container";
 
-export default function SettingsPage() {
-  return <SettingsContainer />;
+export default function TeamManagementPage() {
+  return <TeamManagementContainer />;
 }

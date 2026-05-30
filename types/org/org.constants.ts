@@ -7,6 +7,7 @@ export const ORG_ROLE = {
   MANAGER: "manager",
   MEMBER:  "member",
   AGENT:   "agent",
+  SALES:   "sales",   // used in invite endpoints
 } as const;
 
 export type OrgRole = (typeof ORG_ROLE)[keyof typeof ORG_ROLE];
