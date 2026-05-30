@@ -1,10 +1,13 @@
 export * from "./lead.constants";
 
 export type {
+  LeadProductData,
   LeadData,
+  LeadWithProductsData,
   ListLeadsData,
   GetLeadData,
   CreateLeadData,
+  UpdateLeadData,
   LeadMetric,
   LeadMetricWithRevenue,
   LeadAdminAction,
@@ -13,8 +16,10 @@ export type {
 
 export type {
   LeadContactPayload,
+  LeadProductPayload,
   CreateLeadPayload,
+  UpdateLeadPayload,
 } from "./lead.payload";
 
-export type { UILead } from "./lead.ui";
-export { toUILead } from "./lead.ui";
+export type { UILead, UILeadProduct, UILeadWithProducts } from "./lead.ui";
+export { toUILead, toUILeadProduct, toUILeadWithProducts } from "./lead.ui";

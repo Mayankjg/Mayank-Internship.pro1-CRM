@@ -12,6 +12,7 @@ import { BulkStageDialogPresenter } from "../presenters/bulk-stage-dialog.presen
 import { BulkTagDialogPresenter } from "../presenters/bulk-tag-dialog.presenter";
 import { BulkFollowUpDialogPresenter } from "../presenters/bulk-followup-dialog.presenter";
 import { useLeads, useCreateLead, useUpdateLead } from "@/hooks/use-lead";
+import { useMembers } from "@/hooks/use-member";
 import { useOrgStore } from "@/stores/org-store";
 import type { UILead } from "@/types";
 
@@ -26,15 +27,13 @@ export function LeadListContainer() {
   const isLoading = leadsQuery.isLoading;
   const createLead = useCreateLead(orgId);
   const updateLead = useUpdateLead(orgId);
-  
-  // TODO: Replace with actual team members from API when available
-  // For now, using mock data - this should be fetched from a team members endpoint
-  const teamMembers: TeamMember[] = [
-    { id: "user-1", name: "John Doe" },
-    { id: "user-2", name: "Jane Smith" },
-    { id: "user-3", name: "Mike Johnson" },
-    { id: "user-4", name: "Sarah Williams" },
-  ];
+
+  // Fetch real team members from API
+  const membersQuery = useMembers(orgId);
+  const teamMembers: TeamMember[] = (membersQuery.data?.members || []).map((m) => ({
+    id: m.user.id,
+    name: m.user.name,
+  }));
   
   // Toolbar state
   const [activeTab, setActiveTab] = useState("All");

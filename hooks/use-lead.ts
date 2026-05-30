@@ -5,7 +5,7 @@ import {
   type CreateLeadPayload,
   type UpdateLeadPayload,
 } from "@/services/lead-service";
-import { toUILead } from "@/types";
+import { toUILead, toUILeadWithProducts } from "@/types";
 import { getUserFriendlyError } from "@/lib/errors";
 
 export { type CreateLeadPayload, type UpdateLeadPayload };
@@ -63,15 +63,12 @@ export function useLead(orgId: string, id: string) {
 /* =========================
    useCreateLead
    POST /v1/organizations/:orgId/leads
-   Nested contact payload — server creates contact + lead atomically
 ========================= */
 
 export function useCreateLead(orgId: string) {
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
-    // res.data → ApiResponse<CreateLeadData>
-    // = { success, message, data: { lead } }
     mutationFn: async (payload: CreateLeadPayload) => {
       const res = await leadService.create(orgId, payload);
 
@@ -108,14 +105,20 @@ export function useCreateLead(orgId: string) {
 /* =========================
    useUpdateLead
    PATCH /v1/organizations/:orgId/leads/:id
+   Response includes embedded products array.
 ========================= */
 
-export function useUpdateLead(orgId: string) {
+export function useUpdateLead(orgId: string, id?: string) {
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
-    mutationFn: async ({ id, payload }: { id: string; payload: UpdateLeadPayload }) => {
-      const res = await leadService.update(orgId, id, payload);
+    // res.data → ApiResponse<UpdateLeadData>
+    // = { success, message, data: { lead with products[] } }
+    mutationFn: async ({ id: leadId, payload }: { id: string; payload: UpdateLeadPayload }) => {
+      const targetId = leadId ?? id;
+      if (!targetId) throw new Error("Lead id is required for update");
+
+      const res = await leadService.update(orgId, targetId, payload);
 
       if (!res.data.success) {
         const error: any = new Error(
@@ -128,12 +131,13 @@ export function useUpdateLead(orgId: string) {
         throw error;
       }
 
-      return res.data;
+      return { data: res.data, leadId: targetId };
     },
 
-    onSuccess: (response, variables) => {
+    onSuccess: ({ data: response, leadId }) => {
+      // Invalidate both list and detail
       queryClient.invalidateQueries({ queryKey: leadKeys.lists(orgId) });
-      queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, variables.id) });
+      queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, leadId) });
       toast.success(response.message ?? "Lead updated successfully.");
     },
 
@@ -144,6 +148,9 @@ export function useUpdateLead(orgId: string) {
 
   return {
     ...mutation,
+    updatedLead: mutation.data
+      ? toUILeadWithProducts(mutation.data.data.data.lead)
+      : null,
     isUpdating: mutation.isPending,
   };
 }
@@ -160,7 +167,7 @@ export function useLeadDashboard(orgId: string) {
     enabled:  !!orgId,
     select:   (response) => {
       if (!response.success || !response.data) return null;
-      return response.data;   // LeadDashboardData — no normalisation needed
+      return response.data;
     },
   });
 }
