@@ -87,5 +87,19 @@ export const API_ENDPOINTS = {
     UPDATE: (orgId: string, id: string) => `/api/v1/organizations/${orgId}/deals/${id}`,
     DELETE: (orgId: string, id: string) => `/api/v1/organizations/${orgId}/deals/${id}`,
   },
+
+  ROLES: {
+    LIST:        (orgId: string) => `/api/v1/organizations/${orgId}/roles`,
+    CREATE:      (orgId: string) => `/api/v1/organizations/${orgId}/roles`,
+    BY_ID:       (orgId: string, id: string) => `/api/v1/organizations/${orgId}/roles/${id}`,
+    UPDATE:      (orgId: string, id: string) => `/api/v1/organizations/${orgId}/roles/${id}`,
+    DELETE:      (orgId: string, id: string) => `/api/v1/organizations/${orgId}/roles/${id}`,
+    PERMISSIONS: (orgId: string, id: string) => `/api/v1/organizations/${orgId}/roles/${id}/permissions`,
+    CLONE:       (orgId: string, id: string) => `/api/v1/organizations/${orgId}/roles/${id}/clone`,
+    PROVISION:   (orgId: string) => `/api/v1/organizations/${orgId}/roles/provision`,
+    COMPARE:     (orgId: string) => `/api/v1/organizations/${orgId}/roles/compare`,
+    GET_PERMISSIONS: (orgId: string) => `/api/v1/organizations/${orgId}/roles/permissions`,
+    REPAIR:      (orgId: string) => `/api/v1/organizations/${orgId}/roles/repair`,
+  },
   
 } as const;
