@@ -6,33 +6,45 @@ import { useLeadStore } from "@/stores/lead-store";
 import { LeadTablePresenter, type TeamMember } from "../presenters/lead-table.presenter";
 import { LeadToolbarPresenter } from "../presenters/lead-toolbar.presenter";
 import type { FilterValues } from "../presenters/lead-filters.presenter";
-import { LeadFormDialogPresenter } from "../presenters/lead-form-dialog.presenter";
+import { LeadFormDialogPresenter, type ProductRowValue } from "../presenters/lead-form-dialog.presenter";
+import type { LeadTabCounts } from "../presenters/lead-tabs.presenter";
 import { BulkAssignDialogPresenter } from "../presenters/bulk-assign-dialog.presenter";
 import { BulkStageDialogPresenter } from "../presenters/bulk-stage-dialog.presenter";
 import { BulkTagDialogPresenter } from "../presenters/bulk-tag-dialog.presenter";
 import { BulkFollowUpDialogPresenter } from "../presenters/bulk-followup-dialog.presenter";
-import { useLeads, useCreateLead, useUpdateLead } from "@/hooks/use-lead";
+import { useLeads, useCreateLead, useUpdateLead, useLeadDashboard, type LeadListParams } from "@/hooks/use-lead";
 import { useMembers } from "@/hooks/use-member";
+import { useProducts } from "@/hooks/use-product";
 import { useOrgStore } from "@/stores/org-store";
-import type { UILead } from "@/types";
+import type { UILeadWithProducts } from "@/types";
+import type { LeadStatus } from "@/types/lead/lead.constants";
 
 export function LeadListContainer() {
   // Get organization ID from store
   const activeOrg = useOrgStore((state) => state.activeOrg);
   const orgId = activeOrg?.id || "";
 
-  // Use the real leads hooks
-  const leadsQuery = useLeads(orgId);
-  const leads = leadsQuery.data?.leads || [];
-  const isLoading = leadsQuery.isLoading;
   const createLead = useCreateLead(orgId);
   const updateLead = useUpdateLead(orgId);
+
+  // Dashboard API — drives tab counts
+  const dashboardQuery = useLeadDashboard(orgId);
+  const dashboard = dashboardQuery.data;
 
   // Fetch real team members from API
   const membersQuery = useMembers(orgId);
   const teamMembers: TeamMember[] = (membersQuery.data?.members || []).map((m) => ({
     id: m.user.id,
     name: m.user.name,
+  }));
+
+  // Fetch products from API
+  const productsQuery = useProducts(orgId);
+  const productOptions = (productsQuery.data?.products || []).map((p) => ({
+    id: p.id,
+    name: p.name,
+    price: p.price.toString(),
+    currency: p.currency,
   }));
   
   // Toolbar state
@@ -41,7 +53,6 @@ export function LeadListContainer() {
   
   // Filter state
   const [filters, setFilters] = useState<FilterValues>({
-    leadType: [],
     source: [],
     stage: [],
     priority: [],
@@ -59,10 +70,19 @@ export function LeadListContainer() {
   const [isBulkStageOpen, setIsBulkStageOpen] = useState(false);
   const [isBulkFollowUpOpen, setIsBulkFollowUpOpen] = useState(false);
   
-  // Form field states
+  // Form field states — lead
   const [formTitle, setFormTitle] = useState("");
+  const [formStatus, setFormStatus] = useState<LeadStatus | "">("");
+  const [formScore, setFormScore] = useState("");
   const [formSource, setFormSource] = useState("");
+  const [formBudget, setFormBudget] = useState("");
+  const [formCurrency, setFormCurrency] = useState("USD");
+  const [formExpectedClose, setFormExpectedClose] = useState("");
   const [formNotes, setFormNotes] = useState("");
+  // Form field states — meta
+  const [formMetaIndustry, setFormMetaIndustry] = useState("");
+  const [formMetaPriority, setFormMetaPriority] = useState("");
+  // Form field states — contact
   const [formFirstName, setFormFirstName] = useState("");
   const [formLastName, setFormLastName] = useState("");
   const [formEmail, setFormEmail] = useState("");
@@ -70,73 +90,121 @@ export function LeadListContainer() {
   const [formMobile, setFormMobile] = useState("");
   const [formCompany, setFormCompany] = useState("");
   const [formJobTitle, setFormJobTitle] = useState("");
+  const [formContactSource, setFormContactSource] = useState("");
+  // Form field states — products
+  const [formProducts, setFormProducts] = useState<ProductRowValue[]>([]);
   
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(25);
   
-  // Apply filters and search to leads
-  const filteredLeads = useMemo(() => {
-    let result = [...leads];
+  // Build API query parameters from filters
+  const apiParams = useMemo<LeadListParams>(() => {
+    const params: LeadListParams = {
+      page: currentPage,
+      limit: itemsPerPage,
+    };
 
-    // Search filter
+    // Search
     if (searchValue.trim()) {
-      const search = searchValue.toLowerCase();
-      result = result.filter((lead) => {
-        const name = lead.contact_name?.toLowerCase() || "";
-        const email = lead.contact_email?.toLowerCase() || "";
-        const company = lead.contact_company?.toLowerCase() || "";
-        return name.includes(search) || email.includes(search) || company.includes(search);
-      });
+      params.search = searchValue.trim();
     }
 
-    // Lead Type filter (mock - not in data yet)
-    // if (filters.leadType.length > 0) { ... }
+    // Tab-based filters
+    switch (activeTab) {
+      case "New":
+        params.status = "new";
+        break;
+      case "Unassigned":
+        params.assigned_to = "unassigned";
+        break;
+      case "Today":
+        // Filter by today's date
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        params.from_date = today.toISOString();
+        const tomorrow = new Date(today);
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        params.to_date = tomorrow.toISOString();
+        break;
+      case "Missed":
+        // Filter by dates before today
+        const now = new Date();
+        now.setHours(0, 0, 0, 0);
+        params.to_date = now.toISOString();
+        break;
+      case "Hot":
+        params.priority = "hot";
+        break;
+      case "Demo Scheduled":
+        params.status = "contacted";
+        break;
+      case "Won":
+        params.status = "converted";
+        break;
+      case "Lost":
+        params.status = "lost";
+        break;
+    }
 
-    // Source filter
+    // Source filter (multiple values - send first one for now, or backend needs to support comma-separated)
     if (filters.source.length > 0) {
-      result = result.filter((lead) => 
-        lead.source && filters.source.includes(lead.source)
-      );
+      params.source = filters.source[0]; // TODO: Update if backend supports multiple sources
     }
 
-    // Stage filter
+    // Stage filter (multiple values - send first one for now)
     if (filters.stage.length > 0) {
-      result = result.filter((lead) => 
-        filters.stage.includes(lead.status)
-      );
+      params.status = filters.stage[0]; // TODO: Update if backend supports multiple statuses
     }
 
-    // Priority filter (based on score)
+    // Priority filter (multiple values - send first one for now)
     if (filters.priority.length > 0) {
-      result = result.filter((lead) => {
-        const score = lead.score || 0;
-        const priority = score >= 80 ? "Hot" : score >= 50 ? "Warm" : "Cold";
-        return filters.priority.includes(priority);
-      });
+      const priority = filters.priority[0].toLowerCase();
+      params.priority = priority;
     }
 
-    // Product filter (mock - not in data yet)
-    // if (filters.product.length > 0) { ... }
+    // Product filter (multiple values - send first one for now)
+    if (filters.product.length > 0) {
+      params.product_id = filters.product[0];
+    }
 
-    // Assigned To filter
+    // Assigned To filter (multiple values - send first one for now)
     if (filters.assignedTo.length > 0) {
-      result = result.filter((lead) => {
-        if (filters.assignedTo.includes("unassigned")) {
-          if (!lead.assigned_to) return true;
-        }
-        return lead.assigned_to && filters.assignedTo.includes(lead.assigned_to);
-      });
+      params.assigned_to = filters.assignedTo[0];
     }
 
-    // Follow-Up Date filter (mock - not in data yet)
-    // if (filters.followUpDate) { ... }
+    // Follow-Up Date filter
+    if (filters.followUpDate) {
+      params.from_date = filters.followUpDate;
+    }
 
-    return result;
-  }, [leads, searchValue, filters]);
+    return params;
+  }, [currentPage, itemsPerPage, searchValue, activeTab, filters]);
 
-  const totalItems = filteredLeads.length;
-  const totalPages = Math.ceil(totalItems / itemsPerPage);
+  // Use the real leads hooks with server-side filtering
+  const leadsQuery = useLeads(orgId, apiParams);
+  const leads = leadsQuery.data?.leads || [];
+  const pagination = leadsQuery.data?.pagination;
+  const isLoading = leadsQuery.isLoading;
+  
+  // No client-side filtering needed - all filtering is done server-side
+  const filteredLeads = leads;
+
+  const totalItems = pagination?.total || 0;
+  const totalPages = pagination?.total_pages || 1;
+
+  // ── Tab counts — sourced from GET /v1/organizations/:orgId/leads/dashboard ──
+  const tabCounts = useMemo<LeadTabCounts>(() => ({
+    All:              dashboard?.total_leads.count      ?? 0,
+    New:              dashboard?.new_unassigned.count   ?? 0,
+    Unassigned:       dashboard?.admin_action.unassigned_leads ?? 0,
+    Today:            dashboard?.todays_followups.count ?? 0,
+    Missed:           dashboard?.missed_followups.count ?? 0,
+    Hot:              dashboard?.hot_leads.count        ?? 0,
+    "Demo Scheduled": dashboard?.demo_scheduled.count  ?? 0,
+    Won:              dashboard?.won_this_month.count   ?? 0,
+    Lost:             dashboard?.closed_leads.count     ?? 0,
+  }), [dashboard]);
 
   const {
     selectedRows,
@@ -193,15 +261,15 @@ export function LeadListContainer() {
   };
 
   // Action handlers
-  const handleEditLead = (lead: UILead) => {
+  const handleEditLead = (lead: UILeadWithProducts) => {
     console.log("Edit lead:", lead);
   };
 
-  const handleDeleteLead = (lead: UILead) => {
+  const handleDeleteLead = (lead: UILeadWithProducts) => {
     console.log("Delete lead:", lead);
   };
 
-  const handleRowClick = (lead: UILead) => {
+  const handleRowClick = (lead: UILeadWithProducts) => {
     console.log("Row clicked:", lead);
   };
 
@@ -210,7 +278,7 @@ export function LeadListContainer() {
     try {
       await updateLead.mutateAsync({
         id: leadId,
-        payload: { assigned_to: memberId },
+        payload: { assigned_to: memberId || undefined },
       });
     } catch (error) {
       // Error is already handled by the hook
@@ -231,7 +299,7 @@ export function LeadListContainer() {
   // Toolbar handlers
   const handleTabChange = (tab: string) => {
     setActiveTab(tab);
-    console.log("Tab changed:", tab);
+    setCurrentPage(1); // Reset to first page when changing tabs
   };
 
   const handleSearchChange = (value: string) => {
@@ -249,7 +317,6 @@ export function LeadListContainer() {
 
   const handleClearFilters = () => {
     setFilters({
-      leadType: [],
       source: [],
       stage: [],
       priority: [],
@@ -267,8 +334,15 @@ export function LeadListContainer() {
   const handleAddLeadClick = () => {
     // Reset form fields
     setFormTitle("");
+    setFormStatus("");
+    setFormScore("");
     setFormSource("");
+    setFormBudget("");
+    setFormCurrency("USD");
+    setFormExpectedClose("");
     setFormNotes("");
+    setFormMetaIndustry("");
+    setFormMetaPriority("");
     setFormFirstName("");
     setFormLastName("");
     setFormEmail("");
@@ -276,6 +350,8 @@ export function LeadListContainer() {
     setFormMobile("");
     setFormCompany("");
     setFormJobTitle("");
+    setFormContactSource("");
+    setFormProducts([]);
     setIsFormOpen(true);
   };
 
@@ -346,7 +422,7 @@ export function LeadListContainer() {
         leadIds.map((id) =>
           updateLead.mutateAsync({
             id,
-            payload: { assigned_to: memberId },
+            payload: { assigned_to: memberId || undefined },
           })
         )
       );
@@ -367,7 +443,7 @@ export function LeadListContainer() {
         leadIds.map((id) =>
           updateLead.mutateAsync({
             id,
-            payload: { status: stage },
+            payload: { status: stage as LeadStatus },
           })
         )
       );
@@ -406,6 +482,22 @@ export function LeadListContainer() {
       return;
     }
 
+    // Build meta — only include if at least one value is set
+    const meta: Record<string, unknown> = {};
+    if (formMetaIndustry.trim()) meta.industry = formMetaIndustry.trim();
+    if (formMetaPriority) meta.priority = formMetaPriority;
+
+    // Build products — only include rows with a product_id
+    const products = formProducts
+      .filter((p) => p.product_id.trim())
+      .map((p) => ({
+        product_id: p.product_id.trim(),
+        quantity: Number(p.quantity) || 1,
+        ...(p.unit_price !== "" ? { unit_price: Number(p.unit_price) } : {}),
+        ...(p.discount !== "" ? { discount: Number(p.discount) } : {}),
+        ...(p.note.trim() ? { note: p.note.trim() } : {}),
+      }));
+
     try {
       await createLead.mutateAsync({
         title: formTitle.trim(),
@@ -417,12 +509,21 @@ export function LeadListContainer() {
           mobile: formMobile.trim() || undefined,
           company: formCompany.trim() || undefined,
           job_title: formJobTitle.trim() || undefined,
-          source: formSource.trim() || undefined,
+          source: formContactSource.trim() || undefined,
         },
-        notes: formNotes.trim() || undefined,
-        source: formSource.trim() || undefined,
+        ...(formStatus ? { status: formStatus } : {}),
+        ...(formScore !== "" ? { score: Number(formScore) } : {}),
+        ...(formSource.trim() ? { source: formSource.trim() } : {}),
+        ...(formBudget !== "" ? { budget: Number(formBudget) } : {}),
+        ...(formCurrency ? { currency: formCurrency } : {}),
+        ...(formExpectedClose
+          ? { expected_close: new Date(formExpectedClose).toISOString() }
+          : {}),
+        ...(formNotes.trim() ? { notes: formNotes.trim() } : {}),
+        ...(Object.keys(meta).length > 0 ? { meta } : {}),
+        ...(products.length > 0 ? { products } : {}),
       });
-      
+
       setIsFormOpen(false);
       // Form fields will be reset when dialog opens again
     } catch (error) {
@@ -437,12 +538,15 @@ export function LeadListContainer() {
       <LeadToolbarPresenter
         activeTab={activeTab}
         onTabChange={handleTabChange}
+        tabCounts={tabCounts}
         searchValue={searchValue}
         onSearchChange={handleSearchChange}
         filters={filters}
         onFilterChange={handleFilterChange}
         onClearFilters={handleClearFilters}
+        productOptions={productOptions}
         assignedToOptions={teamMembers}
+        hasSelectedLeads={hasSelectedLeads}
         onAssignClick={handleBulkAssignClick}
         onAddTagClick={handleBulkAddTagClick}
         onChangeStageClick={handleBulkChangeStageClick}
@@ -484,8 +588,15 @@ export function LeadListContainer() {
         isOpen={isFormOpen}
         onOpenChange={setIsFormOpen}
         formTitle={formTitle}
+        formStatus={formStatus}
+        formScore={formScore}
         formSource={formSource}
+        formBudget={formBudget}
+        formCurrency={formCurrency}
+        formExpectedClose={formExpectedClose}
         formNotes={formNotes}
+        formMetaIndustry={formMetaIndustry}
+        formMetaPriority={formMetaPriority}
         formFirstName={formFirstName}
         formLastName={formLastName}
         formEmail={formEmail}
@@ -493,9 +604,19 @@ export function LeadListContainer() {
         formMobile={formMobile}
         formCompany={formCompany}
         formJobTitle={formJobTitle}
+        formContactSource={formContactSource}
+        formProducts={formProducts}
+        productOptions={productOptions}
         onFormTitleChange={setFormTitle}
+        onFormStatusChange={setFormStatus}
+        onFormScoreChange={setFormScore}
         onFormSourceChange={setFormSource}
+        onFormBudgetChange={setFormBudget}
+        onFormCurrencyChange={setFormCurrency}
+        onFormExpectedCloseChange={setFormExpectedClose}
         onFormNotesChange={setFormNotes}
+        onFormMetaIndustryChange={setFormMetaIndustry}
+        onFormMetaPriorityChange={setFormMetaPriority}
         onFormFirstNameChange={setFormFirstName}
         onFormLastNameChange={setFormLastName}
         onFormEmailChange={setFormEmail}
@@ -503,6 +624,21 @@ export function LeadListContainer() {
         onFormMobileChange={setFormMobile}
         onFormCompanyChange={setFormCompany}
         onFormJobTitleChange={setFormJobTitle}
+        onFormContactSourceChange={setFormContactSource}
+        onAddProduct={() =>
+          setFormProducts((prev) => [
+            ...prev,
+            { product_id: "", quantity: 1, unit_price: "", discount: "", note: "" },
+          ])
+        }
+        onRemoveProduct={(index) =>
+          setFormProducts((prev) => prev.filter((_, i) => i !== index))
+        }
+        onProductChange={(index, field, value) =>
+          setFormProducts((prev) =>
+            prev.map((p, i) => (i === index ? { ...p, [field]: value } : p))
+          )
+        }
         onSubmit={handleFormSubmit}
         isSubmitting={createLead.isCreating}
       />

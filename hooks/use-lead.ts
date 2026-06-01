@@ -4,11 +4,12 @@ import {
   leadService,
   type CreateLeadPayload,
   type UpdateLeadPayload,
+  type LeadListParams,
 } from "@/services/lead-service";
 import { toUILead, toUILeadWithProducts } from "@/types";
 import { getUserFriendlyError } from "@/lib/errors";
 
-export { type CreateLeadPayload, type UpdateLeadPayload };
+export { type CreateLeadPayload, type UpdateLeadPayload, type LeadListParams };
 
 /* =========================
    Query Keys
@@ -16,7 +17,7 @@ export { type CreateLeadPayload, type UpdateLeadPayload };
 
 export const leadKeys = {
   all:       (orgId: string) => ["leads", orgId] as const,
-  lists:     (orgId: string) => ["leads", orgId, "list"] as const,
+  lists:     (orgId: string, params?: LeadListParams) => ["leads", orgId, "list", params] as const,
   detail:    (orgId: string, id: string) => ["leads", orgId, id] as const,
   dashboard: (orgId: string) => ["leads", orgId, "dashboard"] as const,
 };
@@ -26,17 +27,17 @@ export const leadKeys = {
    GET /v1/organizations/:orgId/leads
 ========================= */
 
-export function useLeads(orgId: string) {
+export function useLeads(orgId: string, params?: LeadListParams) {
   return useQuery({
-    queryKey: leadKeys.lists(orgId),
-    queryFn:  () => leadService.list(orgId).then((res) => res.data),
+    queryKey: leadKeys.lists(orgId, params),
+    queryFn:  () => leadService.list(orgId, params).then((res) => res.data),
     enabled:  !!orgId,
     select:   (response) => {
       if (!response.success || !response.data?.leads) {
         return { leads: [], pagination: null };
       }
       return {
-        leads:      response.data.leads.map(toUILead),
+        leads:      response.data.leads.map(toUILeadWithProducts),
         pagination: response.data.pagination,
       };
     },
@@ -88,6 +89,7 @@ export function useCreateLead(orgId: string) {
 
     onSuccess: (response) => {
       queryClient.invalidateQueries({ queryKey: leadKeys.lists(orgId) });
+      queryClient.invalidateQueries({ queryKey: leadKeys.dashboard(orgId) });
       toast.success(response.message ?? "Lead created successfully.");
     },
 
@@ -135,9 +137,10 @@ export function useUpdateLead(orgId: string, id?: string) {
     },
 
     onSuccess: ({ data: response, leadId }) => {
-      // Invalidate both list and detail
+      // Invalidate both list, detail, and dashboard
       queryClient.invalidateQueries({ queryKey: leadKeys.lists(orgId) });
       queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, leadId) });
+      queryClient.invalidateQueries({ queryKey: leadKeys.dashboard(orgId) });
       toast.success(response.message ?? "Lead updated successfully.");
     },
 

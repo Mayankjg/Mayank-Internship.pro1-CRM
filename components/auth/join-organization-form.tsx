@@ -126,7 +126,8 @@ export function JoinOrganizationForm({ onBack }: JoinOrganizationFormProps) {
                   </p>
                 )}
                 <p className="text-xs text-muted-foreground mt-2">
-                  Paste the invitation token from the email you received
+                  Paste the token from your invitation email, or just click
+                  the link in the email — it will bring you here automatically.
                 </p>
               </div>
 

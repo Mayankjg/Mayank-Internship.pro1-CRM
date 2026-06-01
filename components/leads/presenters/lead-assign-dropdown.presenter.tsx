@@ -45,7 +45,7 @@ export function LeadAssignDropdownPresenter({
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
         <button
-          className="flex items-center gap-2 hover:bg-gray-50 rounded px-2 py-1 transition-colors group"
+          className="flex items-center gap-2 hover:bg-gray-50 rounded px-2 py-1.5 transition-colors group border border-transparent hover:border-gray-200 cursor-pointer"
           disabled={isLoading}
         >
           <div
@@ -59,7 +59,7 @@ export function LeadAssignDropdownPresenter({
           <span className="text-xs-plus font-medium text-foreground">
             {currentAssigneeName || "Unassigned"}
           </span>
-          <ChevronDown className="w-3 h-3 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+          <ChevronDown className="w-3.5 h-3.5 text-muted-foreground transition-opacity" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-48">

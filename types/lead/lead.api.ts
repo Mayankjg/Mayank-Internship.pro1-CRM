@@ -9,22 +9,16 @@ import type { LeadStatus } from "./lead.constants";
 // Embedded in the update response only — not present in list or get by id
 
 export interface LeadProductData {
-  id:                  string;
-  entity_type:         string;        // "lead"
   entity_id:           string;
   product_id:          string;
-  product_name:        string;
-  sku:                 string;
-  unit_price_default:  string;        // server returns as string e.g. "49.99"
-  currency:            string;
-  billing_cycle:       string | null;
-  is_recurring:        0 | 1;
-  quantity:            string;        // server returns as string e.g. "1.00"
-  override_price:      string | null; // server returns as string or null
-  discount:            string | null; // server returns as string e.g. "10.00"
+  quantity:            string;        // server returns as string e.g. "2.00"
+  unit_price:          string | null; // server returns as string e.g. "5000.00"
+  discount:            string;        // server returns as string e.g. "10.00"
   note:                string | null;
-  created_at:          string;
-  total_price:         string;        // server returns as string e.g. "44.99"
+  product_name:        string;
+  product_sku:         string;
+  catalogue_price:     string;        // server returns as string e.g. "1599.00"
+  product_currency:    string;
 }
 
 // ─── Lead entity ──────────────────────────────────────────────────────────────
@@ -62,7 +56,7 @@ export interface LeadWithProductsData extends LeadData {
 // ─── GET /v1/organizations/:orgId/leads → data ───────────────────────────────
 
 export interface ListLeadsData {
-  leads:      LeadData[];
+  leads:      LeadWithProductsData[];
   pagination: PaginationData;
 }
 

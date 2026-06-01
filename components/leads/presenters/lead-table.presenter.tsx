@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LeadRowPresenter } from "./lead-row.presenter";
 import Pagination from "@/components/shared/pagination";
-import type { UILead } from "@/types";
+import type { UILeadWithProducts } from "@/types";
 import type { TeamMember } from "./lead-assign-dropdown.presenter";
 
 export type { TeamMember };
@@ -22,8 +22,8 @@ const COLUMN_HEADERS = [
   "Source",
   "Stage",
   "Priority",
-  "Next Action",
-  "Follow-Up",
+  // "Next Action",  // TODO: Uncomment when needed
+  // "Follow-Up",    // TODO: Uncomment when needed
   "Product",
   "Assigned To",
   // "Last Activity",  // TODO: Uncomment when backend provides this data
@@ -31,7 +31,7 @@ const COLUMN_HEADERS = [
 ];
 
 export interface LeadTablePresenterProps {
-  leads: UILead[];
+  leads: UILeadWithProducts[];
   isLoading: boolean;
   isAllSelected: boolean;
   isIndeterminate: boolean;
@@ -43,9 +43,9 @@ export interface LeadTablePresenterProps {
   onSelectAllAcrossPages: () => void;
   onCheckboxChange: (leadId: string, checked: boolean) => void;
   isLeadSelected: (leadId: string) => boolean;
-  onEditClick?: (lead: UILead) => void;
-  onDeleteClick?: (lead: UILead) => void;
-  onRowClick?: (lead: UILead) => void;
+  onEditClick?: (lead: UILeadWithProducts) => void;
+  onDeleteClick?: (lead: UILeadWithProducts) => void;
+  onRowClick?: (lead: UILeadWithProducts) => void;
   onAssignLead?: (leadId: string, memberId: string | null) => void;
   teamMembers?: TeamMember[];
   isAssigning?: boolean;
@@ -178,10 +178,7 @@ function LeadTableSkeleton() {
           <TableHead><Skeleton className="h-6 w-20" /></TableHead>
           <TableHead><Skeleton className="h-6 w-20" /></TableHead>
           <TableHead><Skeleton className="h-6 w-16" /></TableHead>
-          <TableHead><Skeleton className="h-8 w-28" /></TableHead>
           <TableHead><Skeleton className="h-8 w-20" /></TableHead>
-          <TableHead><Skeleton className="h-8 w-20" /></TableHead>
-          <TableHead><Skeleton className="h-8 w-24" /></TableHead>
           <TableHead><Skeleton className="h-8 w-24" /></TableHead>
           <TableHead><Skeleton className="h-8 w-28" /></TableHead>
         </TableRow>

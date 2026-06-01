@@ -1,6 +1,6 @@
 "use client";
 
-import { LeadTabsPresenter } from "./lead-tabs.presenter";
+import { LeadTabsPresenter, type LeadTabCounts } from "./lead-tabs.presenter";
 import { LeadFiltersPresenter, type FilterValues } from "./lead-filters.presenter";
 import { LeadActionsPresenter } from "./lead-actions.presenter";
 
@@ -8,6 +8,7 @@ export interface LeadToolbarPresenterProps {
   // Tabs
   activeTab: string;
   onTabChange: (tab: string) => void;
+  tabCounts: LeadTabCounts;
   // Filters
   searchValue: string;
   onSearchChange: (value: string) => void;
@@ -20,6 +21,7 @@ export interface LeadToolbarPresenterProps {
   productOptions?: { id: string; name: string }[];
   assignedToOptions?: { id: string; name: string }[];
   // Actions
+  hasSelectedLeads?: boolean;
   onAssignClick?: () => void;
   onAddTagClick?: () => void;
   onChangeStageClick?: () => void;
@@ -32,6 +34,7 @@ export interface LeadToolbarPresenterProps {
 export function LeadToolbarPresenter({
   activeTab,
   onTabChange,
+  tabCounts,
   searchValue,
   onSearchChange,
   filters,
@@ -42,6 +45,7 @@ export function LeadToolbarPresenter({
   priorityOptions,
   productOptions,
   assignedToOptions,
+  hasSelectedLeads = false,
   onAssignClick,
   onAddTagClick,
   onChangeStageClick,
@@ -56,9 +60,11 @@ export function LeadToolbarPresenter({
       <LeadTabsPresenter
         activeTab={activeTab}
         onTabChange={onTabChange}
+        counts={tabCounts}
+        onAddLeadClick={onAddLeadClick}
       />
 
-      {/* Filters */}
+      {/* Filters + Add Lead button (same row) */}
       <LeadFiltersPresenter
         searchValue={searchValue}
         onSearchChange={onSearchChange}
@@ -72,15 +78,15 @@ export function LeadToolbarPresenter({
         assignedToOptions={assignedToOptions}
       />
 
-      {/* Actions */}
+      {/* Bulk Actions */}
       <LeadActionsPresenter
+        hasSelectedLeads={hasSelectedLeads}
         onAssignClick={onAssignClick}
         onAddTagClick={onAddTagClick}
         onChangeStageClick={onChangeStageClick}
         onSetFollowUpClick={onSetFollowUpClick}
         onAddToAutomationClick={onAddToAutomationClick}
         onMoreClick={onMoreClick}
-        onAddLeadClick={onAddLeadClick}
       />
     </div>
   );

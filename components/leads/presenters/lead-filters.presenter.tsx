@@ -12,7 +12,6 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 export interface FilterValues {
-  leadType: string[];
   source: string[];
   stage: string[];
   priority: string[];
@@ -31,11 +30,10 @@ export interface LeadFiltersPresenterProps {
   sourceOptions?: string[];
   stageOptions?: string[];
   priorityOptions?: string[];
-  productOptions?: { id: string; name: string }[];
+  productOptions?: { id: string; name: string; price?: string; currency?: string }[];
   assignedToOptions?: { id: string; name: string }[];
 }
 
-const LEAD_TYPE_OPTIONS = ["Individual", "Business"];
 const FOLLOW_UP_OPTIONS = ["Today", "Tomorrow", "This Week", "Next Week", "Overdue"];
 
 export function LeadFiltersPresenter({
@@ -50,8 +48,7 @@ export function LeadFiltersPresenter({
   productOptions = [],
   assignedToOptions = [],
 }: LeadFiltersPresenterProps) {
-  const activeFilterCount = 
-    filters.leadType.length +
+  const activeFilterCount =
     filters.source.length +
     filters.stage.length +
     filters.priority.length +
@@ -70,9 +67,9 @@ export function LeadFiltersPresenter({
 
   return (
     <div className="space-y-2">
-      <div className="flex gap-2 flex-wrap">
+      <div className="flex gap-2 flex-wrap items-center">
         {/* Search */}
-        <div className="flex items-center gap-2 border border-[#e2e6f0] bg-white rounded-lg px-3 h-10 flex-1 min-w-[200px]">
+        <div className="flex items-center gap-2 border border-[#e2e6f0] bg-white rounded-lg px-3 h-9 flex-1 min-w-[200px]">
           <Search size={16} className="text-[#7a84a0]" />
           <input
             placeholder="Search by name, phone..."
@@ -81,44 +78,6 @@ export function LeadFiltersPresenter({
             className="bg-transparent outline-none text-sm w-full"
           />
         </div>
-
-        {/* Lead Type Filter */}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button
-              className={cn(
-                "h-9 px-4 rounded-lg border text-sm transition-all cursor-pointer flex items-center gap-2",
-                filters.leadType.length > 0
-                  ? "border-primary bg-primary/5 text-primary font-medium"
-                  : "border-[#e2e6f0] bg-white text-[#7a84a0] hover:bg-[#f4f6fb]"
-              )}
-            >
-              Lead Type
-              {filters.leadType.length > 0 && (
-                <Badge variant="blue" className="ml-1 h-5 min-w-5 px-1.5">
-                  {filters.leadType.length}
-                </Badge>
-              )}
-              <span className="ml-1">▾</span>
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-48">
-            {LEAD_TYPE_OPTIONS.map((option) => (
-              <DropdownMenuItem
-                key={option}
-                onClick={() => toggleArrayFilter("leadType", option)}
-                className="flex items-center justify-between"
-              >
-                <span>{option}</span>
-                {filters.leadType.includes(option) && (
-                  <div className="w-4 h-4 rounded bg-primary flex items-center justify-center">
-                    <span className="text-white text-xs">✓</span>
-                  </div>
-                )}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
 
         {/* Source Filter */}
         <DropdownMenu>
@@ -385,17 +344,6 @@ export function LeadFiltersPresenter({
             {activeFilterCount} filter{activeFilterCount !== 1 ? "s" : ""} active:
           </span>
           
-          {filters.leadType.map((value) => (
-            <Badge
-              key={`leadType-${value}`}
-              variant="blue"
-              className="cursor-pointer hover:bg-red-100 hover:text-red-700 transition-colors"
-              onClick={() => toggleArrayFilter("leadType", value)}
-            >
-              {value} <X className="w-3 h-3 ml-1" />
-            </Badge>
-          ))}
-          
           {filters.source.map((value) => (
             <Badge
               key={`source-${value}`}
@@ -444,7 +392,7 @@ export function LeadFiltersPresenter({
           })}
           
           {filters.assignedTo.map((value) => {
-            const assignee = value === "unassigned" 
+            const assignee = value === "unassigned"
               ? { name: "Unassigned" }
               : assignedToOptions.find((a) => a.id === value);
             return (

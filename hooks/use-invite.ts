@@ -122,19 +122,16 @@ export function useJoinByCode() {
   return useMutation({
     mutationFn: async (payload: JoinByCodePayload) => {
       const res = await inviteService.joinByCode(payload);
-
-      if (!res.data.success) {
-        const error: any = new Error(
-          res.data.message ?? "Failed to join organization"
-        );
-        error.response = { status: 400, data: res.data };
-        throw error;
-      }
-
       return res.data;
     },
 
     onSuccess: (response) => {
+      // Check success in onSuccess callback instead of mutationFn
+      if (!response?.success) {
+        toast.error(response?.message ?? "Failed to join organization");
+        return;
+      }
+
       // Join response has no role — user joined as whatever the invite specified
       // Default to "member" until /me or org detail is fetched
       const activeOrg = toActiveOrgFromData(
@@ -164,19 +161,16 @@ export function useJoinByEmail() {
   return useMutation({
     mutationFn: async (payload: JoinByEmailPayload) => {
       const res = await inviteService.joinByEmail(payload);
-
-      if (!res.data.success) {
-        const error: any = new Error(
-          res.data.message ?? "Failed to join organization"
-        );
-        error.response = { status: 400, data: res.data };
-        throw error;
-      }
-
       return res.data;
     },
 
     onSuccess: (response) => {
+      // Check success in onSuccess callback instead of mutationFn
+      if (!response?.success) {
+        toast.error(response?.message ?? "Failed to join organization");
+        return;
+      }
+
       const activeOrg = toActiveOrgFromData(
         response.data.organization,
         "member"

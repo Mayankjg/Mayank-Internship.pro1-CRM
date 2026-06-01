@@ -36,10 +36,10 @@ export const authKeys = {
 ========================= */
 
 export function useAuthInit() {
-  const authStatus    = useAuthStore((state: any) => state.authStatus);
+  const authStatus = useAuthStore((state: any) => state.authStatus);
   const setAuthStatus = useAuthStore((state: any) => state.setAuthStatus);
-  const setUserRole   = useAuthStore((state: any) => state.setUserRole);
-  const setUserType   = useAuthStore((state: any) => state.setUserType);
+  const setUserRole = useAuthStore((state: any) => state.setUserRole);
+  const setUserType = useAuthStore((state: any) => state.setUserType);
   const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {
@@ -88,10 +88,10 @@ interface LoginOptions {
 }
 
 export function useLogin(options?: LoginOptions) {
-  const router        = useRouter();
+  const router = useRouter();
   const setAuthStatus = useAuthStore((state: any) => state.setAuthStatus);
-  const setUserRole   = useAuthStore((state: any) => state.setUserRole);
-  const setUserType   = useAuthStore((state: any) => state.setUserType);
+  const setUserRole = useAuthStore((state: any) => state.setUserRole);
+  const setUserType = useAuthStore((state: any) => state.setUserType);
 
   const mutation = useMutation({
     // res.data → ApiResponse<LoginData>
@@ -210,9 +210,9 @@ export function useRegister() {
 
 export function useLogout() {
   const queryClient = useQueryClient();
-  const router      = useRouter();
-  const clearAuth   = useAuthStore((state: any) => state.clearAuth);
-  const reset       = useAppStore((state: any) => state.reset);
+  const router = useRouter();
+  const clearAuth = useAuthStore((state: any) => state.clearAuth);
+  const reset = useAppStore((state: any) => state.reset);
 
   const performLogout = () => {
     queryClient.cancelQueries();
@@ -232,7 +232,7 @@ export function useLogout() {
       // Server clears the HttpOnly refresh token cookie
     },
     onSuccess: performLogout,
-    onError:   performLogout, // always clear local state even if API fails
+    onError: performLogout, // always clear local state even if API fails
   });
 }
 

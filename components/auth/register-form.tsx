@@ -188,7 +188,7 @@ export function RegisterForm() {
                 disabled={isPending}
                 autoComplete="tel"
                 onKeyDown={(e) => {
-                  const allowed = /[0-9]/.test(e.key) || 
+                  const allowed = /[0-9]/.test(e.key) ||
                     ["Backspace", "Delete", "Tab", "ArrowLeft", "ArrowRight"].includes(e.key);
                   if (!allowed) e.preventDefault();
                 }}
@@ -232,9 +232,8 @@ export function RegisterForm() {
                   {[...Array(5)].map((_, i) => (
                     <div
                       key={i}
-                      className={`h-1 flex-1 rounded-full transition-all duration-300 ${
-                        i < passwordStrength ? strengthColors[passwordStrength - 1] : "bg-muted"
-                      }`}
+                      className={`h-1 flex-1 rounded-full transition-all duration-300 ${i < passwordStrength ? strengthColors[passwordStrength - 1] : "bg-muted"
+                        }`}
                     />
                   ))}
                 </div>

@@ -5,17 +5,17 @@ import { TableCell, TableRow } from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import type { UILead } from "@/types";
+import type { UILeadWithProducts } from "@/types";
 import { LeadAssignDropdownPresenter, type TeamMember } from "./lead-assign-dropdown.presenter";
 
 export interface LeadRowPresenterProps {
-  lead: UILead;
+  lead: UILeadWithProducts;
   index: number;
   isChecked: boolean;
   onCheckboxChange: (id: string, checked: boolean) => void;
-  onEditClick?: (lead: UILead) => void;
-  onDeleteClick?: (lead: UILead) => void;
-  onRowClick?: (lead: UILead) => void;
+  onEditClick?: (lead: UILeadWithProducts) => void;
+  onDeleteClick?: (lead: UILeadWithProducts) => void;
+  onRowClick?: (lead: UILeadWithProducts) => void;
   onAssignLead?: (leadId: string, memberId: string | null) => void;
   teamMembers?: TeamMember[];
   isAssigning?: boolean;
@@ -71,9 +71,8 @@ export function LeadRowPresenter({
     stage === "new" ? "green" :
     stage === "contacted" ? "blue" :
     stage === "qualified" ? "purple" :
-    stage === "proposal" ? "orange" :
-    stage === "negotiation" ? "yellow" :
-    stage === "won" ? "green" :
+    stage === "unqualified" ? "gray" :
+    stage === "converted" ? "green" :
     stage === "lost" ? "red" :
     "gray"
   ) as BadgeVariant;
@@ -88,12 +87,18 @@ export function LeadRowPresenter({
   ) as BadgeVariant;
   
   // These fields are not in UILead - show placeholders
-  const action = "First Call";
-  const actionDesc = "Intro & requirements";
-  const followUpDate = "—";
-  const followUpTime = "—";
-  const product = "—";
-  const productType = "—";
+  // const action = "First Call";
+  // const actionDesc = "Intro & requirements";
+  // const followUpDate = "—";
+  // const followUpTime = "—";
+  
+  // Product display - show first product if available
+  const firstProduct = lead.products?.[0];
+  const product = firstProduct?.product_name || "—";
+  const productType = firstProduct 
+    ? `${firstProduct.quantity}x @ ${firstProduct.currency} ${firstProduct.unit_price || firstProduct.catalogue_price}`
+    : "—";
+  const hasMultipleProducts = (lead.products?.length || 0) > 1;
   
   const assignedTo = lead.assigned_to_name || "Unassigned";
   const assignedInitials = lead.assigned_to_name 
@@ -110,6 +115,7 @@ export function LeadRowPresenter({
   // const activityNote = lead.notes || "—";
 
   // Get action icon based on action type
+  /* TODO: Uncomment when needed
   const getActionIcon = () => {
     if (action.includes("Call") || action.includes("Follow Up")) {
       return <Phone size={14} className="text-success shrink-0" />;
@@ -125,6 +131,7 @@ export function LeadRowPresenter({
     }
     return <Phone size={14} className="text-success shrink-0" />;
   };
+  */
 
   return (
     <TableRow
@@ -136,7 +143,7 @@ export function LeadRowPresenter({
         <Checkbox
           checked={isChecked || false}
           onCheckedChange={(checked) => onCheckboxChange(lead.id, !!checked)}
-          aria-label={`Select ${lead.name}`}
+          aria-label={`Select ${lead.contact_name || 'lead'}`}
         />
       </TableCell>
 
@@ -181,6 +188,7 @@ export function LeadRowPresenter({
       </TableCell>
 
       {/* Action */}
+      {/* TODO: Uncomment when needed
       <TableCell>
         <div className="flex items-center gap-1.5 text-xs-plus font-semibold text-foreground">
           {getActionIcon()}
@@ -190,8 +198,10 @@ export function LeadRowPresenter({
           {actionDesc}
         </div>
       </TableCell>
+      */}
 
       {/* Follow Up */}
+      {/* TODO: Uncomment when needed
       <TableCell>
         <div className="text-success font-semibold text-xs-plus">
           {followUpDate}
@@ -200,11 +210,17 @@ export function LeadRowPresenter({
           {followUpTime}
         </div>
       </TableCell>
+      */}
 
       {/* Product */}
       <TableCell>
         <div className="font-semibold text-xs-plus text-foreground">
           {product}
+          {hasMultipleProducts && (
+            <span className="ml-1 text-xs text-muted-foreground">
+              +{lead.products.length - 1} more
+            </span>
+          )}
         </div>
         <div className="text-xs text-muted-foreground mt-px">
           {productType}
