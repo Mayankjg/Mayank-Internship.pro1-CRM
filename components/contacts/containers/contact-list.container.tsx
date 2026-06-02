@@ -4,7 +4,7 @@ import { useState, useMemo } from "react";
 import { toast } from "sonner";
 import { Phone } from "lucide-react";
 import { ContactHeaderPresenter } from "../presenters/contact-header.presenter";
-import { ContactFiltersPresenter } from "../presenters/contact-filters.presenter";
+import { ContactSearchPresenter } from "../presenters/contact-search.presenter";
 import { ContactTablePresenter } from "../presenters/contact-table.presenter";
 import { ContactFormDialogPresenter } from "../presenters/contact-form-dialog.presenter";
 import { ContactDeleteDialogPresenter } from "../presenters/contact-delete-dialog.presenter";
@@ -297,17 +297,9 @@ export function ContactListContainer() {
     <div className="flex flex-col gap-6">
       <ContactHeaderPresenter onAddClick={handleAddClick} />
 
-      <ContactFiltersPresenter
-        searchQuery={searchQuery}
-        stageFilter={stageFilter}
-        sortField={sortField}
-        sortOrder={sortOrder}
-        activeOnly={activeOnly}
-        onSearchChange={handleSearchChange}
-        onStageFilterChange={handleStageFilterChange}
-        onSortFieldChange={setSortField}
-        onSortOrderChange={setSortOrder}
-        onActiveToggle={handleActiveToggle}
+      <ContactSearchPresenter
+        value={searchQuery}
+        onChange={handleSearchChange}
       />
 
       <ContactTablePresenter

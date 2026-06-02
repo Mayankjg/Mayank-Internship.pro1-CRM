@@ -16,6 +16,7 @@ export const CATEGORY_COLORS = [
 export const sampleCategories: Category[] = [
   {
     id: "1",
+    organization_id: "org-1",
     name: "Electronics",
     slug: "electronics",
     parent_id: null,
@@ -24,10 +25,10 @@ export const sampleCategories: Category[] = [
     image_url: "https://example.com/images/electronics.jpg",
     sort_order: 1,
     is_active: true,
-    createdAt: "2026-04-10T10:00:00Z",
   },
   {
     id: "2",
+    organization_id: "org-1",
     name: "Smartphones",
     slug: "smartphones",
     parent_id: "1",
@@ -36,10 +37,10 @@ export const sampleCategories: Category[] = [
     image_url: "https://example.com/images/smartphones.jpg",
     sort_order: 2,
     is_active: true,
-    createdAt: "2026-04-12T11:00:00Z",
   },
   {
     id: "3",
+    organization_id: "org-1",
     name: "Clothing",
     slug: "clothing",
     parent_id: null,
@@ -48,10 +49,10 @@ export const sampleCategories: Category[] = [
     image_url: "https://example.com/images/clothing.jpg",
     sort_order: 3,
     is_active: true,
-    createdAt: "2026-04-15T12:00:00Z",
   },
   {
     id: "4",
+    organization_id: "org-1",
     name: "Food & Beverages",
     slug: "food-beverages",
     parent_id: null,
@@ -60,10 +61,10 @@ export const sampleCategories: Category[] = [
     image_url: "https://example.com/images/food.jpg",
     sort_order: 4,
     is_active: true,
-    createdAt: "2026-04-18T13:00:00Z",
   },
   {
     id: "5",
+    organization_id: "org-1",
     name: "Home & Garden",
     slug: "home-garden",
     parent_id: null,
@@ -72,10 +73,10 @@ export const sampleCategories: Category[] = [
     image_url: "https://example.com/images/home.jpg",
     sort_order: 5,
     is_active: true,
-    createdAt: "2026-04-20T14:00:00Z",
   },
   {
     id: "6",
+    organization_id: "org-1",
     name: "Sports",
     slug: "sports",
     parent_id: null,
@@ -84,10 +85,10 @@ export const sampleCategories: Category[] = [
     image_url: "https://example.com/images/sports.jpg",
     sort_order: 6,
     is_active: false,
-    createdAt: "2026-04-22T15:00:00Z",
   },
   {
     id: "7",
+    organization_id: "org-1",
     name: "Books",
     slug: "books",
     parent_id: null,
@@ -96,10 +97,10 @@ export const sampleCategories: Category[] = [
     image_url: "https://example.com/images/books.jpg",
     sort_order: 7,
     is_active: true,
-    createdAt: "2026-04-25T16:00:00Z",
   },
   {
     id: "8",
+    organization_id: "org-1",
     name: "Health & Beauty",
     slug: "health-beauty",
     parent_id: null,
@@ -108,6 +109,5 @@ export const sampleCategories: Category[] = [
     image_url: "https://example.com/images/health.jpg",
     sort_order: 8,
     is_active: false,
-    createdAt: "2026-04-28T17:00:00Z",
   },
 ];

@@ -129,7 +129,6 @@ export function LeadListContainer() {
       "Today":          "today",
       "Missed":         "missed",
       "Hot":            "hot",
-      "Demo Scheduled": "demo_scheduled",
       "Won":            "won",
       "Lost":           "lost",
     };
@@ -220,7 +219,6 @@ export function LeadListContainer() {
       Today:            tc?.today          ?? 0,
       Missed:           tc?.missed         ?? 0,
       Hot:              tc?.hot            ?? 0,
-      "Demo Scheduled": tc?.demo_scheduled ?? 0,
       Won:              tc?.won            ?? 0,
       Lost:             tc?.lost           ?? 0,
     };
@@ -391,16 +389,6 @@ export function LeadListContainer() {
     setIsBulkFollowUpOpen(true);
   };
 
-  const handleBulkAddToAutomationClick = () => {
-    if (!hasSelectedLeads) { toast.error("Please select at least one lead"); return; }
-    toast.info("Add to Automation feature coming soon");
-  };
-
-  const handleBulkMoreClick = () => {
-    if (!hasSelectedLeads) { toast.error("Please select at least one lead"); return; }
-    toast.info("More actions coming soon");
-  };
-
   const getSelectedLeadIds = (): string[] => {
     if (selectAllAcrossPages) return filteredLeads.map((lead) => lead.id);
     return Object.keys(selectedRows).filter((id) => selectedRows[id]);
@@ -524,8 +512,6 @@ export function LeadListContainer() {
         onAddTagClick={handleBulkAddTagClick}
         onChangeStageClick={handleBulkChangeStageClick}
         onSetFollowUpClick={handleBulkSetFollowUpClick}
-        onAddToAutomationClick={handleBulkAddToAutomationClick}
-        onMoreClick={handleBulkMoreClick}
         onAddLeadClick={handleAddLeadClick}
       />
 

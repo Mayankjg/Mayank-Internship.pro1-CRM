@@ -5,7 +5,8 @@
 // ─── POST /v1/organizations/:orgId/tags/ ─────────────────────────────────────
 
 export interface CreateTagPayload {
-  name:   string;
-  slug:   string;
-  color?: string;
+  name:        string;
+  slug:        string;
+  color?:      string;
+  description?: string;
 }

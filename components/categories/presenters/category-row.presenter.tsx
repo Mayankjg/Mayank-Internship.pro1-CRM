@@ -30,13 +30,15 @@ export function CategoryRowPresenter({
         <div className="flex items-center gap-3">
           <div
             className="h-6 w-6 shrink-0 rounded-full border shadow-sm"
-            style={{ backgroundColor: category.color }}
+            style={{ backgroundColor: category.color ?? undefined }}
           />
           <span className="font-semibold text-foreground">{category.name}</span>
         </div>
       </TableCell>
       <TableCell className="hidden sm:table-cell">
-        <span className="text-muted-foreground text-xs-plus">{category.slug}</span>
+        <span className="text-muted-foreground text-xs-plus">
+          {category.description || "—"}
+        </span>
       </TableCell>
       <TableCell className="hidden md:table-cell">
         {parentCategory ? (

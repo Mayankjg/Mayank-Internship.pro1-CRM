@@ -35,7 +35,7 @@ export function CategoryTablePresenter({
           <TableHeader>
             <TableRow>
               <TableHead className="text-left">Name</TableHead>
-              <TableHead className="hidden sm:table-cell">Slug</TableHead>
+              <TableHead className="hidden sm:table-cell">Description</TableHead>
               <TableHead className="hidden md:table-cell">Parent</TableHead>
               <TableHead>Order</TableHead>
               <TableHead>Status</TableHead>

@@ -19,14 +19,14 @@ export interface UIRole {
 export function toUIRole(role: RoleData): UIRole {
   return {
     id:             role.id,
-    organizationId: role.organizationId,
+    organizationId: null,  // Not available in RoleData
     name:           role.name,
     description:    role.description,
-    isSystem:       role.isSystem,
-    templateKey:    role.templateKey,
-    createdAt:      role.createdAt,
-    permissions:    role.permissions.map((rp) => rp.permission.permissionKey),
-    memberCount:    role._count.memberships,
+    isSystem:       false,  // Not available in RoleData
+    templateKey:    null,   // Not available in RoleData
+    createdAt:      new Date().toISOString(),  // Not available in RoleData
+    permissions:    [],     // Not available in RoleData, use RoleDetailData for full permissions
+    memberCount:    0,      // Not available in RoleData
   };
 }
 

@@ -14,6 +14,7 @@ import {
 import { useOrgStore } from "@/stores/org-store";
 import { useMyOrg } from "@/hooks/use-org";
 import { cn } from "@/lib/utils";
+import type { ActiveOrg } from "@/types";
 
 export function OrganizationSwitcher() {
   const router = useRouter();
@@ -87,7 +88,7 @@ export function OrganizationSwitcher() {
             Switch Organization
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
-          {organizations?.map((org) => (
+          {organizations?.map((org: ActiveOrg) => (
             <DropdownMenuItem
               key={org.id}
               onClick={() => handleSelectOrg(org)}

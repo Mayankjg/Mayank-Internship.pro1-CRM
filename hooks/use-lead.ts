@@ -32,6 +32,7 @@ export function useLeads(orgId: string, params?: ListLeadsParams) {
     queryKey: [...leadKeys.lists(orgId), params] as const,
     queryFn:  () => leadService.list(orgId, params).then((res) => res.data),
     enabled:  !!orgId,
+    placeholderData: (previousData) => previousData,
     select:   (response) => {
       if (!response.success || !response.data?.leads) {
         return { leads: [], pagination: null, tab_counts: null, scope: null };

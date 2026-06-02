@@ -58,10 +58,11 @@ export function LeadFiltersPresenter({
 
   const toggleArrayFilter = (key: keyof FilterValues, value: string) => {
     const currentValues = filters[key] as string[];
+    // Single select behavior: replace value or clear if clicking the same one
     if (currentValues.includes(value)) {
-      onFilterChange(key, currentValues.filter((v) => v !== value));
+      onFilterChange(key, []);
     } else {
-      onFilterChange(key, [...currentValues, value]);
+      onFilterChange(key, [value]);
     }
   };
 

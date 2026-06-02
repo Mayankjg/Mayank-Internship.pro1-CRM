@@ -26,8 +26,6 @@ export interface LeadToolbarPresenterProps {
   onAddTagClick?: () => void;
   onChangeStageClick?: () => void;
   onSetFollowUpClick?: () => void;
-  onAddToAutomationClick?: () => void;
-  onMoreClick?: () => void;
   onAddLeadClick?: () => void;
 }
 
@@ -50,8 +48,6 @@ export function LeadToolbarPresenter({
   onAddTagClick,
   onChangeStageClick,
   onSetFollowUpClick,
-  onAddToAutomationClick,
-  onMoreClick,
   onAddLeadClick,
 }: LeadToolbarPresenterProps) {
   return (
@@ -85,8 +81,6 @@ export function LeadToolbarPresenter({
         onAddTagClick={onAddTagClick}
         onChangeStageClick={onChangeStageClick}
         onSetFollowUpClick={onSetFollowUpClick}
-        onAddToAutomationClick={onAddToAutomationClick}
-        onMoreClick={onMoreClick}
       />
     </div>
   );

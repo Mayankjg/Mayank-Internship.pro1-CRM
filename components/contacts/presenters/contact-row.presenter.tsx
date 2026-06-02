@@ -33,12 +33,9 @@ export function ContactRowPresenter({
         />
       </TableCell>
       <TableCell className="font-medium">
-        <button
-          onClick={() => onEdit(contact)}
-          className="text-blue-600 font-semibold hover:underline text-left cursor-pointer transition-all duration-150"
-        >
+        <span className="text-foreground font-semibold">
           {contact.full_name}
-        </button>
+        </span>
       </TableCell>
       <TableCell className="text-muted-foreground font-medium">
         {contact.phone || contact.mobile || "-"}
@@ -47,7 +44,7 @@ export function ContactRowPresenter({
       <TableCell className="text-muted-foreground">{contact.company || "-"}</TableCell>
       <TableCell className="text-muted-foreground">{contact.job_title || "-"}</TableCell>
       <TableCell>
-        <Badge variant={contact.is_active ? "success" : "secondary"}>
+        <Badge variant={contact.is_active ? "active" : "inactive"}>
           {contact.is_active ? "Active" : "Inactive"}
         </Badge>
       </TableCell>

@@ -9,7 +9,6 @@ export const LEAD_TABS = [
   "Today",
   "Missed",
   "Hot",
-  "Demo Scheduled",
   "Won",
   "Lost",
 ] as const;
@@ -33,7 +32,6 @@ const TAB_COUNT_COLORS: Record<LeadTab, string> = {
   "Today": "bg-purple-500 text-white",
   "Missed": "bg-red-500 text-white",
   "Hot": "bg-red-600 text-white",
-  "Demo Scheduled": "bg-cyan-500 text-white",
   "Won": "bg-emerald-500 text-white",
   "Lost": "bg-gray-500 text-white",
 };
