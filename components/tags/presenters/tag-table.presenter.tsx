@@ -9,6 +9,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TagRowPresenter } from "./tag-row.presenter";
 import type { UITag } from "@/types/tag";
@@ -66,6 +72,7 @@ export function TagTablePresenter({
           <TableRow>
             <TableHead className="text-left">Tag</TableHead>
             <TableHead className="hidden sm:table-cell text-left">Slug</TableHead>
+            <TableHead className="hidden md:table-cell">Description</TableHead>
             <TableHead>Used</TableHead>
             <TableHead>Created</TableHead>
             <TableHead>Actions</TableHead>
@@ -103,6 +110,9 @@ function TagTableSkeleton() {
           </TableHead>
           <TableHead className="hidden sm:table-cell">
             <Skeleton className="h-4 w-24" />
+          </TableHead>
+          <TableHead className="hidden md:table-cell">
+            <Skeleton className="h-4 w-32" />
           </TableHead>
           <TableHead>
             <Skeleton className="h-4 w-8" />

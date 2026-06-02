@@ -16,18 +16,19 @@ export function DealHeaderPresenter({
   onAddClick,
 }: DealHeaderPresenterProps) {
   return (
-    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight text-gray-900 flex items-center gap-2">
-          <Handshake className="h-8 w-8 text-primary" /> Deals
-        </h1>
+    <div className="w-full flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <div className="flex-1">
+        <div className="flex items-center gap-2">
+          <Handshake className="h-6 w-6 text-gray-900" />
+          <h1 className="text-3xl font-bold tracking-tight text-gray-900">Deals</h1>
+        </div>
         <p className="text-gray-500 mt-1">
-          Manage your active deals and identify revenue opportunities.
+          Manage your active deals and track revenue.
         </p>
       </div>
 
       {/* View Switcher and Action Button */}
-      <div className="flex items-center gap-3 w-full sm:w-auto self-stretch sm:self-auto">
+      <div className="flex items-center gap-3 shrink-0">
         {/* Custom Switcher */}
         <div className="border border-[#e2e6f0] rounded-lg p-0.5 flex items-center bg-slate-50/50 h-9">
           <button

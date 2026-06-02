@@ -10,6 +10,7 @@ export interface TagData {
   organization_id: string;
   name:            string;
   slug:            string;
+  description:     string | null;
   color:           string | null;
   created_at:      string;
   usage_count:     number;      // only in list — tracks how many records use this tag
@@ -23,6 +24,7 @@ export interface CreatedTagData {
   organization_id: string;
   name:            string;
   slug:            string;
+  description:     string | null;
   color:           string | null;
   created_at:      string;
 }

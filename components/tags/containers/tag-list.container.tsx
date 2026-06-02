@@ -39,6 +39,7 @@ export function TagListContainer() {
   const [currentTag, setCurrentTag] = useState<UITag | null>(null);
   const [formName, setFormName] = useState("");
   const [formColor, setFormColor] = useState(TAG_COLORS[0]);
+  const [formDescription, setFormDescription] = useState("");
 
   // Delete dialog state
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
@@ -56,6 +57,7 @@ export function TagListContainer() {
     setCurrentTag(null);
     setFormName("");
     setFormColor(TAG_COLORS[0]);
+    setFormDescription("");
     setIsFormOpen(true);
   };
 
@@ -64,6 +66,7 @@ export function TagListContainer() {
     setCurrentTag(tag);
     setFormName(tag.name);
     setFormColor(tag.color || TAG_COLORS[0]);
+    setFormDescription(tag.description || "");
     setIsFormOpen(true);
   };
 
@@ -83,6 +86,7 @@ export function TagListContainer() {
           name: formName.trim(),
           slug: generateSlug(formName),
           color: formColor,
+          description: formDescription.trim() || undefined,
         });
       }
       setIsFormOpen(false);
@@ -128,8 +132,10 @@ export function TagListContainer() {
         tag={currentTag}
         formName={formName}
         formColor={formColor}
+        formDescription={formDescription}
         onFormNameChange={setFormName}
         onFormColorChange={setFormColor}
+        onFormDescriptionChange={setFormDescription}
         onSubmit={handleSaveTag}
         isSubmitting={createTag.isCreating}
       />

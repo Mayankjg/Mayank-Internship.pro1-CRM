@@ -4,6 +4,9 @@ import { DashboardSidebar } from "@/components/layout/dashboard-sidebar";
 import { DashboardHeader } from "@/components/layout/dashboard-header";
 import { useAuthInit } from "@/hooks/use-auth";
 import { useMobileSidebar } from "@/stores/mobile-sidebar-store";
+import { useOrgStore } from "@/stores/org-store";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 import { Menu } from "lucide-react";
 
 export default function DashboardLayout({
@@ -11,10 +14,22 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { isReady: isAuthReady } = useAuthInit();
+  const { isReady: isAuthReady, authStatus } = useAuthInit();
   const { open } = useMobileSidebar();
+  const activeOrg = useOrgStore((state) => state.activeOrg);
+  const router = useRouter();
 
-  if (!isAuthReady) {
+  useEffect(() => {
+    if (isAuthReady) {
+      if (authStatus === "unauthenticated") {
+        router.replace("/login");
+      } else if (authStatus === "authenticated" && !activeOrg) {
+        router.replace("/organization");
+      }
+    }
+  }, [isAuthReady, authStatus, activeOrg, router]);
+
+  if (!isAuthReady || authStatus === "unauthenticated" || !activeOrg) {
     return (
       <div className="min-h-screen bg-slate-50 dark:bg-slate-900 flex items-center justify-center">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>

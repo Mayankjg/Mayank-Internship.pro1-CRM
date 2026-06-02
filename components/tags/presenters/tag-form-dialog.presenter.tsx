@@ -4,6 +4,7 @@ import { Check, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
   DialogContent,
@@ -21,8 +22,10 @@ interface TagFormDialogPresenterProps {
   tag: UITag | null;
   formName: string;
   formColor: string;
+  formDescription: string;
   onFormNameChange: (value: string) => void;
   onFormColorChange: (value: string) => void;
+  onFormDescriptionChange: (value: string) => void;
   onSubmit: () => void;
   isSubmitting?: boolean;
 }
@@ -33,8 +36,10 @@ export function TagFormDialogPresenter({
   tag,
   formName,
   formColor,
+  formDescription,
   onFormNameChange,
   onFormColorChange,
+  onFormDescriptionChange,
   onSubmit,
   isSubmitting,
 }: TagFormDialogPresenterProps) {
@@ -58,6 +63,23 @@ export function TagFormDialogPresenter({
             />
             <p className="text-xs text-muted-foreground">
               A slug will be auto-generated from the name
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="tag-description">Description (Optional)</Label>
+            <Textarea
+              id="tag-description"
+              placeholder="Add a brief description for this tag"
+              value={formDescription}
+              onChange={(e) => onFormDescriptionChange(e.target.value)}
+              disabled={isSubmitting}
+              rows={3}
+              maxLength={500}
+              className="resize-none"
+            />
+            <p className="text-xs text-muted-foreground text-right">
+              {formDescription.length}/500 characters
             </p>
           </div>
 

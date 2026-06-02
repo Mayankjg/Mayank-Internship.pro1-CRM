@@ -37,9 +37,9 @@ export function DealFiltersPresenter({
 }: DealFiltersPresenterProps) {
   return (
     <div className="bg-white border border-[#e2e6f0] rounded-2xl p-5 shadow-sm flex flex-col gap-4">
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
         {/* SEARCH block */}
-        <div className="sm:col-span-2 flex flex-col gap-2">
+        <div className="lg:col-span-2 flex flex-col gap-2">
           <span className="text-2xs font-bold text-label tracking-wider uppercase">
             SEARCH
           </span>

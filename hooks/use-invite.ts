@@ -9,7 +9,7 @@ import {
   type JoinByEmailPayload,
 } from "@/services/invite-service";
 import { toActiveOrgFromData } from "@/types";
-import { useAppStore } from "@/stores/app-store";
+import { useOrgStore } from "@/stores/org-store";
 import { getUserFriendlyError } from "@/lib/errors";
 
 export type {
@@ -117,7 +117,7 @@ export function useCreateInviteCode(orgId: string) {
 
 export function useJoinByCode() {
   const router = useRouter();
-  const setOrg = useAppStore((state: any) => state.setOrg);
+  const setOrg = useOrgStore((state) => state.setOrg);
 
   return useMutation({
     mutationFn: async (payload: JoinByCodePayload) => {
@@ -156,7 +156,7 @@ export function useJoinByCode() {
 
 export function useJoinByEmail() {
   const router = useRouter();
-  const setOrg = useAppStore((state: any) => state.setOrg);
+  const setOrg = useOrgStore((state) => state.setOrg);
 
   return useMutation({
     mutationFn: async (payload: JoinByEmailPayload) => {

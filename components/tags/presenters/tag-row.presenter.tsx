@@ -3,6 +3,12 @@
 import { Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TableCell, TableRow } from "@/components/ui/table";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import type { UITag } from "@/types/tag";
 
 interface TagRowPresenterProps {
@@ -45,6 +51,24 @@ export function TagRowPresenter({
         <span className="text-muted-foreground text-xs-plus truncate block font-mono">
           {tag.slug}
         </span>
+      </TableCell>
+      <TableCell className="hidden md:table-cell max-w-[250px]">
+        {tag.description ? (
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="text-sm text-muted-foreground truncate block cursor-help">
+                  {tag.description}
+                </span>
+              </TooltipTrigger>
+              <TooltipContent className="max-w-md">
+                <p className="text-sm">{tag.description}</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        ) : (
+          <span className="text-sm text-muted-foreground/50 italic">No description</span>
+        )}
       </TableCell>
       <TableCell>
         <span className="tabular-nums text-muted-foreground">

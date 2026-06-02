@@ -8,6 +8,7 @@ export interface UITag {
   organization_id: string;
   name:            string;
   slug:            string;
+  description:     string | null;
   color:           string | null;
   created_at:      string;
   usage_count:     number;      // 0 for newly created tags
@@ -20,6 +21,7 @@ export function toUITag(tag: TagData): UITag {
     organization_id: tag.organization_id,
     name:            tag.name,
     slug:            tag.slug,
+    description:     tag.description,
     color:           tag.color,
     created_at:      tag.created_at,
     usage_count:     tag.usage_count,
@@ -33,6 +35,7 @@ export function toUITagFromCreated(tag: CreatedTagData): UITag {
     organization_id: tag.organization_id,
     name:            tag.name,
     slug:            tag.slug,
+    description:     tag.description,
     color:           tag.color,
     created_at:      tag.created_at,
     usage_count:     0,   // newly created — no usage yet

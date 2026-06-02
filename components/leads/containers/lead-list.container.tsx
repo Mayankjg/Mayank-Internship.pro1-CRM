@@ -19,6 +19,14 @@ import { useOrgStore } from "@/stores/org-store";
 import type { UILeadWithProducts } from "@/types";
 import type { LeadStatus } from "@/types/lead/lead.constants";
 
+// Helper function to format date as YYYY-MM-DD
+const formatDateOnly = (date: Date): string => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
 export function LeadListContainer() {
   // Get organization ID from store
   const activeOrg = useOrgStore((state) => state.activeOrg);
@@ -119,19 +127,17 @@ export function LeadListContainer() {
         params.assigned_to = "unassigned";
         break;
       case "Today":
-        // Filter by today's date
+        // Filter by today's follow-up date
         const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        params.from_date = today.toISOString();
-        const tomorrow = new Date(today);
-        tomorrow.setDate(tomorrow.getDate() + 1);
-        params.to_date = tomorrow.toISOString();
+        params.follow_up_from = formatDateOnly(today);
+        params.follow_up_to = formatDateOnly(today);
         break;
       case "Missed":
-        // Filter by dates before today
+        // Filter by follow-up dates before today
         const now = new Date();
-        now.setHours(0, 0, 0, 0);
-        params.to_date = now.toISOString();
+        const yesterday = new Date(now);
+        yesterday.setDate(yesterday.getDate() - 1);
+        params.follow_up_to = formatDateOnly(yesterday);
         break;
       case "Hot":
         params.priority = "hot";
@@ -175,7 +181,14 @@ export function LeadListContainer() {
 
     // Follow-Up Date filter
     if (filters.followUpDate) {
-      params.from_date = filters.followUpDate;
+      // If the value is already in YYYY-MM-DD format, use it directly
+      // Otherwise, format it
+      if (filters.followUpDate.includes('T')) {
+        const date = new Date(filters.followUpDate);
+        params.follow_up_date = formatDateOnly(date);
+      } else {
+        params.follow_up_date = filters.followUpDate;
+      }
     }
 
     return params;

@@ -11,8 +11,11 @@ import {
   type ResetPasswordPayload,
 } from "@/services/auth-service";
 import { orgService } from "@/services/org-service";
+import { orgKeys } from "@/hooks/use-org";
 import { useAuthStore } from "@/stores/auth-store";
 import { useAppStore } from "@/stores/app-store";
+import { useOrgStore } from "@/stores/org-store";
+import { toActiveOrgFromList } from "@/types";
 import { getUserFriendlyError } from "@/lib/errors";
 import { decodeAccessToken } from "@/lib/utils/jwt-utils";
 import { clearStorageOnLogout } from "@/lib/utils/storage-utils";
@@ -88,6 +91,7 @@ interface LoginOptions {
 }
 
 export function useLogin(options?: LoginOptions) {
+  const queryClient = useQueryClient();
   const router = useRouter();
   const setAuthStatus = useAuthStore((state: any) => state.setAuthStatus);
   const setUserRole = useAuthStore((state: any) => state.setUserRole);
@@ -130,12 +134,20 @@ export function useLogin(options?: LoginOptions) {
       // Users with 1 org → auto-select → dashboard.
       // Users with 2+ orgs → organization selector page.
       try {
-        const orgRes = await orgService.getMyOrganizations();
-        const orgCount = orgRes.data.data?.organizations?.length ?? 0;
+        // Fetch via React Query to populate the cache and avoid double-fetching
+        const orgResData = await queryClient.fetchQuery({
+          queryKey: orgKeys.myOrg,
+          queryFn: () => orgService.getMyOrganizations().then((res) => res.data),
+          staleTime: 60 * 1000,
+        });
 
-        if (orgRes.data.success && orgCount > 0) {
+        const orgCount = orgResData.data?.organizations?.length ?? 0;
+
+        if (orgResData.success && orgCount > 0) {
           if (orgCount === 1) {
             // Single org — auto-select and go to dashboard
+            const org = orgResData.data!.organizations![0];
+            useOrgStore.getState().setOrg(toActiveOrgFromList(org));
             router.replace("/dashboard");
           } else {
             // Multiple orgs — show selector
