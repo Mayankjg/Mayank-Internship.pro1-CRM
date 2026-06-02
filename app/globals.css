@@ -276,16 +276,20 @@
 
 /* Table Body */
 [data-slot="table-body"] [data-slot="table-row"] {
-  border-bottom: 1px solid var(--border);
-  transition: background-color 0.15s ease;
+  border: 1px solid var(--table-border);
+  border-left: none;
+  border-right: none;
+  transition: all 0.15s ease;
 }
 
 [data-slot="table-body"] [data-slot="table-row"]:last-child {
-  border-bottom: none;
+  border-bottom: 1px solid var(--table-border);
 }
 
 [data-slot="table-body"] [data-slot="table-row"]:hover {
-  background-color: var(--muted);
+  background-color: var(--table-row-hover);
+  border-color: rgba(0, 184, 122, 0.2);
+  box-shadow: 0 0 0 1px rgba(0, 184, 122, 0.1) inset;
 }
 
 [data-slot="table-body"] [data-slot="table-row"][data-state="selected"] {
@@ -298,6 +302,7 @@
   text-align: center;
   vertical-align: middle;
   font-size: 0.8125rem;
+  font-weight: 500;
   color: var(--foreground);
   white-space: nowrap;
 }
@@ -329,6 +334,43 @@
 /* ============================================================
    TYPOGRAPHY UTILITIES
    ============================================================ */
+
+/* Font Weights */
+.font-thin {
+  font-weight: 100;
+}
+
+.font-extralight {
+  font-weight: 200;
+}
+
+.font-light {
+  font-weight: 300;
+}
+
+.font-normal {
+  font-weight: 400;
+}
+
+.font-medium {
+  font-weight: 500;
+}
+
+.font-semibold {
+  font-weight: 600;
+}
+
+.font-bold {
+  font-weight: 700;
+}
+
+.font-extrabold {
+  font-weight: 800;
+}
+
+.font-black {
+  font-weight: 900;
+}
 
 /* Text Sizes */
 .text-2xs {

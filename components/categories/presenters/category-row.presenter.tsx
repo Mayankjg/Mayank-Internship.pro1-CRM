@@ -26,36 +26,35 @@ export function CategoryRowPresenter({
 
   return (
     <TableRow className="cursor-pointer">
-      <TableCell className="text-left">
-        <div className="flex items-center gap-3">
-          <div
-            className="h-6 w-6 shrink-0 rounded-full border shadow-sm"
-            style={{ backgroundColor: category.color ?? undefined }}
-          />
-          <span className="font-semibold text-foreground">{category.name}</span>
-        </div>
+      <TableCell className="text-center">
+        <span
+          className="inline-flex items-center rounded-md px-2.5 py-0.5 text-xs font-medium text-white shadow-sm"
+          style={{ backgroundColor: category.color ?? "#64748b" }}
+        >
+          {category.name}
+        </span>
       </TableCell>
-      <TableCell className="hidden sm:table-cell">
-        <span className="text-muted-foreground text-xs-plus">
+      <TableCell className="hidden sm:table-cell text-center">
+        <span>
           {category.description || "—"}
         </span>
       </TableCell>
-      <TableCell className="hidden md:table-cell">
+      <TableCell className="hidden md:table-cell text-center">
         {parentCategory ? (
           <Badge variant="outline">{parentCategory.name}</Badge>
         ) : (
           <span className="text-muted-foreground">—</span>
         )}
       </TableCell>
-      <TableCell>
-        <span className="tabular-nums text-muted-foreground">{category.sort_order}</span>
+      <TableCell className="text-center">
+        <span>{category.sort_order}</span>
       </TableCell>
-      <TableCell>
+      <TableCell className="text-center">
         <Badge variant={category.is_active ? "active" : "inactive"}>
           {category.is_active ? "Active" : "Inactive"}
         </Badge>
       </TableCell>
-      <TableCell>
+      <TableCell className="text-center">
         <div className="flex items-center justify-center gap-1">
           <Button
             variant="ghost"

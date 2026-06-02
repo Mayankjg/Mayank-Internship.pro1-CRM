@@ -41,20 +41,17 @@ export function DealRowPresenter({
           className="cursor-pointer"
         />
       </TableCell>
-      <TableCell className="font-medium">
-        <button
-          onClick={() => onEdit(deal)}
-          className="text-blue-600 font-semibold hover:underline text-left cursor-pointer transition-all duration-150"
-        >
+      <TableCell className="text-center">
+        <span>
           {deal.title}
-        </button>
+        </span>
       </TableCell>
-      <TableCell className="text-muted-foreground font-medium">
+      <TableCell className="text-center">
         {formatINR(deal.amount)}
       </TableCell>
-      <TableCell className="text-muted-foreground">{deal.contact}</TableCell>
-      <TableCell className="text-muted-foreground">{deal.activity}</TableCell>
-      <TableCell>
+      <TableCell className="text-center">{deal.contact}</TableCell>
+      <TableCell className="text-center">{deal.activity}</TableCell>
+      <TableCell className="text-center">
         <Badge
           variant={
             deal.stage === "Negotiation"
@@ -73,10 +70,10 @@ export function DealRowPresenter({
           {deal.stage}
         </Badge>
       </TableCell>
-      <TableCell>
+      <TableCell className="text-center">
         <Badge variant="prospect">{deal.status}</Badge>
       </TableCell>
-      <TableCell className="text-muted-foreground">{deal.lastUpdated}</TableCell>
+      <TableCell className="text-center">{deal.lastUpdated}</TableCell>
       <TableCell onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-center gap-1">
           <Button

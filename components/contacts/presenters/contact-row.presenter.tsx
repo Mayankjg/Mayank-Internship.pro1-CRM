@@ -32,18 +32,18 @@ export function ContactRowPresenter({
           aria-label={`Select ${contact.full_name}`}
         />
       </TableCell>
-      <TableCell className="font-medium">
-        <span className="text-foreground font-semibold">
+      <TableCell className="text-center">
+        <span>
           {contact.full_name}
         </span>
       </TableCell>
-      <TableCell className="text-muted-foreground font-medium">
+      <TableCell className="text-center">
         {contact.phone || contact.mobile || "-"}
       </TableCell>
-      <TableCell className="text-muted-foreground">{contact.email || "-"}</TableCell>
-      <TableCell className="text-muted-foreground">{contact.company || "-"}</TableCell>
-      <TableCell className="text-muted-foreground">{contact.job_title || "-"}</TableCell>
-      <TableCell>
+      <TableCell className="text-center">{contact.email || "-"}</TableCell>
+      <TableCell className="text-center">{contact.company || "-"}</TableCell>
+      <TableCell className="text-center">{contact.job_title || "-"}</TableCell>
+      <TableCell className="text-center">
         <Badge variant={contact.is_active ? "active" : "inactive"}>
           {contact.is_active ? "Active" : "Inactive"}
         </Badge>

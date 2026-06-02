@@ -70,12 +70,12 @@ export function TagTablePresenter({
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className="text-left">Tag</TableHead>
-            <TableHead className="hidden sm:table-cell text-left">Slug</TableHead>
-            <TableHead className="hidden md:table-cell">Description</TableHead>
-            <TableHead>Used</TableHead>
-            <TableHead>Created</TableHead>
-            <TableHead>Actions</TableHead>
+            <TableHead className="text-center">Tag</TableHead>
+            <TableHead className="hidden sm:table-cell text-center">Slug</TableHead>
+            <TableHead className="hidden md:table-cell text-center">Description</TableHead>
+            <TableHead className="text-center">Used</TableHead>
+            <TableHead className="text-center">Created</TableHead>
+            <TableHead className="text-center">Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>

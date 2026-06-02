@@ -33,54 +33,48 @@ export function TagRowPresenter({
 
   return (
     <TableRow className="cursor-pointer">
-      <TableCell className="text-left">
-        <div className="flex items-center gap-3">
-          <div
-            className="h-7 w-7 shrink-0 rounded-full border shadow-sm"
-            style={{ backgroundColor: tag.color || "#64748b" }}
-          />
-          <span
-            className="inline-flex items-center rounded-md px-2.5 py-0.5 text-xs font-medium text-white shadow-sm"
-            style={{ backgroundColor: tag.color || "#64748b" }}
-          >
-            {tag.name}
-          </span>
-        </div>
+      <TableCell className="text-center">
+        <span
+          className="inline-flex items-center rounded-md px-2.5 py-0.5 text-xs font-medium text-white shadow-sm"
+          style={{ backgroundColor: tag.color || "#64748b" }}
+        >
+          {tag.name}
+        </span>
       </TableCell>
-      <TableCell className="hidden sm:table-cell max-w-[200px]">
-        <span className="text-muted-foreground text-xs-plus truncate block font-mono">
+      <TableCell className="hidden sm:table-cell text-center max-w-[200px]">
+        <span className="truncate block font-mono">
           {tag.slug}
         </span>
       </TableCell>
-      <TableCell className="hidden md:table-cell max-w-[250px]">
+      <TableCell className="hidden md:table-cell text-center max-w-[250px]">
         {tag.description ? (
           <TooltipProvider>
             <Tooltip>
               <TooltipTrigger asChild>
-                <span className="text-sm text-muted-foreground truncate block cursor-help">
+                <span className="truncate block cursor-help">
                   {tag.description}
                 </span>
               </TooltipTrigger>
               <TooltipContent className="max-w-md">
-                <p className="text-sm">{tag.description}</p>
+                <p>{tag.description}</p>
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
         ) : (
-          <span className="text-sm text-muted-foreground/50 italic">No description</span>
+          <span className="text-muted-foreground/50 italic">No description</span>
         )}
       </TableCell>
-      <TableCell>
-        <span className="tabular-nums text-muted-foreground">
+      <TableCell className="text-center">
+        <span>
           {tag.usage_count}
         </span>
       </TableCell>
-      <TableCell>
-        <span className="text-muted-foreground text-sm">
+      <TableCell className="text-center">
+        <span>
           {formatDate(tag.created_at)}
         </span>
       </TableCell>
-      <TableCell>
+      <TableCell className="text-center">
         <div className="flex items-center justify-center gap-1">
           <Button
             variant="ghost"

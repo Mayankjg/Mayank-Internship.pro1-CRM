@@ -118,7 +118,7 @@ export function LeadTablePresenter({
                 />
               </TableHead>
               {COLUMN_HEADERS.map((item) => (
-                <TableHead key={item}>
+                <TableHead key={item} className="text-center">
                   {item}
                 </TableHead>
               ))}

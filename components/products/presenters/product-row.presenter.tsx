@@ -28,31 +28,31 @@ export function ProductRowPresenter({ product, onEdit, onDelete }: ProductRowPre
 
   return (
     <TableRow className="cursor-pointer">
-      <TableCell className="font-semibold text-foreground">
+      <TableCell className="text-center">
         {product.name}
       </TableCell>
-      <TableCell className="text-muted-foreground font-medium">
+      <TableCell className="text-center">
         {product.sku}
       </TableCell>
-      <TableCell className="font-medium">
+      <TableCell className="text-center">
         {formatPrice(product.price, product.currency)}
       </TableCell>
-      <TableCell>
+      <TableCell className="text-center">
         {product.category_name ? (
           <Badge variant="outline">{product.category_name}</Badge>
         ) : (
-          <span className="text-muted-foreground text-sm">—</span>
+          <span className="text-muted-foreground">—</span>
         )}
       </TableCell>
-      <TableCell>
+      <TableCell className="text-center">
         <Badge variant={product.is_active ? "active" : "inactive"}>
           {product.is_active ? "Active" : "Inactive"}
         </Badge>
       </TableCell>
-      <TableCell className="text-muted-foreground font-medium">
+      <TableCell className="text-center">
         {formatDate(product.created_at)}
       </TableCell>
-      <TableCell>
+      <TableCell className="text-center">
         <div className="flex items-center justify-center gap-2">
           <button
             onClick={() => onEdit(product)}

@@ -45,7 +45,7 @@ export function LeadAssignDropdownPresenter({
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
         <button
-          className="flex items-center gap-2 hover:bg-gray-50 rounded px-2 py-1.5 transition-colors group border border-transparent hover:border-gray-200 cursor-pointer"
+          className="flex items-center gap-2 hover:bg-gray-50 rounded px-2 py-1.5 transition-colors group border border-gray-200 hover:border-gray-300 cursor-pointer w-[140px]"
           disabled={isLoading}
         >
           <div

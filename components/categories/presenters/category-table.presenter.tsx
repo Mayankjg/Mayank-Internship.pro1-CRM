@@ -34,12 +34,12 @@ export function CategoryTablePresenter({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="text-left">Name</TableHead>
-              <TableHead className="hidden sm:table-cell">Description</TableHead>
-              <TableHead className="hidden md:table-cell">Parent</TableHead>
-              <TableHead>Order</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Actions</TableHead>
+              <TableHead className="text-center">Name</TableHead>
+              <TableHead className="hidden sm:table-cell text-center">Description</TableHead>
+              <TableHead className="hidden md:table-cell text-center">Parent</TableHead>
+              <TableHead className="text-center">Order</TableHead>
+              <TableHead className="text-center">Status</TableHead>
+              <TableHead className="text-center">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

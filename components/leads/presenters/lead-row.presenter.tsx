@@ -130,33 +130,33 @@ export function LeadRowPresenter({
             {initials}
           </div>
           <div className="min-w-0">
-            <p className="font-semibold text-sm text-foreground truncate">{name}</p>
-            <p className="text-xs-plus text-muted-foreground truncate">{business}</p>
-            <p className="text-xs text-muted-foreground/70">{lead.contact_email || "—"}</p>
+            <p className="text-sm font-semibold text-foreground truncate">{name}</p>
+            <p className="text-sm text-muted-foreground truncate">{business}</p>
+            <p className="text-xs text-muted-foreground truncate">{lead.contact_email || "—"}</p>
           </div>
         </div>
       </TableCell>
 
       {/* Source */}
-      <TableCell>
+      <TableCell className="text-center">
         <Badge variant={sourceVariant}>{source}</Badge>
       </TableCell>
 
       {/* Stage */}
-      <TableCell>
+      <TableCell className="text-center">
         <Badge variant={stageVariant}>
           {stage.charAt(0).toUpperCase() + stage.slice(1)}
         </Badge>
       </TableCell>
 
       {/* Priority */}
-      <TableCell>
+      <TableCell className="text-center">
         <Badge variant={priorityVariant}>{priority}</Badge>
       </TableCell>
 
       {/* Product */}
-      <TableCell>
-        <div className="font-semibold text-xs-plus text-foreground">
+      <TableCell className="text-center">
+        <div className="text-sm font-semibold text-foreground">
           {product}
           {hasMultipleProducts && (
             <span className="ml-1 text-xs text-muted-foreground">
@@ -168,7 +168,7 @@ export function LeadRowPresenter({
       </TableCell>
 
       {/* Assigned */}
-      <TableCell onClick={(e) => e.stopPropagation()}>
+      <TableCell onClick={(e) => e.stopPropagation()} className="text-center">
         <LeadAssignDropdownPresenter
           currentAssignee={lead.assigned_to}
           currentAssigneeName={assignedTo}
@@ -181,8 +181,8 @@ export function LeadRowPresenter({
       </TableCell>
 
       {/* Actions */}
-      <TableCell onClick={(e) => e.stopPropagation()}>
-        <div className="flex gap-2">
+      <TableCell onClick={(e) => e.stopPropagation()} className="text-center">
+        <div className="flex gap-2 justify-center">
           <button className="action-btn text-success">
             <Phone size={16} />
           </button>

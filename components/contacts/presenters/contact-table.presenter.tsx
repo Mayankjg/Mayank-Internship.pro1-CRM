@@ -57,20 +57,20 @@ export function ContactTablePresenter({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[50px]">
+              <TableHead className="w-[50px] text-center">
                 <Checkbox
                   checked={isAllSelected}
                   onCheckedChange={onSelectAll}
                   aria-label="Select all"
                 />
               </TableHead>
-              <TableHead>Name</TableHead>
-              <TableHead>Phone</TableHead>
-              <TableHead>Email</TableHead>
-              <TableHead>Company</TableHead>
-              <TableHead>Job Title</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Actions</TableHead>
+              <TableHead className="text-center">Name</TableHead>
+              <TableHead className="text-center">Phone</TableHead>
+              <TableHead className="text-center">Email</TableHead>
+              <TableHead className="text-center">Company</TableHead>
+              <TableHead className="text-center">Job Title</TableHead>
+              <TableHead className="text-center">Status</TableHead>
+              <TableHead className="text-center">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

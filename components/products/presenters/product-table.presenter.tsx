@@ -48,13 +48,13 @@ export function ProductTablePresenter({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>SKU</TableHead>
-              <TableHead>Price</TableHead>
-              <TableHead>Category</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Created</TableHead>
-              <TableHead>Actions</TableHead>
+              <TableHead className="text-center">Name</TableHead>
+              <TableHead className="text-center">SKU</TableHead>
+              <TableHead className="text-center">Price</TableHead>
+              <TableHead className="text-center">Category</TableHead>
+              <TableHead className="text-center">Status</TableHead>
+              <TableHead className="text-center">Created</TableHead>
+              <TableHead className="text-center">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

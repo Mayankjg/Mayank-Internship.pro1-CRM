@@ -60,13 +60,13 @@ export function DealTablePresenter({
                   className="cursor-pointer"
                 />
               </TableHead>
-              <TableHead>Title</TableHead>
-              <TableHead>Amount</TableHead>
-              <TableHead>Contact</TableHead>
-              <TableHead>Activity</TableHead>
-              <TableHead>Stage</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Last Updated</TableHead>
+              <TableHead className="text-center">Title</TableHead>
+              <TableHead className="text-center">Amount</TableHead>
+              <TableHead className="text-center">Contact</TableHead>
+              <TableHead className="text-center">Activity</TableHead>
+              <TableHead className="text-center">Stage</TableHead>
+              <TableHead className="text-center">Status</TableHead>
+              <TableHead className="text-center">Last Updated</TableHead>
               <TableHead className="text-center">Actions</TableHead>
             </TableRow>
           </TableHeader>
