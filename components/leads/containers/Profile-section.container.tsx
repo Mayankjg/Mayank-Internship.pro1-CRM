@@ -1,8 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { ProfileSectionPresenter } from '../presenters/Profile-section.presenter';
+import { useLead } from '@/hooks/use-lead';
+import { useOrgStore } from '@/stores/org-store';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -60,7 +62,7 @@ export interface LeadInfo {
   };
 }
 
-// ─── Static Data ─────────────────────────────────────────────────────────────
+// ─── Static Data (Temporary - will be replaced with API data) ────────────────
 
 const INITIAL_TASKS: Task[] = [
   { name: 'Send Proposal', due: '05 Jun 2026', done: false },
@@ -113,52 +115,67 @@ const TIMELINE: TimelineGroup[] = [
   },
 ];
 
-const LEAD_INFO: LeadInfo = {
-  name: 'Rahul Sharma',
-  initials: 'RS',
-  company: 'TechNova Solutions',
-  status: 'New',
-  priority: 'Warm',
-  source: 'Facebook Ads',
-  pipeline: 'Sales Pipeline',
-  stage: 'First Contact',
-  assignee: 'Rahul Arya',
-  tag: 'Enterprise',
-  score: 72,
-  scoreLabel: 'Good',
-  email: 'rahul.sharma@example.com',
-  phone: '+91 98765 43210',
-  website: 'www.technova.com',
-  createdAt: '01 Jun 2026',
-  lastContacted: '01 Jun 2026',
-  nextFollowUp: '03 Jun, 11 AM',
-  engagement: 'High',
-  activity: 'Medium',
-  estClose: '15 Jun 2026',
-  probability: 40,
-  tags: ['Facebook Ads', 'Hot Lead', 'Enterprise'],
-  products: [
-    { name: 'CRM Pro License', icon: 'ti-box' },
-    { name: 'Marketing Automation', icon: 'ti-speakerphone' },
-  ],
-  reminder: {
-    title: 'Call Rahul Sharma',
-    date: '03 Jun 2026 - 11:00 AM',
-    description: 'Discuss demo and pricing',
-  },
-};
-
 export type ActiveTab = 'Overview' | 'Notes' | 'Reminders' | 'Tasks' | 'Activity Log';
 
 const TABS: ActiveTab[] = ['Overview', 'Notes', 'Reminders', 'Tasks', 'Activity Log'];
+
+// Helper function to get initials from name
+const getInitials = (name: string | null): string => {
+  if (!name) return '?';
+  const parts = name.trim().split(' ');
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+  }
+  return name.substring(0, 2).toUpperCase();
+};
+
+// Helper function to format date
+const formatDate = (dateString: string | null): string => {
+  if (!dateString) return 'N/A';
+  try {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  } catch {
+    return 'N/A';
+  }
+};
+
+// Helper function to get priority from meta or default
+const getPriorityFromMeta = (meta: Record<string, unknown> | null): Priority => {
+  if (meta && meta.priority) {
+    const priority = String(meta.priority).toLowerCase();
+    if (priority === 'hot') return 'Hot';
+    if (priority === 'warm') return 'Warm';
+    if (priority === 'cold') return 'Cold';
+  }
+  return 'Warm'; // Default
+};
+
+// Helper function to calculate score label
+const getScoreLabel = (score: number | null): string => {
+  if (!score) return 'Low';
+  if (score >= 80) return 'Excellent';
+  if (score >= 60) return 'Good';
+  if (score >= 40) return 'Average';
+  return 'Low';
+};
 
 // ─── Container ───────────────────────────────────────────────────────────────
 
 export function ProfileSectionContainer() {
   const router = useRouter();
+  const params = useParams();
+  const leadId = params.id as string;
+  
+  // Get organization ID from store
+  const activeOrg = useOrgStore((state) => state.activeOrg);
+  const orgId = activeOrg?.id || '';
+  
+  // Fetch lead data from API
+  const { data: lead, isLoading, error } = useLead(orgId, leadId);
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('Overview');
-  const [priority, setPriority] = useState<Priority>(LEAD_INFO.priority);
+  const [priority, setPriority] = useState<Priority>('Warm');
   const [tasks, setTasks] = useState<Task[]>(INITIAL_TASKS);
 
   const toggleTask = (index: number) => {
@@ -167,9 +184,71 @@ export function ProfileSectionContainer() {
     );
   };
 
+  // Show loading state
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Loading lead details...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Show error state
+  if (error || !lead) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <div className="text-center">
+          <p className="text-red-600 mb-4">Failed to load lead details</p>
+          <button
+            onClick={() => router.back()}
+            className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90"
+          >
+            Go Back
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Transform API data to LeadInfo format
+  const leadInfo: LeadInfo = {
+    name: lead.contact_name || 'Unknown',
+    initials: getInitials(lead.contact_name),
+    company: lead.contact_company || 'N/A',
+    status: lead.status.charAt(0).toUpperCase() + lead.status.slice(1),
+    priority: getPriorityFromMeta(lead.meta),
+    source: lead.source || 'Unknown',
+    pipeline: 'Sales Pipeline', // TODO: Add pipeline field to API
+    stage: lead.status.charAt(0).toUpperCase() + lead.status.slice(1),
+    assignee: lead.assigned_to_name || 'Unassigned',
+    tag: lead.meta && lead.meta.industry ? String(lead.meta.industry) : 'General',
+    score: lead.score || 0,
+    scoreLabel: getScoreLabel(lead.score),
+    email: lead.contact_email || 'N/A',
+    phone: 'N/A', // TODO: Add phone to contact API response
+    website: 'N/A', // TODO: Add website to contact API response
+    createdAt: 'N/A', // TODO: Add created_at to UILead type
+    lastContacted: 'N/A', // TODO: Add updated_at to UILead type
+    nextFollowUp: 'N/A', // TODO: Add follow-up field to API
+    engagement: 'Medium', // TODO: Calculate from activity
+    activity: 'Medium', // TODO: Calculate from activity
+    estClose: lead.expected_close ? formatDate(lead.expected_close) : 'N/A',
+    probability: 40, // TODO: Add probability field to API
+    tags: lead.meta && lead.meta.tags ? (lead.meta.tags as string[]) : [],
+    products: [], // TODO: Add products array from API
+    reminder: {
+      title: 'No upcoming reminder',
+      date: 'N/A',
+      description: 'N/A',
+    },
+  };
+
   return (
     <ProfileSectionPresenter
-      lead={LEAD_INFO}
+      lead={leadInfo}
       tabs={TABS}
       activeTab={activeTab}
       priority={priority}

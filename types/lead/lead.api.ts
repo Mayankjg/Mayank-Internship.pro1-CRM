@@ -5,24 +5,43 @@ import type { LeadStatus } from "./lead.constants";
  * Shapes of the `data` field inside ApiResponse<T> for lead endpoints.
  */
 
-// ─── Lead product item ────────────────────────────────────────────────────────
-// Embedded in the update response only — not present in list or get by id
+// ─── Lead product — LIST shape ────────────────────────────────────────────────
 
-export interface LeadProductData {
-  entity_id:           string;
-  product_id:          string;
-  quantity:            string;        // server returns as string e.g. "2.00"
-  unit_price:          string | null; // server returns as string e.g. "5000.00"
-  discount:            string;        // server returns as string e.g. "10.00"
-  note:                string | null;
-  product_name:        string;
-  product_sku:         string;
-  catalogue_price:     string;        // server returns as string e.g. "1599.00"
-  product_currency:    string;
+export interface LeadListProductData {
+  entity_id:        string;
+  product_id:       string;
+  quantity:         string;
+  unit_price:       string | null;
+  discount:         string;
+  note:             string | null;
+  product_name:     string;
+  product_sku:      string;
+  catalogue_price:  string;
+  product_currency: string;
 }
 
-// ─── Lead entity ──────────────────────────────────────────────────────────────
-// Base shape — used by list, get by id, create responses (no products)
+// ─── Lead product — FULL shape ────────────────────────────────────────────────
+
+export interface LeadProductData {
+  id:                  string;
+  entity_type:         string;
+  entity_id:           string;
+  product_id:          string;
+  product_name:        string;
+  sku:                 string;
+  unit_price_default:  string;
+  currency:            string;
+  billing_cycle:       string | null;
+  is_recurring:        0 | 1;
+  quantity:            string;
+  override_price:      string | null;
+  discount:            string | null;
+  note:                string | null;
+  created_at:          string;
+  total_price:         string;
+}
+
+// ─── Base lead entity ─────────────────────────────────────────────────────────
 
 export interface LeadData {
   id:               string;
@@ -37,7 +56,7 @@ export interface LeadData {
   status:           LeadStatus;
   score:            number | null;
   source:           string | null;
-  budget:           string | null;    // server returns as string e.g. "15000.00"
+  budget:           string | null;
   currency:         string | null;
   expected_close:   string | null;
   notes:            string | null;
@@ -46,65 +65,55 @@ export interface LeadData {
   updated_at:       string;
 }
 
-// ─── Lead with products ───────────────────────────────────────────────────────
-// Extended shape returned by the update endpoint only
+// ─── Lead list item ───────────────────────────────────────────────────────────
+
+export interface LeadListItem extends LeadData {
+  products: LeadListProductData[];
+}
+
+// ─── Lead with full products ──────────────────────────────────────────────────
 
 export interface LeadWithProductsData extends LeadData {
   products: LeadProductData[];
 }
 
+// ─── Tab counts ───────────────────────────────────────────────────────────────
+
+export interface LeadTabCounts {
+  all:            number;
+  new:            number;
+  unassigned:     number;
+  today:          number;
+  missed:         number;
+  hot:            number;
+  demo_scheduled: number;
+  won:            number;
+  lost:           number;
+}
+
 // ─── GET /v1/organizations/:orgId/leads → data ───────────────────────────────
 
 export interface ListLeadsData {
-  leads:      LeadWithProductsData[];
+  leads:      LeadListItem[];
   pagination: PaginationData;
+  tab_counts: LeadTabCounts;
+  _scope:     string;
 }
 
 // ─── GET /v1/organizations/:orgId/leads/:id → data ───────────────────────────
 
 export interface GetLeadData {
-  lead: LeadData;
+  lead: LeadWithProductsData;
 }
 
 // ─── POST /v1/organizations/:orgId/leads → data ──────────────────────────────
 
 export interface CreateLeadData {
-  lead: LeadData;
-}
-
-// ─── PATCH /v1/organizations/:orgId/leads/:id → data ─────────────────────────
-// Update response includes embedded products array
-
-export interface UpdateLeadData {
   lead: LeadWithProductsData;
 }
 
-// ─── Lead Dashboard ───────────────────────────────────────────────────────────
+// ─── PATCH /v1/organizations/:orgId/leads/:id → data ─────────────────────────
 
-export interface LeadMetric {
-  count:      number;
-  change_pct: number | null;
-  label:      string;
-}
-
-export interface LeadMetricWithRevenue extends LeadMetric {
-  revenue: number;
-}
-
-export interface LeadAdminAction {
-  unassigned_leads: number;
-  not_contacted:    number;
-  missed_followups: number;
-}
-
-export interface LeadDashboardData {
-  total_leads:      LeadMetric;
-  new_unassigned:   LeadMetric;
-  todays_followups: LeadMetric;
-  missed_followups: LeadMetric;
-  hot_leads:        LeadMetric;
-  demo_scheduled:   LeadMetric;
-  won_this_month:   LeadMetricWithRevenue;
-  closed_leads:     LeadMetric;
-  admin_action:     LeadAdminAction;
+export interface UpdateLeadData {
+  lead: LeadWithProductsData;
 }

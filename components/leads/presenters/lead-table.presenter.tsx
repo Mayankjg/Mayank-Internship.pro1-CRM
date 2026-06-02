@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LeadRowPresenter } from "./lead-row.presenter";
 import Pagination from "@/components/shared/pagination";
-import type { UILeadWithProducts } from "@/types";
+import type { UILeadListItem } from "@/types";
 import type { TeamMember } from "./lead-assign-dropdown.presenter";
 
 export type { TeamMember };
@@ -31,7 +31,7 @@ const COLUMN_HEADERS = [
 ];
 
 export interface LeadTablePresenterProps {
-  leads: UILeadWithProducts[];
+  leads: UILeadListItem[];
   isLoading: boolean;
   isAllSelected: boolean;
   isIndeterminate: boolean;
@@ -43,9 +43,9 @@ export interface LeadTablePresenterProps {
   onSelectAllAcrossPages: () => void;
   onCheckboxChange: (leadId: string, checked: boolean) => void;
   isLeadSelected: (leadId: string) => boolean;
-  onEditClick?: (lead: UILeadWithProducts) => void;
-  onDeleteClick?: (lead: UILeadWithProducts) => void;
-  onRowClick?: (lead: UILeadWithProducts) => void;
+  onEditClick?: (lead: UILeadListItem) => void;
+  onDeleteClick?: (lead: UILeadListItem) => void;
+  onRowClick?: (lead: UILeadListItem) => void;
   onAssignLead?: (leadId: string, memberId: string | null) => void;
   teamMembers?: TeamMember[];
   isAssigning?: boolean;

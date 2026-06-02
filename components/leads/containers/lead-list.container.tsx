@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useLeadStore } from "@/stores/lead-store";
 import { LeadTablePresenter, type TeamMember } from "../presenters/lead-table.presenter";
@@ -12,32 +13,36 @@ import { BulkAssignDialogPresenter } from "../presenters/bulk-assign-dialog.pres
 import { BulkStageDialogPresenter } from "../presenters/bulk-stage-dialog.presenter";
 import { BulkTagDialogPresenter } from "../presenters/bulk-tag-dialog.presenter";
 import { BulkFollowUpDialogPresenter } from "../presenters/bulk-followup-dialog.presenter";
-import { useLeads, useCreateLead, useUpdateLead, useLeadDashboard, type LeadListParams } from "@/hooks/use-lead";
+import {
+  useLeads,
+  useCreateLead,
+  useUpdateLead,
+  type ListLeadsParams,
+} from "@/hooks/use-lead";
 import { useMembers } from "@/hooks/use-member";
 import { useProducts } from "@/hooks/use-product";
 import { useOrgStore } from "@/stores/org-store";
-import type { UILeadWithProducts } from "@/types";
+import type { UILeadListItem } from "@/types";
 import type { LeadStatus } from "@/types/lead/lead.constants";
 
 // Helper function to format date as YYYY-MM-DD
 const formatDateOnly = (date: Date): string => {
   const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
 };
 
 export function LeadListContainer() {
+  const router = useRouter();
+
   // Get organization ID from store
   const activeOrg = useOrgStore((state) => state.activeOrg);
   const orgId = activeOrg?.id || "";
 
   const createLead = useCreateLead(orgId);
   const updateLead = useUpdateLead(orgId);
-
-  // Dashboard API — drives tab counts
-  const dashboardQuery = useLeadDashboard(orgId);
-  const dashboard = dashboardQuery.data;
+  // id is passed per-call inside mutateAsync — one hook handles all leads
 
   // Fetch real team members from API
   const membersQuery = useMembers(orgId);
@@ -54,11 +59,11 @@ export function LeadListContainer() {
     price: p.price.toString(),
     currency: p.currency,
   }));
-  
+
   // Toolbar state
   const [activeTab, setActiveTab] = useState("All");
   const [searchValue, setSearchValue] = useState("");
-  
+
   // Filter state
   const [filters, setFilters] = useState<FilterValues>({
     source: [],
@@ -68,16 +73,16 @@ export function LeadListContainer() {
     assignedTo: [],
     followUpDate: null,
   });
-  
+
   // Form dialog state
   const [isFormOpen, setIsFormOpen] = useState(false);
-  
+
   // Bulk action dialogs state
   const [isBulkAssignOpen, setIsBulkAssignOpen] = useState(false);
   const [isBulkTagOpen, setIsBulkTagOpen] = useState(false);
   const [isBulkStageOpen, setIsBulkStageOpen] = useState(false);
   const [isBulkFollowUpOpen, setIsBulkFollowUpOpen] = useState(false);
-  
+
   // Form field states — lead
   const [formTitle, setFormTitle] = useState("");
   const [formStatus, setFormStatus] = useState<LeadStatus | "">("");
@@ -101,123 +106,125 @@ export function LeadListContainer() {
   const [formContactSource, setFormContactSource] = useState("");
   // Form field states — products
   const [formProducts, setFormProducts] = useState<ProductRowValue[]>([]);
-  
+
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(25);
-  
-  // Build API query parameters from filters
-  const apiParams = useMemo<LeadListParams>(() => {
-    const params: LeadListParams = {
-      page: currentPage,
+
+  // Build API query parameters from filters + tab + search + pagination
+  const apiParams = useMemo<ListLeadsParams>(() => {
+    const params: ListLeadsParams = {
+      page:  currentPage,
       limit: itemsPerPage,
     };
 
-    // Search
     if (searchValue.trim()) {
       params.search = searchValue.trim();
     }
 
-    // Tab-based filters
-    switch (activeTab) {
-      case "New":
-        params.status = "new";
-        break;
-      case "Unassigned":
-        params.assigned_to = "unassigned";
-        break;
-      case "Today":
-        // Filter by today's follow-up date
-        const today = new Date();
-        params.follow_up_from = formatDateOnly(today);
-        params.follow_up_to = formatDateOnly(today);
-        break;
-      case "Missed":
-        // Filter by follow-up dates before today
-        const now = new Date();
-        const yesterday = new Date(now);
-        yesterday.setDate(yesterday.getDate() - 1);
-        params.follow_up_to = formatDateOnly(yesterday);
-        break;
-      case "Hot":
-        params.priority = "hot";
-        break;
-      case "Demo Scheduled":
-        params.status = "contacted";
-        break;
-      case "Won":
-        params.status = "converted";
-        break;
-      case "Lost":
-        params.status = "lost";
-        break;
+    const tabMapping: Record<string, string> = {
+      "All":            "all",
+      "New":            "new",
+      "Unassigned":     "unassigned",
+      "Today":          "today",
+      "Missed":         "missed",
+      "Hot":            "hot",
+      "Demo Scheduled": "demo_scheduled",
+      "Won":            "won",
+      "Lost":           "lost",
+    };
+
+    if (activeTab && tabMapping[activeTab]) {
+      params.tab = tabMapping[activeTab];
     }
 
-    // Source filter (multiple values - send first one for now, or backend needs to support comma-separated)
     if (filters.source.length > 0) {
-      params.source = filters.source[0]; // TODO: Update if backend supports multiple sources
+      params.source = filters.source[0];
     }
 
-    // Stage filter (multiple values - send first one for now)
     if (filters.stage.length > 0) {
-      params.status = filters.stage[0]; // TODO: Update if backend supports multiple statuses
+      params.status = filters.stage[0];
     }
 
-    // Priority filter (multiple values - send first one for now)
     if (filters.priority.length > 0) {
-      const priority = filters.priority[0].toLowerCase();
-      params.priority = priority;
+      params.priority = filters.priority[0].toLowerCase();
     }
 
-    // Product filter (multiple values - send first one for now)
     if (filters.product.length > 0) {
       params.product_id = filters.product[0];
     }
 
-    // Assigned To filter (multiple values - send first one for now)
     if (filters.assignedTo.length > 0) {
       params.assigned_to = filters.assignedTo[0];
     }
 
-    // Follow-Up Date filter
     if (filters.followUpDate) {
-      // If the value is already in YYYY-MM-DD format, use it directly
-      // Otherwise, format it
-      if (filters.followUpDate.includes('T')) {
-        const date = new Date(filters.followUpDate);
-        params.follow_up_date = formatDateOnly(date);
-      } else {
-        params.follow_up_date = filters.followUpDate;
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      switch (filters.followUpDate) {
+        case "Today":
+          params.follow_up_date = formatDateOnly(today);
+          break;
+        case "Tomorrow":
+          const tomorrow = new Date(today);
+          tomorrow.setDate(tomorrow.getDate() + 1);
+          params.follow_up_date = formatDateOnly(tomorrow);
+          break;
+        case "This Week":
+          const endOfWeek = new Date(today);
+          endOfWeek.setDate(endOfWeek.getDate() + (7 - today.getDay()));
+          params.follow_up_from = formatDateOnly(today);
+          params.follow_up_to   = formatDateOnly(endOfWeek);
+          break;
+        case "Next Week":
+          const nextWeekStart = new Date(today);
+          nextWeekStart.setDate(nextWeekStart.getDate() + (7 - today.getDay() + 1));
+          const nextWeekEnd = new Date(nextWeekStart);
+          nextWeekEnd.setDate(nextWeekEnd.getDate() + 6);
+          params.follow_up_from = formatDateOnly(nextWeekStart);
+          params.follow_up_to   = formatDateOnly(nextWeekEnd);
+          break;
+        case "Overdue":
+          const yesterday = new Date(today);
+          yesterday.setDate(yesterday.getDate() - 1);
+          params.follow_up_to = formatDateOnly(yesterday);
+          break;
+        default:
+          if (filters.followUpDate.includes("-") || filters.followUpDate.includes("/")) {
+            params.follow_up_date = filters.followUpDate;
+          }
       }
     }
 
     return params;
   }, [currentPage, itemsPerPage, searchValue, activeTab, filters]);
 
-  // Use the real leads hooks with server-side filtering
-  const leadsQuery = useLeads(orgId, apiParams);
-  const leads = leadsQuery.data?.leads || [];
-  const pagination = leadsQuery.data?.pagination;
-  const isLoading = leadsQuery.isLoading;
-  
-  // No client-side filtering needed - all filtering is done server-side
+  // All filtering is server-side — tab_counts comes from the list response
+  const leadsQuery  = useLeads(orgId, apiParams);
+  const leads       = leadsQuery.data?.leads || [];
+  const pagination  = leadsQuery.data?.pagination;
+  const isLoading   = leadsQuery.isLoading;
   const filteredLeads = leads;
 
   const totalItems = pagination?.total || 0;
   const totalPages = pagination?.total_pages || 1;
 
-  // ── Tab counts — sourced from GET /v1/organizations/:orgId/leads/dashboard ──
-  const tabCounts = useMemo<LeadTabCounts>(() => ({
-    All:              dashboard?.total_leads.count      ?? 0,
-    New:              dashboard?.new_unassigned.count   ?? 0,
-    Unassigned:       dashboard?.admin_action.unassigned_leads ?? 0,
-    Today:            dashboard?.todays_followups.count ?? 0,
-    Missed:           dashboard?.missed_followups.count ?? 0,
-    Hot:              dashboard?.hot_leads.count        ?? 0,
-    "Demo Scheduled": dashboard?.demo_scheduled.count  ?? 0,
-    Won:              dashboard?.won_this_month.count   ?? 0,
-    Lost:             dashboard?.closed_leads.count     ?? 0,
-  }), [dashboard]);
+  // Tab counts — sourced from list response tab_counts field
+  const tabCounts = useMemo<LeadTabCounts>(() => {
+    const tc = leadsQuery.data?.tab_counts;
+    return {
+      All:              tc?.all            ?? 0,
+      New:              tc?.new            ?? 0,
+      Unassigned:       tc?.unassigned     ?? 0,
+      Today:            tc?.today          ?? 0,
+      Missed:           tc?.missed         ?? 0,
+      Hot:              tc?.hot            ?? 0,
+      "Demo Scheduled": tc?.demo_scheduled ?? 0,
+      Won:              tc?.won            ?? 0,
+      Lost:             tc?.lost           ?? 0,
+    };
+  }, [leadsQuery.data?.tab_counts]);
 
   const {
     selectedRows,
@@ -274,27 +281,26 @@ export function LeadListContainer() {
   };
 
   // Action handlers
-  const handleEditLead = (lead: UILeadWithProducts) => {
+  const handleEditLead = (lead: UILeadListItem) => {
     console.log("Edit lead:", lead);
   };
 
-  const handleDeleteLead = (lead: UILeadWithProducts) => {
+  const handleDeleteLead = (lead: UILeadListItem) => {
     console.log("Delete lead:", lead);
   };
 
-  const handleRowClick = (lead: UILeadWithProducts) => {
-    console.log("Row clicked:", lead);
+  const handleRowClick = (lead: UILeadListItem) => {
+    router.push(`/leads/${lead.id}`);
   };
 
-  // Assignment handler
+  // Assignment handler — passes id inside payload, not at hook level
   const handleAssignLead = async (leadId: string, memberId: string | null) => {
     try {
       await updateLead.mutateAsync({
-        id: leadId,
+        id:      leadId,
         payload: { assigned_to: memberId || undefined },
       });
     } catch (error) {
-      // Error is already handled by the hook
       console.error("Failed to assign lead:", error);
     }
   };
@@ -312,20 +318,17 @@ export function LeadListContainer() {
   // Toolbar handlers
   const handleTabChange = (tab: string) => {
     setActiveTab(tab);
-    setCurrentPage(1); // Reset to first page when changing tabs
+    setCurrentPage(1);
   };
 
   const handleSearchChange = (value: string) => {
     setSearchValue(value);
-    setCurrentPage(1); // Reset to first page on search
+    setCurrentPage(1);
   };
 
   const handleFilterChange = (filterKey: keyof FilterValues, value: any) => {
-    setFilters((prev) => ({
-      ...prev,
-      [filterKey]: value,
-    }));
-    setCurrentPage(1); // Reset to first page on filter change
+    setFilters((prev) => ({ ...prev, [filterKey]: value }));
+    setCurrentPage(1);
   };
 
   const handleClearFilters = () => {
@@ -345,7 +348,6 @@ export function LeadListContainer() {
   };
 
   const handleAddLeadClick = () => {
-    // Reset form fields
     setFormTitle("");
     setFormStatus("");
     setFormScore("");
@@ -370,78 +372,50 @@ export function LeadListContainer() {
 
   // Bulk action handlers
   const handleBulkAssignClick = () => {
-    if (!hasSelectedLeads) {
-      toast.error("Please select at least one lead");
-      return;
-    }
+    if (!hasSelectedLeads) { toast.error("Please select at least one lead"); return; }
     setIsBulkAssignOpen(true);
   };
 
   const handleBulkAddTagClick = () => {
-    if (!hasSelectedLeads) {
-      toast.error("Please select at least one lead");
-      return;
-    }
+    if (!hasSelectedLeads) { toast.error("Please select at least one lead"); return; }
     setIsBulkTagOpen(true);
   };
 
   const handleBulkChangeStageClick = () => {
-    if (!hasSelectedLeads) {
-      toast.error("Please select at least one lead");
-      return;
-    }
+    if (!hasSelectedLeads) { toast.error("Please select at least one lead"); return; }
     setIsBulkStageOpen(true);
   };
 
   const handleBulkSetFollowUpClick = () => {
-    if (!hasSelectedLeads) {
-      toast.error("Please select at least one lead");
-      return;
-    }
+    if (!hasSelectedLeads) { toast.error("Please select at least one lead"); return; }
     setIsBulkFollowUpOpen(true);
   };
 
   const handleBulkAddToAutomationClick = () => {
-    if (!hasSelectedLeads) {
-      toast.error("Please select at least one lead");
-      return;
-    }
+    if (!hasSelectedLeads) { toast.error("Please select at least one lead"); return; }
     toast.info("Add to Automation feature coming soon");
   };
 
   const handleBulkMoreClick = () => {
-    if (!hasSelectedLeads) {
-      toast.error("Please select at least one lead");
-      return;
-    }
+    if (!hasSelectedLeads) { toast.error("Please select at least one lead"); return; }
     toast.info("More actions coming soon");
   };
 
-  // Get selected lead IDs
   const getSelectedLeadIds = (): string[] => {
-    if (selectAllAcrossPages) {
-      return filteredLeads.map((lead) => lead.id);
-    }
+    if (selectAllAcrossPages) return filteredLeads.map((lead) => lead.id);
     return Object.keys(selectedRows).filter((id) => selectedRows[id]);
   };
 
-  // Bulk action implementations
   const handleBulkAssign = async (memberId: string | null) => {
     const leadIds = getSelectedLeadIds();
-    
     try {
-      // Update all selected leads
       await Promise.all(
         leadIds.map((id) =>
-          updateLead.mutateAsync({
-            id,
-            payload: { assigned_to: memberId || undefined },
-          })
+          updateLead.mutateAsync({ id, payload: { assigned_to: memberId || undefined } })
         )
       );
-      
       setIsBulkAssignOpen(false);
-      setSelectAll(false); // Clear selection
+      setSelectAll(false);
       toast.success(`Successfully assigned ${leadIds.length} lead${leadIds.length !== 1 ? "s" : ""}`);
     } catch (error) {
       console.error("Failed to bulk assign leads:", error);
@@ -450,17 +424,12 @@ export function LeadListContainer() {
 
   const handleBulkChangeStage = async (stage: string) => {
     const leadIds = getSelectedLeadIds();
-    
     try {
       await Promise.all(
         leadIds.map((id) =>
-          updateLead.mutateAsync({
-            id,
-            payload: { status: stage as LeadStatus },
-          })
+          updateLead.mutateAsync({ id, payload: { status: stage as LeadStatus } })
         )
       );
-      
       setIsBulkStageOpen(false);
       setSelectAll(false);
       toast.success(`Successfully changed stage for ${leadIds.length} lead${leadIds.length !== 1 ? "s" : ""}`);
@@ -471,7 +440,6 @@ export function LeadListContainer() {
 
   const handleBulkAddTag = async (tagIds: string[]) => {
     const leadIds = getSelectedLeadIds();
-    
     // TODO: Implement tag API when available
     setIsBulkTagOpen(false);
     setSelectAll(false);
@@ -480,7 +448,6 @@ export function LeadListContainer() {
 
   const handleBulkSetFollowUp = async (date: string, time: string) => {
     const leadIds = getSelectedLeadIds();
-    
     // TODO: Implement follow-up API when available
     setIsBulkFollowUpOpen(false);
     setSelectAll(false);
@@ -495,20 +462,18 @@ export function LeadListContainer() {
       return;
     }
 
-    // Build meta — only include if at least one value is set
     const meta: Record<string, unknown> = {};
     if (formMetaIndustry.trim()) meta.industry = formMetaIndustry.trim();
     if (formMetaPriority) meta.priority = formMetaPriority;
 
-    // Build products — only include rows with a product_id
     const products = formProducts
       .filter((p) => p.product_id.trim())
       .map((p) => ({
         product_id: p.product_id.trim(),
-        quantity: Number(p.quantity) || 1,
+        quantity:   Number(p.quantity) || 1,
         ...(p.unit_price !== "" ? { unit_price: Number(p.unit_price) } : {}),
-        ...(p.discount !== "" ? { discount: Number(p.discount) } : {}),
-        ...(p.note.trim() ? { note: p.note.trim() } : {}),
+        ...(p.discount   !== "" ? { discount:   Number(p.discount)   } : {}),
+        ...(p.note.trim()       ? { note:        p.note.trim()        } : {}),
       }));
 
     try {
@@ -516,38 +481,33 @@ export function LeadListContainer() {
         title: formTitle.trim(),
         contact: {
           first_name: formFirstName.trim(),
-          last_name: formLastName.trim(),
-          email: formEmail.trim() || undefined,
-          phone: formPhone.trim() || undefined,
-          mobile: formMobile.trim() || undefined,
-          company: formCompany.trim() || undefined,
-          job_title: formJobTitle.trim() || undefined,
-          source: formContactSource.trim() || undefined,
+          last_name:  formLastName.trim(),
+          email:      formEmail.trim()         || undefined,
+          phone:      formPhone.trim()         || undefined,
+          mobile:     formMobile.trim()        || undefined,
+          company:    formCompany.trim()       || undefined,
+          job_title:  formJobTitle.trim()      || undefined,
+          source:     formContactSource.trim() || undefined,
         },
-        ...(formStatus ? { status: formStatus } : {}),
-        ...(formScore !== "" ? { score: Number(formScore) } : {}),
-        ...(formSource.trim() ? { source: formSource.trim() } : {}),
-        ...(formBudget !== "" ? { budget: Number(formBudget) } : {}),
-        ...(formCurrency ? { currency: formCurrency } : {}),
-        ...(formExpectedClose
-          ? { expected_close: new Date(formExpectedClose).toISOString() }
-          : {}),
-        ...(formNotes.trim() ? { notes: formNotes.trim() } : {}),
-        ...(Object.keys(meta).length > 0 ? { meta } : {}),
-        ...(products.length > 0 ? { products } : {}),
+        ...(formStatus                ? { status:         formStatus                              } : {}),
+        ...(formScore !== ""          ? { score:          Number(formScore)                       } : {}),
+        ...(formSource.trim()         ? { source:         formSource.trim()                       } : {}),
+        ...(formBudget !== ""         ? { budget:         Number(formBudget)                      } : {}),
+        ...(formCurrency              ? { currency:       formCurrency                            } : {}),
+        ...(formExpectedClose         ? { expected_close: new Date(formExpectedClose).toISOString()} : {}),
+        ...(formNotes.trim()          ? { notes:          formNotes.trim()                        } : {}),
+        ...(Object.keys(meta).length  ? { meta                                                    } : {}),
+        ...(products.length           ? { products                                                } : {}),
       });
 
       setIsFormOpen(false);
-      // Form fields will be reset when dialog opens again
     } catch (error) {
-      // Error is already handled by the hook
       console.error("Failed to create lead:", error);
     }
   };
 
   return (
     <div className="bg-white border border-[#e2e6f0] overflow-hidden shadow-sm">
-      {/* Toolbar */}
       <LeadToolbarPresenter
         activeTab={activeTab}
         onTabChange={handleTabChange}
@@ -569,7 +529,6 @@ export function LeadListContainer() {
         onAddLeadClick={handleAddLeadClick}
       />
 
-      {/* Table */}
       <LeadTablePresenter
         leads={filteredLeads}
         isLoading={isLoading}
@@ -596,7 +555,6 @@ export function LeadListContainer() {
         onItemsPerPageChange={handleItemsPerPageChange}
       />
 
-      {/* Lead Form Dialog */}
       <LeadFormDialogPresenter
         isOpen={isFormOpen}
         onOpenChange={setIsFormOpen}
@@ -656,7 +614,6 @@ export function LeadListContainer() {
         isSubmitting={createLead.isCreating}
       />
 
-      {/* Bulk Action Dialogs */}
       <BulkAssignDialogPresenter
         isOpen={isBulkAssignOpen}
         onOpenChange={setIsBulkAssignOpen}

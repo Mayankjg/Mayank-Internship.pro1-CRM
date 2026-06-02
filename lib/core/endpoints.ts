@@ -41,7 +41,7 @@ export const API_ENDPOINTS = {
     CREATE:    (orgId: string) => `/api/v1/organizations/${orgId}/leads`,
     BY_ID:     (orgId: string, id: string) => `/api/v1/organizations/${orgId}/leads/${id}`,
     UPDATE:    (orgId: string, id: string) => `/api/v1/organizations/${orgId}/leads/${id}`,
-    DASHBOARD: (orgId: string) => `/api/v1/organizations/${orgId}/leads/dashboard`,
+    // DASHBOARD: (orgId: string) => `/api/v1/organizations/${orgId}/leads/dashboard`,
   },
 
   CONTACTS: {

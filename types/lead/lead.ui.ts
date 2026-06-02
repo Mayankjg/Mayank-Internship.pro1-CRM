@@ -1,9 +1,14 @@
-import type { LeadData, LeadWithProductsData, LeadProductData } from "./lead.api";
+import type {
+  LeadData,
+  LeadListItem,
+  LeadListProductData,
+  LeadProductData,
+  LeadWithProductsData,
+} from "./lead.api";
 import type { LeadStatus } from "./lead.constants";
 
-/**
- * UI-layer lead — what components and stores work with after normalisation.
- */
+// ─── Base UI lead ─────────────────────────────────────────────────────────────
+
 export interface UILead {
   id:               string;
   organization_id:  string;
@@ -24,45 +29,57 @@ export interface UILead {
   meta:             Record<string, unknown> | null;
 }
 
-// ─── UI Lead Product ──────────────────────────────────────────────────────────
-// All string prices parsed to numbers
+// ─── UI lead list product (lighter) ──────────────────────────────────────────
 
-export interface UILeadProduct {
-  entity_id:       string;
-  product_id:      string;
-  product_name:    string;
-  sku:             string;
-  quantity:        number;         // parsed from string
-  unit_price:      number | null;  // parsed from string or null
-  discount:        number;         // parsed from string
-  note:            string | null;
-  catalogue_price: number;         // parsed from string
-  currency:        string;
+export interface UILeadListProduct {
+  entity_id:        string;
+  product_id:       string;
+  product_name:     string;
+  product_sku:      string;
+  quantity:         number;         // parsed
+  unit_price:       number | null;  // parsed override price
+  catalogue_price:  number;         // parsed default price
+  discount:         number;         // parsed
+  note:             string | null;
+  product_currency: string;
 }
 
-// ─── UI Lead with Products ────────────────────────────────────────────────────
+// ─── UI lead list item ────────────────────────────────────────────────────────
+
+export interface UILeadListItem extends UILead {
+  products: UILeadListProduct[];
+}
+
+// ─── UI lead full product (from create / get / update) ───────────────────────
+
+export interface UILeadProduct {
+  id:                 string;
+  entity_type:        string;
+  entity_id:          string;
+  product_id:         string;
+  product_name:       string;
+  sku:                string;
+  unit_price_default: number;
+  currency:           string;
+  billing_cycle:      string | null;
+  is_recurring:       boolean;
+  quantity:           number;
+  override_price:     number | null;
+  discount:           number | null;
+  note:               string | null;
+  created_at:         string;
+  total_price:        number;
+}
+
+// ─── UI lead with full products ───────────────────────────────────────────────
 
 export interface UILeadWithProducts extends UILead {
   products: UILeadProduct[];
 }
 
-/** Map LeadProductData → UILeadProduct */
-export function toUILeadProduct(p: LeadProductData): UILeadProduct {
-  return {
-    entity_id:       p.entity_id,
-    product_id:      p.product_id,
-    product_name:    p.product_name,
-    sku:             p.product_sku,
-    quantity:        parseFloat(p.quantity),
-    unit_price:      p.unit_price ? parseFloat(p.unit_price) : null,
-    discount:        parseFloat(p.discount),
-    note:            p.note,
-    catalogue_price: parseFloat(p.catalogue_price),
-    currency:        p.product_currency,
-  };
-}
+// ─── Mappers ──────────────────────────────────────────────────────────────────
 
-/** Map LeadData → UILead */
+/** Map LeadData base fields → UILead */
 export function toUILead(lead: LeadData): UILead {
   return {
     id:               lead.id,
@@ -85,7 +102,53 @@ export function toUILead(lead: LeadData): UILead {
   };
 }
 
-/** Map LeadWithProductsData → UILeadWithProducts */
+/** Map LeadListProductData → UILeadListProduct */
+export function toUILeadListProduct(p: LeadListProductData): UILeadListProduct {
+  return {
+    entity_id:        p.entity_id,
+    product_id:       p.product_id,
+    product_name:     p.product_name,
+    product_sku:      p.product_sku,
+    quantity:         parseFloat(p.quantity),
+    unit_price:       p.unit_price ? parseFloat(p.unit_price) : null,
+    catalogue_price:  parseFloat(p.catalogue_price),
+    discount:         parseFloat(p.discount),
+    note:             p.note,
+    product_currency: p.product_currency,
+  };
+}
+
+/** Map LeadListItem (from list) → UILeadListItem */
+export function toUILeadListItem(lead: LeadListItem): UILeadListItem {
+  return {
+    ...toUILead(lead),
+    products: lead.products.map(toUILeadListProduct),
+  };
+}
+
+/** Map LeadProductData → UILeadProduct */
+export function toUILeadProduct(p: LeadProductData): UILeadProduct {
+  return {
+    id:                 p.id,
+    entity_type:        p.entity_type,
+    entity_id:          p.entity_id,
+    product_id:         p.product_id,
+    product_name:       p.product_name,
+    sku:                p.sku,
+    unit_price_default: parseFloat(p.unit_price_default),
+    currency:           p.currency,
+    billing_cycle:      p.billing_cycle,
+    is_recurring:       p.is_recurring === 1,
+    quantity:           parseFloat(p.quantity),
+    override_price:     p.override_price ? parseFloat(p.override_price) : null,
+    discount:           p.discount ? parseFloat(p.discount) : null,
+    note:               p.note,
+    created_at:         p.created_at,
+    total_price:        parseFloat(p.total_price),
+  };
+}
+
+/** Map LeadWithProductsData (create / get by id / update) → UILeadWithProducts */
 export function toUILeadWithProducts(lead: LeadWithProductsData): UILeadWithProducts {
   return {
     ...toUILead(lead),

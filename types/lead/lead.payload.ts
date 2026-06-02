@@ -4,6 +4,23 @@ import type { LeadStatus } from "./lead.constants";
  * Request payload types for Lead endpoints.
  */
 
+// ─── Query params for GET /leads ──────────────────────────────────────────────
+
+export interface ListLeadsParams {
+  page?:           number;
+  limit?:          number;
+  search?:         string;
+  tab?:            string;
+  source?:         string;
+  status?:         string;
+  priority?:       string;
+  product_id?:     string;
+  assigned_to?:    string;
+  follow_up_date?: string;   // exact date "YYYY-MM-DD"
+  follow_up_from?: string;   // range start "YYYY-MM-DD"
+  follow_up_to?:   string;   // range end "YYYY-MM-DD"
+}
+
 // ─── Nested contact shape inside CreateLeadPayload ────────────────────────────
 
 export interface LeadContactPayload {
@@ -18,34 +35,33 @@ export interface LeadContactPayload {
 }
 
 // ─── Product item inside CreateLeadPayload ────────────────────────────────────
-// unit_price and discount optional — server uses product defaults if omitted
 
 export interface LeadProductPayload {
-  product_id:   string;
-  quantity:     number;
-  unit_price?:  number;   // override default price; omit to use product default
-  discount?:    number;   // percentage discount e.g. 10 = 10%
-  note?:        string;
+  product_id:  string;
+  quantity:    number;
+  unit_price?: number;
+  discount?:   number;
+  note?:       string;
 }
 
 // ─── POST /v1/organizations/:orgId/leads ─────────────────────────────────────
 
 export interface CreateLeadPayload {
   title:           string;
-  contact:         LeadContactPayload;    // server creates contact + lead atomically
-  assigned_to?:    string;               // UUID of user to assign
+  contact:         LeadContactPayload;
+  assigned_to?:    string;
   status?:         LeadStatus;
   score?:          number;
   source?:         string;
-  budget?:         number;               // sent as number; returned as string
+  budget?:         number;
   currency?:       string;
-  expected_close?: string;               // ISO date e.g. "2026-06-15T00:00:00.000Z"
+  expected_close?: string;
   notes?:          string;
   meta?:           Record<string, unknown>;
-  products?:       LeadProductPayload[]; // attach products at creation time
+  products?:       LeadProductPayload[];
 }
 
-// ─── PATCH /v1/organizations/:orgId/leads/:id ─────────────────────────────────
+// ─── PATCH /v1/organizations/:orgId/leads/:id ────────────────────────────────
 
 export interface UpdateLeadPayload {
   title?:          string;

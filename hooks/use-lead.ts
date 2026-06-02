@@ -2,43 +2,45 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   leadService,
+  type ListLeadsParams,
   type CreateLeadPayload,
   type UpdateLeadPayload,
-  type LeadListParams,
 } from "@/services/lead-service";
-import { toUILead, toUILeadWithProducts } from "@/types";
+import { toUILeadListItem, toUILeadWithProducts } from "@/types";
 import { getUserFriendlyError } from "@/lib/errors";
 
-export { type CreateLeadPayload, type UpdateLeadPayload, type LeadListParams };
+export { type ListLeadsParams, type CreateLeadPayload, type UpdateLeadPayload };
 
 /* =========================
    Query Keys
 ========================= */
 
 export const leadKeys = {
-  all:       (orgId: string) => ["leads", orgId] as const,
-  lists:     (orgId: string, params?: LeadListParams) => ["leads", orgId, "list", params] as const,
-  detail:    (orgId: string, id: string) => ["leads", orgId, id] as const,
-  dashboard: (orgId: string) => ["leads", orgId, "dashboard"] as const,
+  all:    (orgId: string) => ["leads", orgId] as const,
+  lists:  (orgId: string) => ["leads", orgId, "list"] as const,
+  detail: (orgId: string, id: string) => ["leads", orgId, id] as const,
 };
 
 /* =========================
    useLeads
    GET /v1/organizations/:orgId/leads
+   tab_counts is embedded in the response — no separate dashboard call needed.
 ========================= */
 
-export function useLeads(orgId: string, params?: LeadListParams) {
+export function useLeads(orgId: string, params?: ListLeadsParams) {
   return useQuery({
-    queryKey: leadKeys.lists(orgId, params),
+    queryKey: [...leadKeys.lists(orgId), params] as const,
     queryFn:  () => leadService.list(orgId, params).then((res) => res.data),
     enabled:  !!orgId,
     select:   (response) => {
       if (!response.success || !response.data?.leads) {
-        return { leads: [], pagination: null };
+        return { leads: [], pagination: null, tab_counts: null, scope: null };
       }
       return {
-        leads:      response.data.leads.map(toUILeadWithProducts),
+        leads:      response.data.leads.map(toUILeadListItem),
         pagination: response.data.pagination,
+        tab_counts: response.data.tab_counts,
+        scope:      response.data._scope,
       };
     },
   });
@@ -56,7 +58,7 @@ export function useLead(orgId: string, id: string) {
     enabled:  !!orgId && !!id,
     select:   (response) => {
       if (!response.success || !response.data?.lead) return null;
-      return toUILead(response.data.lead);
+      return toUILeadWithProducts(response.data.lead);
     },
   });
 }
@@ -70,6 +72,8 @@ export function useCreateLead(orgId: string) {
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
+    // res.data → ApiResponse<CreateLeadData>
+    // = { success, message, data: { lead with products[] } }
     mutationFn: async (payload: CreateLeadPayload) => {
       const res = await leadService.create(orgId, payload);
 
@@ -89,7 +93,6 @@ export function useCreateLead(orgId: string) {
 
     onSuccess: (response) => {
       queryClient.invalidateQueries({ queryKey: leadKeys.lists(orgId) });
-      queryClient.invalidateQueries({ queryKey: leadKeys.dashboard(orgId) });
       toast.success(response.message ?? "Lead created successfully.");
     },
 
@@ -100,6 +103,9 @@ export function useCreateLead(orgId: string) {
 
   return {
     ...mutation,
+    createdLead: mutation.data
+      ? toUILeadWithProducts(mutation.data.data.lead)
+      : null,
     isCreating: mutation.isPending,
   };
 }
@@ -107,20 +113,18 @@ export function useCreateLead(orgId: string) {
 /* =========================
    useUpdateLead
    PATCH /v1/organizations/:orgId/leads/:id
-   Response includes embedded products array.
+   id is passed inside mutateAsync — allows one hook instance
+   to update any lead in the org (used for inline assign, bulk actions, etc.)
 ========================= */
 
-export function useUpdateLead(orgId: string, id?: string) {
+export function useUpdateLead(orgId: string) {
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
     // res.data → ApiResponse<UpdateLeadData>
     // = { success, message, data: { lead with products[] } }
-    mutationFn: async ({ id: leadId, payload }: { id: string; payload: UpdateLeadPayload }) => {
-      const targetId = leadId ?? id;
-      if (!targetId) throw new Error("Lead id is required for update");
-
-      const res = await leadService.update(orgId, targetId, payload);
+    mutationFn: async ({ id, payload }: { id: string; payload: UpdateLeadPayload }) => {
+      const res = await leadService.update(orgId, id, payload);
 
       if (!res.data.success) {
         const error: any = new Error(
@@ -133,14 +137,13 @@ export function useUpdateLead(orgId: string, id?: string) {
         throw error;
       }
 
-      return { data: res.data, leadId: targetId };
+      return res.data;
     },
 
-    onSuccess: ({ data: response, leadId }) => {
-      // Invalidate both list, detail, and dashboard
+    onSuccess: (response, variables) => {
+      // Invalidate both list and the specific detail
       queryClient.invalidateQueries({ queryKey: leadKeys.lists(orgId) });
-      queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, leadId) });
-      queryClient.invalidateQueries({ queryKey: leadKeys.dashboard(orgId) });
+      queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, variables.id) });
       toast.success(response.message ?? "Lead updated successfully.");
     },
 
@@ -152,25 +155,8 @@ export function useUpdateLead(orgId: string, id?: string) {
   return {
     ...mutation,
     updatedLead: mutation.data
-      ? toUILeadWithProducts(mutation.data.data.data.lead)
+      ? toUILeadWithProducts(mutation.data.data.lead)
       : null,
     isUpdating: mutation.isPending,
   };
-}
-
-/* =========================
-   useLeadDashboard
-   GET /v1/organizations/:orgId/leads/dashboard
-========================= */
-
-export function useLeadDashboard(orgId: string) {
-  return useQuery({
-    queryKey: leadKeys.dashboard(orgId),
-    queryFn:  () => leadService.dashboard(orgId).then((res) => res.data),
-    enabled:  !!orgId,
-    select:   (response) => {
-      if (!response.success || !response.data) return null;
-      return response.data;
-    },
-  });
 }
