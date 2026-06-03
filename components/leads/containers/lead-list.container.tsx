@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { useLeadStore } from "@/stores/lead-store";
 import { LeadTablePresenter, type TeamMember } from "../presenters/lead-table.presenter";
 import { LeadToolbarPresenter } from "../presenters/lead-toolbar.presenter";
+import { StatCardPresenter } from "../presenters/stat-card.presenter";
 import type { FilterValues } from "../presenters/lead-filters.presenter";
 import { LeadFormDialogPresenter, type ProductRowValue } from "../presenters/lead-form-dialog.presenter";
 import type { LeadTabCounts } from "../presenters/lead-tabs.presenter";
@@ -33,7 +34,9 @@ const formatDateOnly = (date: Date): string => {
   return `${year}-${month}-${day}`;
 };
 
-export function LeadListContainer() {
+interface LeadListContainerProps {}
+
+export function LeadListContainer({}: LeadListContainerProps = {}) {
   const router = useRouter();
 
   // Get organization ID from store
@@ -204,6 +207,7 @@ export function LeadListContainer() {
   const leads       = leadsQuery.data?.leads || [];
   const pagination  = leadsQuery.data?.pagination;
   const isLoading   = leadsQuery.isLoading;
+  const isFetching  = leadsQuery.isFetching;
   const filteredLeads = leads;
 
   const totalItems = pagination?.total || 0;
@@ -223,6 +227,59 @@ export function LeadListContainer() {
       Lost:             tc?.lost           ?? 0,
     };
   }, [leadsQuery.data?.tab_counts]);
+
+  // Map tab counts to stat cards
+  const stats = useMemo(() => [
+    {
+      title: "Total Leads",
+      value: tabCounts.All.toString(),
+      change: "0",
+      color: "bg-green-100",
+      icon: "users",
+    },
+    {
+      title: "New / Unassigned",
+      value: tabCounts.Unassigned.toString(),
+      change: "0",
+      color: "bg-blue-100",
+      icon: "user-plus",
+    },
+    {
+      title: "Today's Follow-Ups",
+      value: tabCounts.Today.toString(),
+      change: "0",
+      color: "bg-yellow-100",
+      icon: "calendar",
+    },
+    {
+      title: "Missed Follow-Ups",
+      value: tabCounts.Missed.toString(),
+      change: "0",
+      color: "bg-red-100",
+      icon: "alert-circle",
+    },
+    {
+      title: "Hot Leads",
+      value: tabCounts.Hot.toString(),
+      change: "0",
+      color: "bg-orange-100",
+      icon: "flame",
+    },
+    {
+      title: "Won This Month",
+      value: tabCounts.Won.toString(),
+      change: "0",
+      color: "bg-emerald-100",
+      icon: "trophy",
+    },
+    {
+      title: "Lost Leads",
+      value: tabCounts.Lost.toString(),
+      change: "0",
+      color: "bg-cyan-100",
+      icon: "check-circle",
+    },
+  ], [tabCounts]);
 
   const {
     selectedRows,
@@ -495,7 +552,22 @@ export function LeadListContainer() {
   };
 
   return (
-    <div className="bg-white border border-[#e2e6f0] overflow-hidden shadow-sm">
+    <div className="space-y-6">
+      {/* Stats */}
+      <div className="overflow-x-auto pb-4 pt-1 scrollbar-none">
+        <div className="grid grid-cols-7 gap-6 min-w-[1200px] w-full">
+          {stats.map((item, index) => (
+            <StatCardPresenter
+              key={item.title}
+              {...item}
+              showConnector={index < stats.length - 1}
+            />
+          ))}
+        </div>
+      </div>
+
+      {/* Leads Table */}
+      <div className="bg-white border border-[#e2e6f0] overflow-hidden shadow-sm">
       <LeadToolbarPresenter
         activeTab={activeTab}
         onTabChange={handleTabChange}
@@ -517,7 +589,7 @@ export function LeadListContainer() {
 
       <LeadTablePresenter
         leads={filteredLeads}
-        isLoading={isLoading}
+        isLoading={isLoading || isFetching}
         isAllSelected={isAllSelected}
         isIndeterminate={isIndeterminate}
         hasSelectedLeads={hasSelectedLeads}
@@ -632,6 +704,7 @@ export function LeadListContainer() {
         onSetFollowUp={handleBulkSetFollowUp}
         isSetting={false}
       />
+      </div>
     </div>
   );
 }

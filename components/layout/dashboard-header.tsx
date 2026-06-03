@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useLogout } from "@/hooks/use-auth";
+import { useAuthStore } from "@/stores/auth-store";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Search, UserCircle, Bell } from "lucide-react";
@@ -13,18 +14,21 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useState } from "react";
 import { OrganizationSwitcher } from "./organization-switcher";
 
 export function DashboardHeader() {
     const router = useRouter();
     const { mutate: logout } = useLogout();
-    const [userName] = useState("CRM User");
-    const [userRole] = useState("Admin");
+    const user = useAuthStore((state) => state.user);
+    const userRole = useAuthStore((state) => state.userRole);
 
     const handleLogout = async () => {
         logout();
     };
+
+    // Get display name from user store or fallback
+    const displayName = user?.name || user?.email || "User";
+    const displayRole = userRole ? userRole.charAt(0).toUpperCase() + userRole.slice(1) : "Member";
 
     return (
         <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between border-b bg-white/80 px-4 backdrop-blur-md sm:px-6">
@@ -86,10 +90,10 @@ export function DashboardHeader() {
                         <DropdownMenuLabel>
                             <div className="flex flex-col space-y-1">
                                 <p className="text-sm font-medium leading-none">
-                                    {userName}
+                                    {displayName}
                                 </p>
                                 <p className="text-xs leading-none text-gray-500">
-                                    {userRole}
+                                    {displayRole}
                                 </p>
                             </div>
                         </DropdownMenuLabel>

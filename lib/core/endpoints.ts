@@ -37,11 +37,13 @@ export const API_ENDPOINTS = {
   },
 
   LEADS: {
-    LIST:      (orgId: string) => `/api/v1/organizations/${orgId}/leads`,
-    CREATE:    (orgId: string) => `/api/v1/organizations/${orgId}/leads`,
-    BY_ID:     (orgId: string, id: string) => `/api/v1/organizations/${orgId}/leads/${id}`,
-    UPDATE:    (orgId: string, id: string) => `/api/v1/organizations/${orgId}/leads/${id}`,
-    // DASHBOARD: (orgId: string) => `/api/v1/organizations/${orgId}/leads/dashboard`,
+    LIST:       (orgId: string) => `/api/v1/organizations/${orgId}/leads`,
+    CREATE:     (orgId: string) => `/api/v1/organizations/${orgId}/leads`,
+    BY_ID:      (orgId: string, id: string) => `/api/v1/organizations/${orgId}/leads/${id}`,
+    ACTIVITIES: (orgId: string, id: string) => `/api/v1/organizations/${orgId}/leads/${id}/activities`,
+    NOTES:      (orgId: string, leadId: string) => `/api/v1/organizations/${orgId}/leads/${leadId}/notes`,
+    REMINDERS:  (orgId: string, leadId: string) => `/api/v1/organizations/${orgId}/leads/${leadId}/reminders`,
+    TASKS:      (orgId: string, leadId: string) => `/api/v1/organizations/${orgId}/leads/${leadId}/tasks`,
   },
 
   CONTACTS: {

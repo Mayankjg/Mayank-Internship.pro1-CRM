@@ -12,6 +12,9 @@ export type {
 export interface TaskFormData {
   name: string;
   due: string;
+  description?: string;
+  priority?: string;
+  assigned_to?: string;
 }
 
 export interface PipelineFormData {
@@ -67,6 +70,8 @@ export interface ProfileSectionPresenterProps {
   priority: Priority;
   tasks: Task[];
   timeline: TimelineGroup[];
+  reminders: ReminderItem[];
+  teamMembers?: { id: string; name: string }[];
   onTabChange: (tab: ActiveTab) => void;
   onPriorityChange: (priority: Priority) => void;
   onToggleTask: (index: number) => void;

@@ -94,6 +94,7 @@ export function useLogin(options?: LoginOptions) {
   const queryClient = useQueryClient();
   const router = useRouter();
   const setAuthStatus = useAuthStore((state: any) => state.setAuthStatus);
+  const setUser = useAuthStore((state: any) => state.setUser);
   const setUserRole = useAuthStore((state: any) => state.setUserRole);
   const setUserType = useAuthStore((state: any) => state.setUserType);
 
@@ -119,6 +120,18 @@ export function useLogin(options?: LoginOptions) {
         setCurrentToken(null);
         toast.error("Login failed. Invalid token received.");
         return;
+      }
+
+      // Store user data from response
+      if (response.data.user) {
+        setUser({
+          id: response.data.user.id,
+          name: response.data.user.name,
+          email: response.data.user.email,
+          is_active: response.data.user.is_active === 1,
+          role: decoded.role,
+          type: decoded.type,
+        });
       }
 
       setUserRole(decoded.role ?? null);

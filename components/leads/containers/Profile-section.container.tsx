@@ -3,10 +3,10 @@
 import { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { ProfileSectionPresenter } from '../presenters/Profile-section.presenter';
-import { useLead } from '@/hooks/use-lead';
+import { useLead, useCreateLeadTask } from '@/hooks/use-lead';
+import { useMembers } from '@/hooks/use-member';
 import { useOrgStore } from '@/stores/org-store';
-
-// ─── Types ───────────────────────────────────────────────────────────────────
+import type { TaskFormData } from '../profile/types';
 
 export type Priority = 'Cold' | 'Warm' | 'Hot';
 
@@ -62,64 +62,10 @@ export interface LeadInfo {
   };
 }
 
-// ─── Static Data (Temporary - will be replaced with API data) ────────────────
-
-const INITIAL_TASKS: Task[] = [
-  { name: 'Send Proposal',   due: '05 Jun 2026', done: false },
-  { name: 'Schedule Demo',   due: '06 Jun 2026', done: false },
-  { name: 'Follow-up Call',  due: '10 Jun 2026', done: false },
-];
-
-const TIMELINE: TimelineGroup[] = [
-  {
-    date: 'Today - 01 Jun 2026',
-    events: [
-      {
-        iconBg:    '#ECFDF5',
-        iconColor: '#10B981',
-        icon:      'ti-pencil',
-        title:     'Note added by Rahul Arya',
-        sub:       'Interested in annual pricing. Meeting scheduled for Friday.',
-        time:      '10:30 AM',
-      },
-      {
-        iconBg:    '#FFFBEB',
-        iconColor: '#F59E0B',
-        icon:      'ti-bell',
-        title:     'Follow-up reminder created',
-        sub:       'Call Rahul Sharma on 03 Jun 2026 at 11:00 AM',
-        time:      '10:20 AM',
-      },
-      {
-        iconBg:    '#EFF6FF',
-        iconColor: '#3B82F6',
-        icon:      'ti-arrow-right',
-        title:     'Lead assigned to Rahul Arya',
-        sub:       'Lead assigned by Admin',
-        time:      '10:15 AM',
-      },
-    ],
-  },
-  {
-    date: 'Yesterday - 31 May 2026',
-    events: [
-      {
-        iconBg:    '#EEF1FE',
-        iconColor: '#4F6EF7',
-        icon:      'ti-plus',
-        title:     'Lead created',
-        sub:       'Lead created by Admin via Facebook Ads',
-        time:      '4:20 PM',
-      },
-    ],
-  },
-];
-
 export type ActiveTab = 'Overview' | 'Notes' | 'Reminders' | 'Tasks' | 'Activity Log';
-
 const TABS: ActiveTab[] = ['Overview', 'Notes', 'Reminders', 'Tasks', 'Activity Log'];
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
+// ─── Helpers ──────────────────────────────────────────────────────────────────
 
 const getInitials = (name: string | null): string => {
   if (!name) return '?';
@@ -141,7 +87,6 @@ const formatDate = (dateString: string | null): string => {
   }
 };
 
-/** Map server priority string → UI Priority type */
 const toPriority = (priority: string | null): Priority => {
   if (!priority) return 'Warm';
   const p = priority.toLowerCase();
@@ -158,7 +103,7 @@ const getScoreLabel = (score: number | null): string => {
   return 'Low';
 };
 
-// ─── Container ───────────────────────────────────────────────────────────────
+// ─── Container ────────────────────────────────────────────────────────────────
 
 export function ProfileSectionContainer() {
   const router  = useRouter();
@@ -168,17 +113,38 @@ export function ProfileSectionContainer() {
   const activeOrg = useOrgStore((state) => state.activeOrg);
   const orgId     = activeOrg?.id || '';
 
-  // UILeadDetail — includes products, tags, activities, activity_pagination
+  // UILeadDetail — notes[], reminders[], tasks[], activities[]
   const { data: lead, isLoading, error } = useLead(orgId, leadId);
+  const createTask = useCreateLeadTask(orgId, leadId);
+  
+  // Fetch team members for assignment dropdown
+  const { data: membersData } = useMembers(orgId);
+  const teamMembers = (membersData?.members || []).map((m) => ({
+    id: m.user.id,
+    name: m.user.name,
+  }));
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('Overview');
   const [priority, setPriority]   = useState<Priority>('Warm');
-  const [tasks, setTasks]         = useState<Task[]>(INITIAL_TASKS);
 
   const toggleTask = (index: number) => {
-    setTasks((prev) =>
-      prev.map((task, i) => (i === index ? { ...task, done: !task.done } : task))
-    );
+    // TODO: Call API to update task status
+    if (!lead) return;
+    console.log('Toggle task:', lead.tasks[index]);
+  };
+
+  const handleAddTask = async (taskData: TaskFormData) => {
+    try {
+      await createTask.mutateAsync({
+        title: taskData.name.trim(),
+        description: taskData.description?.trim() || undefined,
+        due_at: taskData.due ? new Date(taskData.due).toISOString() : undefined,
+        priority: taskData.priority || undefined,
+        assigned_to: taskData.assigned_to || undefined,
+      });
+    } catch (error) {
+      console.error('Failed to create task:', error);
+    }
   };
 
   if (isLoading) {
@@ -208,16 +174,99 @@ export function ProfileSectionContainer() {
     );
   }
 
-  // Transform UILeadDetail → LeadInfo
+  // Use real tasks from API instead of mock data
+  const tasks: Task[] = lead.tasks.map((task) => ({
+    name: task.title,
+    due:  formatDate(task.due_at),
+    done: task.status === 'completed',
+  }));
+
+  // Convert real reminders from API
+  const reminders = lead.reminders.map((reminder) => {
+    const remindAtDate = new Date(reminder.remind_at);
+    const now = new Date();
+    const isOverdue = remindAtDate < now && reminder.status === 'pending';
+    const status = reminder.status === 'completed' ? 'done' : isOverdue ? 'overdue' : 'pending';
+    
+    return {
+      id: parseInt(reminder.id.substring(0, 8), 16), // Convert UUID to number for component
+      title: reminder.title,
+      description: reminder.description || 'No description',
+      dueDate: remindAtDate.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+      dueTime: remindAtDate.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }),
+      status: status as 'pending' | 'done' | 'overdue',
+    };
+  });
+
+  // Convert real activities to timeline format
+  const timeline: TimelineGroup[] = (() => {
+    const groupedByDate: Record<string, TimelineEvent[]> = {};
+    
+    lead.activities.forEach((activity) => {
+      const activityDate = new Date(activity.created_at);
+      const dateKey = activityDate.toLocaleDateString('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      });
+      
+      // Map activity action to icon and colors
+      const getActivityStyle = (action: string) => {
+        const lowerAction = action.toLowerCase();
+        if (lowerAction.includes('note') || lowerAction.includes('created')) {
+          return { iconBg: '#ECFDF5', iconColor: '#10B981', icon: 'ti-pencil' };
+        }
+        if (lowerAction.includes('reminder') || lowerAction.includes('follow')) {
+          return { iconBg: '#FFFBEB', iconColor: '#F59E0B', icon: 'ti-bell' };
+        }
+        if (lowerAction.includes('assign')) {
+          return { iconBg: '#EFF6FF', iconColor: '#3B82F6', icon: 'ti-arrow-right' };
+        }
+        if (lowerAction.includes('status') || lowerAction.includes('stage')) {
+          return { iconBg: '#F3E8FF', iconColor: '#A855F7', icon: 'ti-refresh' };
+        }
+        return { iconBg: '#EEF1FE', iconColor: '#4F6EF7', icon: 'ti-plus' };
+      };
+      
+      const style = getActivityStyle(activity.action);
+      const timeStr = activityDate.toLocaleTimeString('en-US', {
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true,
+      });
+      
+      const event: TimelineEvent = {
+        ...style,
+        title: activity.action,
+        sub: activity.description,
+        time: timeStr,
+      };
+      
+      if (!groupedByDate[dateKey]) {
+        groupedByDate[dateKey] = [];
+      }
+      groupedByDate[dateKey].push(event);
+    });
+    
+    // Convert to array and sort by date (newest first)
+    return Object.entries(groupedByDate)
+      .map(([date, events]) => ({ date, events }))
+      .sort((a, b) => {
+        const dateA = new Date(a.date);
+        const dateB = new Date(b.date);
+        return dateB.getTime() - dateA.getTime();
+      });
+  })();
+
+  // First upcoming pending reminder — now from real API data
+  const nextReminder = lead.reminders.find((r) => r.status === 'pending') ?? null;
+
   const leadInfo: LeadInfo = {
     name:     lead.contact_name  || 'Unknown',
     initials: getInitials(lead.contact_name),
     company:  lead.contact_company || 'N/A',
     status:   lead.status.charAt(0).toUpperCase() + lead.status.slice(1),
-
-    // priority is now a direct API field — no longer derived from meta
     priority: toPriority(lead.priority),
-
     source:   lead.source || 'Unknown',
     pipeline: 'Sales Pipeline',   // TODO: add pipeline field to API
     stage:    lead.status.charAt(0).toUpperCase() + lead.status.slice(1),
@@ -227,20 +276,23 @@ export function ProfileSectionContainer() {
     score:      lead.score || 0,
     scoreLabel: getScoreLabel(lead.score),
 
-    email:   lead.contact_email || 'N/A',
-    phone:   'N/A',    // TODO: add phone to contact in API response
-    website: 'N/A',    // TODO: add website to contact in API response
+    // contact_phone and contact_website now available directly
+    email:   lead.contact_email   || 'N/A',
+    phone:   lead.contact_phone   || 'N/A',
+    website: lead.contact_website || 'N/A',
 
-    // created_at and updated_at now available on UILead
     createdAt:     formatDate(lead.created_at),
     lastContacted: formatDate(lead.updated_at),
 
-    nextFollowUp: 'N/A',      // TODO: add follow-up field to API
-    engagement:   'Medium',   // TODO: calculate from activities
-    activity:     'Medium',   // TODO: calculate from activities
+    nextFollowUp: nextReminder
+      ? formatDate(nextReminder.remind_at)
+      : 'N/A',
+
+    engagement: 'Medium',   // TODO: calculate from activities
+    activity:   'Medium',   // TODO: calculate from activities
 
     estClose:    lead.expected_close ? formatDate(lead.expected_close) : 'N/A',
-    probability: 40,           // TODO: add probability field to API
+    probability: 40,         // TODO: add probability field to API
 
     // tags from UILeadDetail — currently [] but typed for when populated
     tags: lead.tags
@@ -253,11 +305,18 @@ export function ProfileSectionContainer() {
       icon: 'ti-box',
     })),
 
-    reminder: {
-      title:       'No upcoming reminder',
-      date:        'N/A',
-      description: 'N/A',
-    },
+    // reminder from real API data
+    reminder: nextReminder
+      ? {
+          title:       nextReminder.title,
+          date:        formatDate(nextReminder.remind_at),
+          description: nextReminder.description || 'N/A',
+        }
+      : {
+          title:       'No upcoming reminder',
+          date:        'N/A',
+          description: 'N/A',
+        },
   };
 
   return (
@@ -267,7 +326,9 @@ export function ProfileSectionContainer() {
       activeTab={activeTab}
       priority={priority}
       tasks={tasks}
-      timeline={TIMELINE}
+      timeline={timeline}
+      reminders={reminders}
+      teamMembers={teamMembers}
       onTabChange={setActiveTab}
       onPriorityChange={setPriority}
       onToggleTask={toggleTask}
@@ -276,7 +337,7 @@ export function ProfileSectionContainer() {
       onContactSave={(data) => console.log('Contact saved:', data)}
       onProductAdd={(data) => console.log('Product added:', data)}
       onAddTag={(tag) => console.log('Add Tag:', tag)}
-      onAddTask={(task) => console.log('Add Task:', task)}
+      onAddTask={handleAddTask}
       onChangePipeline={(data) => console.log('Change Pipeline:', data)}
       onQuickAction={(label) => console.log('Quick action:', label)}
       onEditReminder={(data) => console.log('Edit Reminder:', data)}

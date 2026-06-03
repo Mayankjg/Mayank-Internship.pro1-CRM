@@ -5,6 +5,10 @@ import type {
   LeadProductData,
   LeadWithProductsData,
   LeadDetailData,
+  LeadActivityData,
+  LeadNoteData,
+  LeadReminderData,
+  LeadTaskData,
 } from "./lead.api";
 import type { PaginationData } from "@/types/common";
 import type { LeadStatus } from "./lead.constants";
@@ -18,6 +22,8 @@ export interface UILead {
   contact_name:     string | null;
   contact_email:    string | null;
   contact_company:  string | null;
+  contact_phone:    string | null;    // added
+  contact_website:  string | null;    // added
   assigned_to:      string | null;
   assigned_to_name: string | null;
   title:            string;
@@ -28,13 +34,13 @@ export interface UILead {
   budget:           number | null;
   currency:         string | null;
   expected_close:   string | null;
-  notes:            string | null;
+  notes:            string | null;    // lead's own text notes
   meta:             Record<string, unknown> | null;
-  created_at:       string;           
-  updated_at:       string;           
+  created_at:       string;
+  updated_at:       string;
 }
 
-// ─── UI lead list product (lighter) ──────────────────────────────────────────
+// ─── UI lead list product ─────────────────────────────────────────────────────
 
 export interface UILeadListProduct {
   entity_id:        string;
@@ -82,17 +88,88 @@ export interface UILeadWithProducts extends UILead {
   products: UILeadProduct[];
 }
 
-// ─── UI lead detail (get by id) ───────────────────────────────────────────────
+// ─── UI lead activity ─────────────────────────────────────────────────────────
 
-export interface UILeadDetail extends UILeadWithProducts {
+export interface UILeadActivity {
+  id:                  string;
+  action:              string;
+  description:         string;
+  metadata:            Record<string, unknown>;
+  created_at:          string;
+  performed_by:        string;
+  performed_by_name:   string;
+  performed_by_avatar: string | null;
+}
+
+// ─── UI lead note ─────────────────────────────────────────────────────────────
+
+export interface UILeadNote {
+  id:              string;
+  organization_id: string;
+  lead_id:         string;
+  lead_title:      string;
+  content:         string;
+  created_by:      string;
+  created_by_name: string;
+  created_at:      string;
+  updated_at:      string;
+}
+
+// ─── UI lead reminder ─────────────────────────────────────────────────────────
+
+export interface UILeadReminder {
+  id:               string;
+  organization_id:  string;
+  lead_id:          string;
+  lead_title:       string;
+  title:            string;
+  description:      string | null;
+  remind_at:        string;
+  status:           string;
+  assigned_to:      string | null;
+  assigned_to_name: string | null;
+  created_by:       string;
+  created_by_name:  string;
+  completed_at:     string | null;
+  created_at:       string;
+  updated_at:       string;
+}
+
+// ─── UI lead task ─────────────────────────────────────────────────────────────
+
+export interface UILeadTask {
+  id:               string;
+  organization_id:  string;
+  lead_id:          string;
+  lead_title:       string;
+  title:            string;
+  description:      string | null;
+  due_at:           string | null;
+  priority:         string;
+  status:           string;
+  assigned_to:      string | null;
+  assigned_to_name: string | null;
+  created_by:       string;
+  created_by_name:  string;
+  completed_at:     string | null;
+  created_at:       string;
+  updated_at:       string;
+}
+
+// ─── UI lead detail (get by id) ───────────────────────────────────────────────
+// notes overridden to UILeadNote[] — API reuses the key for note objects
+
+export interface UILeadDetail extends Omit<UILeadWithProducts, "notes"> {
+  notes:               UILeadNote[];
   tags:                Record<string, unknown>[];
-  activities:          Record<string, unknown>[];
+  reminders:           UILeadReminder[];
+  tasks:               UILeadTask[];
+  activities:          UILeadActivity[];
   activity_pagination: PaginationData;
 }
 
 // ─── Mappers ──────────────────────────────────────────────────────────────────
 
-/** Map LeadData base fields → UILead */
 export function toUILead(lead: LeadData): UILead {
   return {
     id:               lead.id,
@@ -101,6 +178,8 @@ export function toUILead(lead: LeadData): UILead {
     contact_name:     lead.contact_name,
     contact_email:    lead.contact_email,
     contact_company:  lead.contact_company,
+    contact_phone:    lead.contact_phone,
+    contact_website:  lead.contact_website,
     assigned_to:      lead.assigned_to,
     assigned_to_name: lead.assigned_to_name,
     title:            lead.title,
@@ -118,7 +197,6 @@ export function toUILead(lead: LeadData): UILead {
   };
 }
 
-/** Map LeadListProductData → UILeadListProduct */
 export function toUILeadListProduct(p: LeadListProductData): UILeadListProduct {
   return {
     entity_id:        p.entity_id,
@@ -134,7 +212,6 @@ export function toUILeadListProduct(p: LeadListProductData): UILeadListProduct {
   };
 }
 
-/** Map LeadListItem (from list) → UILeadListItem */
 export function toUILeadListItem(lead: LeadListItem): UILeadListItem {
   return {
     ...toUILead(lead),
@@ -142,7 +219,6 @@ export function toUILeadListItem(lead: LeadListItem): UILeadListItem {
   };
 }
 
-/** Map LeadProductData → UILeadProduct */
 export function toUILeadProduct(p: LeadProductData): UILeadProduct {
   return {
     id:                 p.id,
@@ -164,7 +240,6 @@ export function toUILeadProduct(p: LeadProductData): UILeadProduct {
   };
 }
 
-/** Map LeadWithProductsData (create / update) → UILeadWithProducts */
 export function toUILeadWithProducts(lead: LeadWithProductsData): UILeadWithProducts {
   return {
     ...toUILead(lead),
@@ -172,12 +247,87 @@ export function toUILeadWithProducts(lead: LeadWithProductsData): UILeadWithProd
   };
 }
 
-/** Map LeadDetailData (get by id) → UILeadDetail */
-export function toUILeadDetail(lead: LeadDetailData): UILeadDetail {
+export function toUILeadActivity(a: LeadActivityData): UILeadActivity {
   return {
-    ...toUILeadWithProducts(lead),
+    id:                  a.id,
+    action:              a.action,
+    description:         a.description,
+    metadata:            a.metadata,
+    created_at:          a.created_at,
+    performed_by:        a.performed_by,
+    performed_by_name:   a.performed_by_name,
+    performed_by_avatar: a.performed_by_avatar,
+  };
+}
+
+export function toUILeadNote(n: LeadNoteData): UILeadNote {
+  return {
+    id:              n.id,
+    organization_id: n.organization_id,
+    lead_id:         n.lead_id,
+    lead_title:      n.lead_title,
+    content:         n.content,
+    created_by:      n.created_by,
+    created_by_name: n.created_by_name,
+    created_at:      n.created_at,
+    updated_at:      n.updated_at,
+  };
+}
+
+export function toUILeadReminder(r: LeadReminderData): UILeadReminder {
+  return {
+    id:               r.id,
+    organization_id:  r.organization_id,
+    lead_id:          r.lead_id,
+    lead_title:       r.lead_title,
+    title:            r.title,
+    description:      r.description,
+    remind_at:        r.remind_at,
+    status:           r.status,
+    assigned_to:      r.assigned_to,
+    assigned_to_name: r.assigned_to_name,
+    created_by:       r.created_by,
+    created_by_name:  r.created_by_name,
+    completed_at:     r.completed_at,
+    created_at:       r.created_at,
+    updated_at:       r.updated_at,
+  };
+}
+
+export function toUILeadTask(t: LeadTaskData): UILeadTask {
+  return {
+    id:               t.id,
+    organization_id:  t.organization_id,
+    lead_id:          t.lead_id,
+    lead_title:       t.lead_title,
+    title:            t.title,
+    description:      t.description,
+    due_at:           t.due_at,
+    priority:         t.priority,
+    status:           t.status,
+    assigned_to:      t.assigned_to,
+    assigned_to_name: t.assigned_to_name,
+    created_by:       t.created_by,
+    created_by_name:  t.created_by_name,
+    completed_at:     t.completed_at,
+    created_at:       t.created_at,
+    updated_at:       t.updated_at,
+  };
+}
+
+/** Map LeadDetailData → UILeadDetail */
+export function toUILeadDetail(lead: LeadDetailData): UILeadDetail {
+  // LeadDetailData omits 'notes' (string) — pass null for the base mapper
+  const withNullNotes: LeadWithProductsData = { ...lead, notes: null };
+  const base = toUILeadWithProducts(withNullNotes);
+
+  return {
+    ...base,
+    notes:               lead.notes.map(toUILeadNote),
     tags:                lead.tags,
-    activities:          lead.activities,
+    reminders:           lead.reminders.map(toUILeadReminder),
+    tasks:               lead.tasks.map(toUILeadTask),
+    activities:          lead.activities.map(toUILeadActivity),
     activity_pagination: lead.activity_pagination,
   };
 }

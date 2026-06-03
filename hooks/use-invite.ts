@@ -10,6 +10,7 @@ import {
 } from "@/services/invite-service";
 import { toActiveOrgFromData } from "@/types";
 import { useOrgStore } from "@/stores/org-store";
+import { useAuthStore } from "@/stores/auth-store";
 import { getUserFriendlyError } from "@/lib/errors";
 
 export type {
@@ -152,11 +153,15 @@ export function useJoinByCode() {
 /* =========================
    useJoinByEmail
    POST /v1/organizations/join/email  — NO orgId
+   Accepts optional user registration fields (firstName, lastName, password, phone)
 ========================= */
 
 export function useJoinByEmail() {
   const router = useRouter();
   const setOrg = useOrgStore((state) => state.setOrg);
+  const setUser = useAuthStore((state) => state.setUser);
+  const setUserRole = useAuthStore((state) => state.setUserRole);
+  const setAuthStatus = useAuthStore((state) => state.setAuthStatus);
 
   return useMutation({
     mutationFn: async (payload: JoinByEmailPayload) => {
@@ -176,6 +181,13 @@ export function useJoinByEmail() {
         "member"
       );
       setOrg(activeOrg);
+
+      // If user provided registration details, store basic user info
+      // The actual user data will be populated after they login
+      // For now, just set them as authenticated for the success flow
+      setUserRole("member");
+      setAuthStatus("authenticated");
+
       toast.success(response.message ?? `Welcome to ${activeOrg.name}!`);
       router.replace("/dashboard");
     },

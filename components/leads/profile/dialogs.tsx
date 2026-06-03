@@ -142,14 +142,15 @@ interface AddTaskDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onAdd: (data: TaskFormData) => void;
+  teamMembers?: { id: string; name: string }[];
 }
 
-export function AddTaskDialog({ open, onOpenChange, onAdd }: AddTaskDialogProps) {
-  const empty = { name: "", due: "" };
+export function AddTaskDialog({ open, onOpenChange, onAdd, teamMembers = [] }: AddTaskDialogProps) {
+  const empty = { name: "", due: "", description: "", priority: "medium", assigned_to: "" };
   const [form, setForm] = useState<TaskFormData>(empty);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader><DialogTitle>Add Task</DialogTitle></DialogHeader>
         <div className="grid gap-4 py-2">
           <div className="grid gap-1.5">
@@ -157,9 +158,42 @@ export function AddTaskDialog({ open, onOpenChange, onAdd }: AddTaskDialogProps)
             <Input placeholder="e.g. Follow up call" value={form.name} onChange={(e) => setForm(p => ({ ...p, name: e.target.value }))} />
           </div>
           <div className="grid gap-1.5">
+            <Label>Description</Label>
+            <Input placeholder="Additional details..." value={form.description || ""} onChange={(e) => setForm(p => ({ ...p, description: e.target.value }))} />
+          </div>
+          <div className="grid gap-1.5">
             <Label>Due date</Label>
             <Input type="date" value={form.due} onChange={(e) => setForm(p => ({ ...p, due: e.target.value }))} />
           </div>
+          <div className="grid gap-1.5">
+            <Label>Priority</Label>
+            <select
+              className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              value={form.priority || "medium"}
+              onChange={(e) => setForm(p => ({ ...p, priority: e.target.value }))}
+            >
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+            </select>
+          </div>
+          {teamMembers.length > 0 && (
+            <div className="grid gap-1.5">
+              <Label>Assign to</Label>
+              <select
+                className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                value={form.assigned_to || ""}
+                onChange={(e) => setForm(p => ({ ...p, assigned_to: e.target.value }))}
+              >
+                <option value="">Unassigned</option>
+                {teamMembers.map((member) => (
+                  <option key={member.id} value={member.id}>
+                    {member.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>

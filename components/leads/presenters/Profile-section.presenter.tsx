@@ -13,7 +13,7 @@ import {
   ChangePipelineDialog,
   EditReminderDialog,
 } from "@/components/leads/profile/dialogs";
-import { SAMPLE_NOTES, SAMPLE_REMINDERS } from "@/components/leads/profile/sample-data";
+import { SAMPLE_NOTES } from "@/components/leads/profile/sample-data";
 import type {
   ProfileSectionPresenterProps,
   NoteItem,
@@ -36,6 +36,8 @@ export function ProfileSectionPresenter({
   priority,
   tasks,
   timeline,
+  reminders: initialReminders,
+  teamMembers = [],
   onTabChange,
   onPriorityChange,
   onToggleTask,
@@ -58,7 +60,7 @@ export function ProfileSectionPresenter({
   // ─── Local state ──────────────────────────────────────────────────────────
   const [notes, setNotes] = useState<NoteItem[]>(SAMPLE_NOTES);
   const [newNote, setNewNote] = useState("");
-  const [reminders, setReminders] = useState<ReminderItem[]>(SAMPLE_REMINDERS);
+  const [reminders, setReminders] = useState<ReminderItem[]>(initialReminders);
   const [localTasks, setLocalTasks] = useState(tasks);
 
   // ─── Handlers ─────────────────────────────────────────────────────────────
@@ -96,7 +98,7 @@ export function ProfileSectionPresenter({
       <EditContactDialog open={editContactOpen} onOpenChange={setEditContactOpen} initial={contactInitial} onSave={(d) => onContactSave?.(d)} />
       <AddProductDialog open={addProductOpen} onOpenChange={setAddProductOpen} onAdd={(d) => onProductAdd?.(d)} />
       <AddTagDialog open={addTagOpen} onOpenChange={setAddTagOpen} onAdd={(t) => onAddTag?.(t)} />
-      <AddTaskDialog open={addTaskOpen} onOpenChange={setAddTaskOpen} onAdd={handleAddLocalTask} />
+      <AddTaskDialog open={addTaskOpen} onOpenChange={setAddTaskOpen} onAdd={handleAddLocalTask} teamMembers={teamMembers} />
       <ChangePipelineDialog open={changePipelineOpen} onOpenChange={setChangePipelineOpen} initial={{ pipeline: lead.pipeline, stage: lead.stage }} onSave={(d) => onChangePipeline?.(d)} />
       <EditReminderDialog open={editReminderOpen} onOpenChange={setEditReminderOpen} initial={{ title: lead.reminder.title, date: lead.reminder.date, description: lead.reminder.description }} onSave={(d) => onEditReminder?.(d)} />
 

@@ -1,9 +1,5 @@
 import type { LeadStatus } from "./lead.constants";
 
-/**
- * Request payload types for Lead endpoints.
- */
-
 // ─── Query params for GET /leads ──────────────────────────────────────────────
 
 export interface ListLeadsParams {
@@ -16,9 +12,9 @@ export interface ListLeadsParams {
   priority?:       string;
   product_id?:     string;
   assigned_to?:    string;
-  follow_up_date?: string;   // exact date "YYYY-MM-DD"
-  follow_up_from?: string;   // range start "YYYY-MM-DD"
-  follow_up_to?:   string;   // range end "YYYY-MM-DD"
+  follow_up_date?: string;
+  follow_up_from?: string;
+  follow_up_to?:   string;
 }
 
 // ─── Nested contact shape inside CreateLeadPayload ────────────────────────────
@@ -74,4 +70,29 @@ export interface UpdateLeadPayload {
   expected_close?: string;
   notes?:          string;
   meta?:           Record<string, unknown>;
+}
+
+// ─── POST /v1/organizations/:orgId/leads/:leadId/notes ───────────────────────
+
+export interface CreateLeadNotePayload {
+  content: string;
+}
+
+// ─── POST /v1/organizations/:orgId/leads/:leadId/reminders ───────────────────
+
+export interface CreateLeadReminderPayload {
+  title:        string;
+  description?: string;
+  remind_at:    string;   // ISO date string e.g. "2026-06-03T10:00:00.000Z"
+  assigned_to?: string;
+}
+
+// ─── POST /v1/organizations/:orgId/leads/:leadId/tasks ───────────────────────
+
+export interface CreateLeadTaskPayload {
+  title:        string;
+  description?: string;
+  due_at?:      string;   // ISO date string
+  priority?:    string;   // "high" | "medium" | "low"
+  assigned_to?: string;
 }

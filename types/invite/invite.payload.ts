@@ -27,7 +27,12 @@ export interface JoinByCodePayload {
 
 // ─── POST /v1/organizations/join/email ───────────────────────────────────────
 // Actual API field is `token` — not `invitationToken`
+// Also accepts optional user registration details when creating new account
 
 export interface JoinByEmailPayload {
   token: string;
+  firstName?: string;
+  lastName?: string;
+  password?: string;
+  phone?: string;
 }

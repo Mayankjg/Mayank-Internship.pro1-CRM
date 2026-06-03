@@ -104,7 +104,7 @@ export function ProfileTabsPanel({
         ) : activeTab === "Reminders" ? (
           <RemindersTab reminders={reminders} onToggle={onToggleReminder} onAdd={onAddReminder} />
         ) : (
-          <ActivityTab />
+          <ActivityTab timeline={timeline} />
         )}
       </CardContent>
     </Card>
