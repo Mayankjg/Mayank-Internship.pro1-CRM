@@ -1,0 +1,34 @@
+import type { ReactNode } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+
+interface ProfileCardProps {
+  title: string;
+  action?: string;
+  onAction?: () => void;
+  children: ReactNode;
+}
+
+export function ProfileCard({ title, action, onAction, children }: ProfileCardProps) {
+  return (
+    <Card className="gap-0 rounded-[14px] border border-border py-0 shadow-none ring-0">
+      <CardHeader className="flex flex-row items-center justify-between rounded-t-[14px] border-b border-border px-[15px] pb-[11px] pt-[13px]">
+        <span className="text-xs-plus font-semibold uppercase tracking-[0.07em] text-muted-foreground">
+          {title}
+        </span>
+        {action ? (
+          <Button
+            className="h-auto p-0 text-sm font-medium"
+            onClick={onAction}
+            size="sm"
+            type="button"
+            variant="link"
+          >
+            {action}
+          </Button>
+        ) : null}
+      </CardHeader>
+      <CardContent className="px-[15px] py-[13px]">{children}</CardContent>
+    </Card>
+  );
+}

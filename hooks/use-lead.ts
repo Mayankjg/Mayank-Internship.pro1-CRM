@@ -6,7 +6,11 @@ import {
   type CreateLeadPayload,
   type UpdateLeadPayload,
 } from "@/services/lead-service";
-import { toUILeadListItem, toUILeadWithProducts } from "@/types";
+import {
+  toUILeadListItem,
+  toUILeadWithProducts,
+  toUILeadDetail,
+} from "@/types";
 import { getUserFriendlyError } from "@/lib/errors";
 
 export { type ListLeadsParams, type CreateLeadPayload, type UpdateLeadPayload };
@@ -24,7 +28,6 @@ export const leadKeys = {
 /* =========================
    useLeads
    GET /v1/organizations/:orgId/leads
-   tab_counts is embedded in the response — no separate dashboard call needed.
 ========================= */
 
 export function useLeads(orgId: string, params?: ListLeadsParams) {
@@ -32,7 +35,6 @@ export function useLeads(orgId: string, params?: ListLeadsParams) {
     queryKey: [...leadKeys.lists(orgId), params] as const,
     queryFn:  () => leadService.list(orgId, params).then((res) => res.data),
     enabled:  !!orgId,
-    placeholderData: (previousData) => previousData,
     select:   (response) => {
       if (!response.success || !response.data?.leads) {
         return { leads: [], pagination: null, tab_counts: null, scope: null };
@@ -50,6 +52,7 @@ export function useLeads(orgId: string, params?: ListLeadsParams) {
 /* =========================
    useLead
    GET /v1/organizations/:orgId/leads/:id
+   Returns UILeadDetail — includes tags, activities, activity_pagination.
 ========================= */
 
 export function useLead(orgId: string, id: string) {
@@ -59,7 +62,7 @@ export function useLead(orgId: string, id: string) {
     enabled:  !!orgId && !!id,
     select:   (response) => {
       if (!response.success || !response.data?.lead) return null;
-      return toUILeadWithProducts(response.data.lead);
+      return toUILeadDetail(response.data.lead);
     },
   });
 }
@@ -73,8 +76,6 @@ export function useCreateLead(orgId: string) {
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
-    // res.data → ApiResponse<CreateLeadData>
-    // = { success, message, data: { lead with products[] } }
     mutationFn: async (payload: CreateLeadPayload) => {
       const res = await leadService.create(orgId, payload);
 
@@ -114,16 +115,13 @@ export function useCreateLead(orgId: string) {
 /* =========================
    useUpdateLead
    PATCH /v1/organizations/:orgId/leads/:id
-   id is passed inside mutateAsync — allows one hook instance
-   to update any lead in the org (used for inline assign, bulk actions, etc.)
+   id passed inside mutateAsync — one hook handles all leads in the org.
 ========================= */
 
 export function useUpdateLead(orgId: string) {
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
-    // res.data → ApiResponse<UpdateLeadData>
-    // = { success, message, data: { lead with products[] } }
     mutationFn: async ({ id, payload }: { id: string; payload: UpdateLeadPayload }) => {
       const res = await leadService.update(orgId, id, payload);
 
@@ -142,7 +140,6 @@ export function useUpdateLead(orgId: string) {
     },
 
     onSuccess: (response, variables) => {
-      // Invalidate both list and the specific detail
       queryClient.invalidateQueries({ queryKey: leadKeys.lists(orgId) });
       queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, variables.id) });
       toast.success(response.message ?? "Lead updated successfully.");

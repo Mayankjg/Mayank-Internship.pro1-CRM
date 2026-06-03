@@ -4,7 +4,9 @@ import type {
   LeadListProductData,
   LeadProductData,
   LeadWithProductsData,
+  LeadDetailData,
 } from "./lead.api";
+import type { PaginationData } from "@/types/common";
 import type { LeadStatus } from "./lead.constants";
 
 // ─── Base UI lead ─────────────────────────────────────────────────────────────
@@ -20,13 +22,16 @@ export interface UILead {
   assigned_to_name: string | null;
   title:            string;
   status:           LeadStatus;
+  priority:         string | null;
   score:            number | null;
   source:           string | null;
-  budget:           number | null;    // parsed from string
+  budget:           number | null;
   currency:         string | null;
   expected_close:   string | null;
   notes:            string | null;
   meta:             Record<string, unknown> | null;
+  created_at:       string;           
+  updated_at:       string;           
 }
 
 // ─── UI lead list product (lighter) ──────────────────────────────────────────
@@ -36,10 +41,10 @@ export interface UILeadListProduct {
   product_id:       string;
   product_name:     string;
   product_sku:      string;
-  quantity:         number;         // parsed
-  unit_price:       number | null;  // parsed override price
-  catalogue_price:  number;         // parsed default price
-  discount:         number;         // parsed
+  quantity:         number;
+  unit_price:       number | null;
+  catalogue_price:  number;
+  discount:         number;
   note:             string | null;
   product_currency: string;
 }
@@ -50,7 +55,7 @@ export interface UILeadListItem extends UILead {
   products: UILeadListProduct[];
 }
 
-// ─── UI lead full product (from create / get / update) ───────────────────────
+// ─── UI lead full product ─────────────────────────────────────────────────────
 
 export interface UILeadProduct {
   id:                 string;
@@ -71,10 +76,18 @@ export interface UILeadProduct {
   total_price:        number;
 }
 
-// ─── UI lead with full products ───────────────────────────────────────────────
+// ─── UI lead with full products (create / update) ────────────────────────────
 
 export interface UILeadWithProducts extends UILead {
   products: UILeadProduct[];
+}
+
+// ─── UI lead detail (get by id) ───────────────────────────────────────────────
+
+export interface UILeadDetail extends UILeadWithProducts {
+  tags:                Record<string, unknown>[];
+  activities:          Record<string, unknown>[];
+  activity_pagination: PaginationData;
 }
 
 // ─── Mappers ──────────────────────────────────────────────────────────────────
@@ -92,6 +105,7 @@ export function toUILead(lead: LeadData): UILead {
     assigned_to_name: lead.assigned_to_name,
     title:            lead.title,
     status:           lead.status,
+    priority:         lead.priority,
     score:            lead.score,
     source:           lead.source,
     budget:           lead.budget ? parseFloat(lead.budget) : null,
@@ -99,6 +113,8 @@ export function toUILead(lead: LeadData): UILead {
     expected_close:   lead.expected_close,
     notes:            lead.notes,
     meta:             lead.meta,
+    created_at:       lead.created_at,
+    updated_at:       lead.updated_at,
   };
 }
 
@@ -148,10 +164,20 @@ export function toUILeadProduct(p: LeadProductData): UILeadProduct {
   };
 }
 
-/** Map LeadWithProductsData (create / get by id / update) → UILeadWithProducts */
+/** Map LeadWithProductsData (create / update) → UILeadWithProducts */
 export function toUILeadWithProducts(lead: LeadWithProductsData): UILeadWithProducts {
   return {
     ...toUILead(lead),
     products: lead.products.map(toUILeadProduct),
+  };
+}
+
+/** Map LeadDetailData (get by id) → UILeadDetail */
+export function toUILeadDetail(lead: LeadDetailData): UILeadDetail {
+  return {
+    ...toUILeadWithProducts(lead),
+    tags:                lead.tags,
+    activities:          lead.activities,
+    activity_pagination: lead.activity_pagination,
   };
 }

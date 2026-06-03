@@ -1,0 +1,127 @@
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { CardContent } from "@/components/ui/card";
+import {
+  ArrowRight,
+  Bell,
+  Box,
+  Building2,
+  Calendar,
+  CircleDot,
+  GitBranch,
+  Globe,
+  Mail,
+  Megaphone,
+  MoreHorizontal,
+  Package,
+  Phone,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import { ProfileCard } from "./profile-card";
+import type { LeadInfo } from "./types";
+
+interface ProfileLeftColumnProps {
+  lead: LeadInfo;
+  onEditContact: () => void;
+  onAddProduct: () => void;
+  onChangePipeline: () => void;
+  onAddTag: () => void;
+}
+
+export function ProfileLeftColumn({
+  lead,
+  onEditContact,
+  onAddProduct,
+  onChangePipeline,
+  onAddTag,
+}: ProfileLeftColumnProps) {
+  return (
+    <div className="flex flex-col gap-3">
+      {/* Contact Info */}
+      <ProfileCard title="Contact info" action="Edit" onAction={onEditContact}>
+        {[
+          { icon: Mail, label: "Email", value: lead.email, isLink: true },
+          { icon: Phone, label: "Phone", value: lead.phone, isLink: true },
+          { icon: Building2, label: "Company", value: lead.company },
+          { icon: Globe, label: "Website", value: lead.website, isLink: true },
+          { icon: Megaphone, label: "Source", value: lead.source },
+          { icon: Calendar, label: "Created", value: lead.createdAt },
+        ].map(({ icon: Icon, label, value, isLink }) => (
+          <div
+            className="flex items-start gap-2 border-b border-border py-[6px] text-xs last:border-b-0 last:pb-0"
+            key={label}
+          >
+            <Icon className="mt-px size-4 shrink-0 text-muted-foreground/60" />
+            <span className="w-[54px] shrink-0 text-muted-foreground">{label}</span>
+            <span className={cn("flex-1 break-all", isLink ? "text-primary" : "text-foreground")}>
+              {value}
+            </span>
+          </div>
+        ))}
+      </ProfileCard>
+
+      {/* Products */}
+      <ProfileCard title="Products" action="+ Add" onAction={onAddProduct}>
+        {lead.products.length === 0 ? (
+          <p className="text-xs text-muted-foreground/60 py-1 text-center">No products added.</p>
+        ) : (
+          lead.products.map((product) => {
+            const ProductIcon = product.name.toLowerCase().includes("marketing") ? Megaphone : Box;
+            return (
+              <div
+                className="flex items-center gap-[9px] border-b border-border py-2 last:border-b-0 last:pb-0"
+                key={product.name}
+              >
+                <div className="flex size-[27px] items-center justify-center rounded-[7px] bg-primary/10 text-primary">
+                  <ProductIcon className="size-4" />
+                </div>
+                <span className="flex-1 text-xs-plus font-medium text-foreground">{product.name}</span>
+                <Button aria-label={`More actions for ${product.name}`} className="size-7 text-muted-foreground/50 hover:text-muted-foreground" size="icon-sm" type="button" variant="ghost">
+                  <MoreHorizontal className="size-4" />
+                </Button>
+              </div>
+            );
+          })
+        )}
+      </ProfileCard>
+
+      {/* Pipeline & Stage */}
+      <ProfileCard title="Pipeline & Stage" action="Edit" onAction={onChangePipeline}>
+        <div className="flex justify-between border-b border-border py-[6px] text-xs-plus">
+          <span className="text-muted-foreground">Pipeline</span>
+          <span className="font-medium text-foreground">{lead.pipeline}</span>
+        </div>
+        <div className="flex items-center justify-between border-b border-border py-[6px] text-xs-plus">
+          <span className="text-muted-foreground">Stage</span>
+          <Badge variant="prospect">{lead.stage}</Badge>
+        </div>
+        <div className="flex justify-between py-[6px] text-xs-plus">
+          <span className="text-muted-foreground">Est. close</span>
+          <span className="font-medium text-foreground">{lead.estClose}</span>
+        </div>
+        <div className="mt-[9px]">
+          <div className="mb-1 flex justify-between text-xs-plus">
+            <span className="text-muted-foreground">Probability</span>
+            <span className="font-semibold text-success">{lead.probability}%</span>
+          </div>
+          <div className="h-[5px] overflow-hidden rounded-full bg-border">
+            <div className="h-full rounded-full bg-primary" style={{ width: `${lead.probability}%` }} />
+          </div>
+        </div>
+      </ProfileCard>
+
+      {/* Tags */}
+      <ProfileCard title="Tags" action="+ Add" onAction={onAddTag}>
+        <div className="flex flex-wrap gap-[5px]">
+          {lead.tags.length === 0 ? (
+            <p className="text-xs text-muted-foreground/60 py-1 w-full text-center">No tags added.</p>
+          ) : (
+            lead.tags.map((tag) => (
+              <Badge key={tag} variant="outline">{tag}</Badge>
+            ))
+          )}
+        </div>
+      </ProfileCard>
+    </div>
+  );
+}

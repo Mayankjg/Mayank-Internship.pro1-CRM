@@ -6,6 +6,7 @@ export type {
   LeadData,
   LeadListItem,
   LeadWithProductsData,
+  LeadDetailData,
   LeadTabCounts,
   ListLeadsData,
   GetLeadData,
@@ -27,6 +28,7 @@ export type {
   UILeadListItem,
   UILeadProduct,
   UILeadWithProducts,
+  UILeadDetail,
 } from "./lead.ui";
 
 export {
@@ -35,4 +37,5 @@ export {
   toUILeadListItem,
   toUILeadProduct,
   toUILeadWithProducts,
+  toUILeadDetail,
 } from "./lead.ui";

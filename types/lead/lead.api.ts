@@ -42,6 +42,7 @@ export interface LeadProductData {
 }
 
 // ─── Base lead entity ─────────────────────────────────────────────────────────
+// Shared by all lead shapes — list, create, update, get-by-id
 
 export interface LeadData {
   id:               string;
@@ -54,6 +55,7 @@ export interface LeadData {
   assigned_to_name: string | null;
   title:            string;
   status:           LeadStatus;
+  priority:         string | null;    // server-computed e.g. "hot" | "warm" | "cold"
   score:            number | null;
   source:           string | null;
   budget:           string | null;
@@ -72,9 +74,20 @@ export interface LeadListItem extends LeadData {
 }
 
 // ─── Lead with full products ──────────────────────────────────────────────────
+// Used by create and update responses
 
 export interface LeadWithProductsData extends LeadData {
   products: LeadProductData[];
+}
+
+// ─── Lead detail ──────────────────────────────────────────────────────────────
+// Used by GET /leads/:id — extends LeadWithProductsData with tags, activities
+// tags and activities are empty arrays for now — shape will be typed when populated
+
+export interface LeadDetailData extends LeadWithProductsData {
+  tags:                Record<string, unknown>[];  // populated shape TBD
+  activities:          Record<string, unknown>[];  // populated shape TBD
+  activity_pagination: PaginationData;
 }
 
 // ─── Tab counts ───────────────────────────────────────────────────────────────
@@ -101,9 +114,10 @@ export interface ListLeadsData {
 }
 
 // ─── GET /v1/organizations/:orgId/leads/:id → data ───────────────────────────
+// Returns full detail with tags, activities, activity_pagination
 
 export interface GetLeadData {
-  lead: LeadWithProductsData;
+  lead: LeadDetailData;
 }
 
 // ─── POST /v1/organizations/:orgId/leads → data ──────────────────────────────
