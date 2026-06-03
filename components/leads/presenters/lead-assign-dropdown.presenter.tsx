@@ -57,28 +57,15 @@ export function LeadAssignDropdownPresenter({
             {initials}
           </div>
           <span className="text-xs-plus font-medium text-foreground">
-            {currentAssigneeName || "Unassigned"}
+            {currentAssigneeName || "Assign Member"}
           </span>
           <ChevronDown className="w-3.5 h-3.5 text-muted-foreground transition-opacity" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-48">
-        {/* Unassign option */}
-        <DropdownMenuItem
-          onClick={() => handleSelect(null)}
-          className="flex items-center justify-between"
-        >
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-full bg-gray-200 flex items-center justify-center">
-              <User className="w-3 h-3 text-gray-500" />
-            </div>
-            <span className="text-sm">Unassigned</span>
-          </div>
-          {!currentAssignee && <Check className="w-4 h-4 text-primary" />}
-        </DropdownMenuItem>
 
         {/* Team members */}
-        {teamMembers.map((member) => {
+        {teamMembers.map((member, index) => {
           const memberInitials = member.name
             .split(" ")
             .map((n) => n[0])
@@ -88,6 +75,17 @@ export function LeadAssignDropdownPresenter({
           
           const isSelected = currentAssignee === member.id;
 
+          // Soft avatar colors matching the lead row avatars
+          const memberAvatarColors = [
+            "bg-[#4ade80]",  // Soft green
+            "bg-[#60a5fa]",  // Soft blue
+            "bg-[#a78bfa]",  // Soft purple
+            "bg-[#fb923c]",  // Soft orange
+            "bg-[#f472b6]",  // Soft pink
+            "bg-[#22d3ee]",  // Soft cyan
+          ];
+          const memberAvatarColor = memberAvatarColors[index % memberAvatarColors.length];
+
           return (
             <DropdownMenuItem
               key={member.id}
@@ -95,7 +93,7 @@ export function LeadAssignDropdownPresenter({
               className="flex items-center justify-between"
             >
               <div className="flex items-center gap-2">
-                <div className="w-6 h-6 rounded-full bg-primary text-white text-xs font-bold flex items-center justify-center">
+                <div className={`w-6 h-6 rounded-full text-white text-xs font-bold flex items-center justify-center ${memberAvatarColor}`}>
                   {memberInitials}
                 </div>
                 <span className="text-sm">{member.name}</span>

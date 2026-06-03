@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { ProfileHero } from "@/components/leads/profile/profile-hero";
 import { ProfileLeftColumn } from "@/components/leads/profile/profile-left-column";
 import { ProfileKpiBar, ProfileTabsPanel } from "@/components/leads/profile/profile-middle-column";
@@ -13,7 +13,6 @@ import {
   ChangePipelineDialog,
   EditReminderDialog,
 } from "@/components/leads/profile/dialogs";
-import { SAMPLE_NOTES } from "@/components/leads/profile/sample-data";
 import type {
   ProfileSectionPresenterProps,
   NoteItem,
@@ -37,10 +36,12 @@ export function ProfileSectionPresenter({
   tasks,
   timeline,
   reminders: initialReminders,
+  notes: initialNotes,
   teamMembers = [],
   onTabChange,
   onPriorityChange,
   onToggleTask,
+  onAddNote,
   onContactSave,
   onProductAdd,
   onAddTag,
@@ -56,17 +57,33 @@ export function ProfileSectionPresenter({
   const [addTaskOpen, setAddTaskOpen] = useState(false);
   const [changePipelineOpen, setChangePipelineOpen] = useState(false);
   const [editReminderOpen, setEditReminderOpen] = useState(false);
+  const [isAddingReminder, setIsAddingReminder] = useState(false); // Track if adding vs editing
 
   // ─── Local state ──────────────────────────────────────────────────────────
-  const [notes, setNotes] = useState<NoteItem[]>(SAMPLE_NOTES);
+  const [notes, setNotes] = useState<NoteItem[]>(initialNotes);
   const [newNote, setNewNote] = useState("");
   const [reminders, setReminders] = useState<ReminderItem[]>(initialReminders);
   const [localTasks, setLocalTasks] = useState(tasks);
 
+  // Sync notes when prop changes (e.g., after API creates a new note)
+  useEffect(() => {
+    setNotes(initialNotes);
+  }, [initialNotes]);
+
+  // Sync reminders when prop changes (e.g., after API creates a new reminder)
+  useEffect(() => {
+    setReminders(initialReminders);
+  }, [initialReminders]);
+
+  // Sync tasks when prop changes (e.g., after API creates a new task)
+  useEffect(() => {
+    setLocalTasks(tasks);
+  }, [tasks]);
+
   // ─── Handlers ─────────────────────────────────────────────────────────────
   function handleAddNote() {
     if (!newNote.trim()) return;
-    setNotes((prev) => [{ id: Date.now(), author: "You", authorInitials: "YO", content: newNote.trim(), timestamp: "Just now" }, ...prev]);
+    onAddNote?.(newNote);
     setNewNote("");
   }
 
@@ -92,6 +109,21 @@ export function ProfileSectionPresenter({
     source: lead.source === "Unknown" ? "" : lead.source,
   };
 
+  // Determine reminder initial data based on add vs edit
+  const reminderInitial = isAddingReminder
+    ? { title: "", date: "", description: "", assigned_to: "" }
+    : { title: lead.reminder.title, date: lead.reminder.date, description: lead.reminder.description, assigned_to: "" };
+
+  const handleOpenAddReminder = () => {
+    setIsAddingReminder(true);
+    setEditReminderOpen(true);
+  };
+
+  const handleOpenEditReminder = () => {
+    setIsAddingReminder(false);
+    setEditReminderOpen(true);
+  };
+
   return (
     <>
       {/* ─── Dialogs ──────────────────────────────────────────────────────── */}
@@ -100,10 +132,17 @@ export function ProfileSectionPresenter({
       <AddTagDialog open={addTagOpen} onOpenChange={setAddTagOpen} onAdd={(t) => onAddTag?.(t)} />
       <AddTaskDialog open={addTaskOpen} onOpenChange={setAddTaskOpen} onAdd={handleAddLocalTask} teamMembers={teamMembers} />
       <ChangePipelineDialog open={changePipelineOpen} onOpenChange={setChangePipelineOpen} initial={{ pipeline: lead.pipeline, stage: lead.stage }} onSave={(d) => onChangePipeline?.(d)} />
-      <EditReminderDialog open={editReminderOpen} onOpenChange={setEditReminderOpen} initial={{ title: lead.reminder.title, date: lead.reminder.date, description: lead.reminder.description }} onSave={(d) => onEditReminder?.(d)} />
+      <EditReminderDialog 
+        open={editReminderOpen} 
+        onOpenChange={setEditReminderOpen} 
+        initial={reminderInitial} 
+        onSave={(d) => onEditReminder?.(d)} 
+        teamMembers={teamMembers}
+        isAdding={isAddingReminder}
+      />
 
       {/* ─── Layout ───────────────────────────────────────────────────────── */}
-      <div style={{ transform: "scale(0.95)", transformOrigin: "top left", width: `${(1 / 0.95) * 100}%` }}>
+      <div style={{ transform: "scale(0.95)", transformOrigin: "top left", width: `${(1 / 0.95) * 100}%`, fontWeight: 500 }}>
         <div className="flex-1 overflow-auto p-1">
           <ProfileHero lead={lead} />
 
@@ -137,7 +176,7 @@ export function ProfileSectionPresenter({
                 onNewNoteChange={setNewNote}
                 onAddNote={handleAddNote}
                 onToggleReminder={handleToggleReminder}
-                onAddReminder={() => setEditReminderOpen(true)}
+                onAddReminder={handleOpenAddReminder}
               />
             </div>
 
@@ -152,7 +191,7 @@ export function ProfileSectionPresenter({
               onAddTask={() => setAddTaskOpen(true)}
               onAddTag={() => setAddTagOpen(true)}
               onAddProduct={() => setAddProductOpen(true)}
-              onAddReminder={() => setEditReminderOpen(true)}
+              onAddReminder={handleOpenAddReminder}
               onChangePipeline={() => setChangePipelineOpen(true)}
               onQuickAction={onQuickAction}
             />

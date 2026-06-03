@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -274,31 +274,58 @@ interface EditReminderDialogProps {
   onOpenChange: (open: boolean) => void;
   initial: ReminderFormData;
   onSave: (data: ReminderFormData) => void;
+  teamMembers?: { id: string; name: string }[];
+  isAdding?: boolean;
 }
 
-export function EditReminderDialog({ open, onOpenChange, initial, onSave }: EditReminderDialogProps) {
+export function EditReminderDialog({ open, onOpenChange, initial, onSave, teamMembers = [], isAdding = false }: EditReminderDialogProps) {
   const [form, setForm] = useState(initial);
+  
+  // Update form when initial values change or when dialog opens
+  useEffect(() => {
+    if (open) {
+      setForm(initial);
+    }
+  }, [open, initial]);
+  
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm">
-        <DialogHeader><DialogTitle>Edit Reminder</DialogTitle></DialogHeader>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader><DialogTitle>{isAdding ? 'Add Reminder' : 'Edit Reminder'}</DialogTitle></DialogHeader>
         <div className="grid gap-4 py-2">
           <div className="grid gap-1.5">
-            <Label>Title</Label>
-            <Input value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} />
-          </div>
-          <div className="grid gap-1.5">
-            <Label>Date</Label>
-            <Input value={form.date} onChange={e => setForm(p => ({ ...p, date: e.target.value }))} />
+            <Label>Title <span className="text-destructive">*</span></Label>
+            <Input placeholder="e.g. Follow-up call" value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} />
           </div>
           <div className="grid gap-1.5">
             <Label>Description</Label>
-            <Input value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} />
+            <Input placeholder="Additional details..." value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} />
           </div>
+          <div className="grid gap-1.5">
+            <Label>Date & Time <span className="text-destructive">*</span></Label>
+            <Input type="datetime-local" value={form.date} onChange={e => setForm(p => ({ ...p, date: e.target.value }))} />
+          </div>
+          {teamMembers.length > 0 && (
+            <div className="grid gap-1.5">
+              <Label>Assign to</Label>
+              <select
+                className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                value={form.assigned_to || ""}
+                onChange={(e) => setForm(p => ({ ...p, assigned_to: e.target.value }))}
+              >
+                <option value="">Unassigned</option>
+                {teamMembers.map((member) => (
+                  <option key={member.id} value={member.id}>
+                    {member.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={() => { onSave(form); onOpenChange(false); }}>Save Reminder</Button>
+          <Button onClick={() => { if (form.title.trim()) { onSave(form); onOpenChange(false); } }} disabled={!form.title.trim()}>Save Reminder</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

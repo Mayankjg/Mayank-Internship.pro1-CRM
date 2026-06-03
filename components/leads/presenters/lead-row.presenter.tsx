@@ -22,24 +22,30 @@ export interface LeadRowPresenterProps {
 }
 
 const avatarColors = [
-  "bg-[#00b87a]",
-  "bg-[#0077e6]",
-  "bg-[#7c52d9]",
-  "bg-[#e8600a]",
-  "bg-[#e02d4f]",
-  "bg-[#0ea5e9]",
+  "bg-[#4ade80]",  // Soft teal/green
+  "bg-[#60a5fa]",  // Soft blue
+  "bg-[#a78bfa]",  // Soft purple
+  "bg-[#fb923c]",  // Soft orange
+  "bg-[#f472b6]",  // Soft pink
+  "bg-[#22d3ee]",  // Soft cyan
 ];
 
 const assignedColors = [
-  "bg-[#e74c3c]",
-  "bg-[#0077e6]",
-  "bg-[#7c52d9]",
-  "bg-[#00b87a]",
-  "bg-[#e8600a]",
-  "bg-[#111827]",
+  "bg-[#f87171]",  // Softer red
+  "bg-[#60a5fa]",  // Softer blue
+  "bg-[#a78bfa]",  // Softer purple
+  "bg-[#4ade80]",  // Softer green
+  "bg-[#fb923c]",  // Softer orange
+  "bg-[#64748b]",  // Softer gray
 ];
 
-type BadgeVariant = "blue" | "green" | "purple" | "pink" | "orange" | "gray" | "yellow" | "red";
+type BadgeVariant = "blue" | "green" | "purple" | "pink" | "orange" | "gray" | "yellow" | "red" | "amber" | "cyan" | "emerald";
+
+const SOURCE_COLORS: BadgeVariant[] = ["blue", "green", "purple", "pink", "orange", "amber", "cyan", "emerald", "yellow"];
+function getSourceColor(source: string): BadgeVariant {
+  const hash = source.split("").reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+  return SOURCE_COLORS[hash % SOURCE_COLORS.length];
+}
 
 export function LeadRowPresenter({
   lead,
@@ -62,7 +68,7 @@ export function LeadRowPresenter({
 
   // Lead fields
   const source        = lead.source || "Unknown";
-  const sourceVariant = "blue" as BadgeVariant;
+  const sourceVariant = getSourceColor(source);
 
   const stage        = lead.status || "new";
   const stageVariant = (

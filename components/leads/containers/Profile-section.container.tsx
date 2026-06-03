@@ -3,10 +3,10 @@
 import { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { ProfileSectionPresenter } from '../presenters/Profile-section.presenter';
-import { useLead, useCreateLeadTask } from '@/hooks/use-lead';
+import { useLead, useCreateLeadTask, useCreateLeadReminder, useCreateLeadNote } from '@/hooks/use-lead';
 import { useMembers } from '@/hooks/use-member';
 import { useOrgStore } from '@/stores/org-store';
-import type { TaskFormData } from '../profile/types';
+import type { TaskFormData, ReminderFormData } from '../profile/types';
 
 export type Priority = 'Cold' | 'Warm' | 'Hot';
 
@@ -116,6 +116,8 @@ export function ProfileSectionContainer() {
   // UILeadDetail — notes[], reminders[], tasks[], activities[]
   const { data: lead, isLoading, error } = useLead(orgId, leadId);
   const createTask = useCreateLeadTask(orgId, leadId);
+  const createReminder = useCreateLeadReminder(orgId, leadId);
+  const createNote = useCreateLeadNote(orgId, leadId);
   
   // Fetch team members for assignment dropdown
   const { data: membersData } = useMembers(orgId);
@@ -144,6 +146,30 @@ export function ProfileSectionContainer() {
       });
     } catch (error) {
       console.error('Failed to create task:', error);
+    }
+  };
+
+  const handleAddReminder = async (reminderData: ReminderFormData) => {
+    try {
+      await createReminder.mutateAsync({
+        title: reminderData.title.trim(),
+        description: reminderData.description?.trim() || undefined,
+        remind_at: reminderData.date ? new Date(reminderData.date).toISOString() : new Date().toISOString(),
+        assigned_to: reminderData.assigned_to || undefined,
+      });
+    } catch (error) {
+      console.error('Failed to create reminder:', error);
+    }
+  };
+
+  const handleAddNote = async (content: string) => {
+    if (!content.trim()) return;
+    try {
+      await createNote.mutateAsync({
+        content: content.trim(),
+      });
+    } catch (error) {
+      console.error('Failed to create note:', error);
     }
   };
 
@@ -184,9 +210,7 @@ export function ProfileSectionContainer() {
   // Convert real reminders from API
   const reminders = lead.reminders.map((reminder) => {
     const remindAtDate = new Date(reminder.remind_at);
-    const now = new Date();
-    const isOverdue = remindAtDate < now && reminder.status === 'pending';
-    const status = reminder.status === 'completed' ? 'done' : isOverdue ? 'overdue' : 'pending';
+    const status = reminder.status === 'completed' ? 'done' : 'pending';
     
     return {
       id: parseInt(reminder.id.substring(0, 8), 16), // Convert UUID to number for component
@@ -195,6 +219,31 @@ export function ProfileSectionContainer() {
       dueDate: remindAtDate.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
       dueTime: remindAtDate.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }),
       status: status as 'pending' | 'done' | 'overdue',
+    };
+  });
+
+  // Convert real notes from API
+  const notes = lead.notes.map((note) => {
+    const createdAt = new Date(note.created_at);
+    const now = new Date();
+    const diffMs = now.getTime() - createdAt.getTime();
+    const diffMins = Math.floor(diffMs / 60000);
+    const diffHours = Math.floor(diffMs / 3600000);
+    const diffDays = Math.floor(diffMs / 86400000);
+    
+    let timestamp = '';
+    if (diffMins < 1) timestamp = 'Just now';
+    else if (diffMins < 60) timestamp = `${diffMins} min${diffMins > 1 ? 's' : ''} ago`;
+    else if (diffHours < 24) timestamp = `${diffHours} hour${diffHours > 1 ? 's' : ''} ago`;
+    else if (diffDays < 7) timestamp = `${diffDays} day${diffDays > 1 ? 's' : ''} ago`;
+    else timestamp = createdAt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    
+    return {
+      id: parseInt(note.id.substring(0, 8), 16),
+      author: note.created_by_name,
+      authorInitials: getInitials(note.created_by_name),
+      content: note.content,
+      timestamp: timestamp,
     };
   });
 
@@ -328,10 +377,12 @@ export function ProfileSectionContainer() {
       tasks={tasks}
       timeline={timeline}
       reminders={reminders}
+      notes={notes}
       teamMembers={teamMembers}
       onTabChange={setActiveTab}
       onPriorityChange={setPriority}
       onToggleTask={toggleTask}
+      onAddNote={handleAddNote}
       onBack={() => router.back()}
       onDelete={() => console.log('Delete clicked')}
       onContactSave={(data) => console.log('Contact saved:', data)}
@@ -340,7 +391,7 @@ export function ProfileSectionContainer() {
       onAddTask={handleAddTask}
       onChangePipeline={(data) => console.log('Change Pipeline:', data)}
       onQuickAction={(label) => console.log('Quick action:', label)}
-      onEditReminder={(data) => console.log('Edit Reminder:', data)}
+      onEditReminder={handleAddReminder}
       onMarkReminderComplete={() => console.log('Mark Reminder Complete clicked')}
     />
   );

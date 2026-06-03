@@ -51,7 +51,7 @@
   /* Font - Poppins */
   font-family: var(--font-poppins), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   line-height: 1.5;
-  font-weight: 400;
+  font-weight: 500;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -472,3 +472,31 @@
   background-color: #f4f6fb;
 }
 
+/* ============================================================
+   FONT RENDERING IMPROVEMENTS FOR SCALED CONTENT
+   ============================================================ */
+
+/* Better font rendering for scaled content */
+[style*="transform: scale"] {
+  -webkit-font-smoothing: subpixel-antialiased;
+  -moz-osx-font-smoothing: auto;
+  text-rendering: optimizeLegibility;
+  font-smooth: always;
+  backface-visibility: hidden;
+  transform-style: preserve-3d;
+}
+
+/* Ensure font weights are respected */
+strong, b, .font-semibold, .font-bold, .font-extrabold, .font-black {
+  font-weight: inherit;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Improve font rendering on Windows */
+@media screen and (-ms-high-contrast: active), (-ms-high-contrast: none) {
+  body {
+    font-weight: 400;
+    -webkit-font-smoothing: antialiased;
+  }
+}

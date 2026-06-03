@@ -20,7 +20,7 @@ export type { TeamMember };
 const COLUMN_HEADERS = [
   "Lead",
   "Source",
-  "Stage",
+  "Status",
   "Priority",
   // "Next Action",  // TODO: Uncomment when needed
   // "Follow-Up",    // TODO: Uncomment when needed

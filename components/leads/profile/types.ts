@@ -26,6 +26,7 @@ export interface ReminderFormData {
   title: string;
   date: string;
   description: string;
+  assigned_to?: string;
 }
 
 export interface ContactFormData {
@@ -71,10 +72,12 @@ export interface ProfileSectionPresenterProps {
   tasks: Task[];
   timeline: TimelineGroup[];
   reminders: ReminderItem[];
+  notes: NoteItem[];
   teamMembers?: { id: string; name: string }[];
   onTabChange: (tab: ActiveTab) => void;
   onPriorityChange: (priority: Priority) => void;
   onToggleTask: (index: number) => void;
+  onAddNote: (content: string) => void;
   onBack?: () => void;
   onDelete?: () => void;
   onContactSave?: (data: ContactFormData) => void;

@@ -24,16 +24,16 @@ export interface LeadTabsPresenterProps {
   onAddLeadClick?: () => void;
 }
 
-// Define colors for each tab's count badge
+// Define colors for each tab's count badge (soft pastel colors)
 const TAB_COUNT_COLORS: Record<LeadTab, string> = {
-  "All": "bg-blue-500 text-white",
-  "New": "bg-green-500 text-white",
-  "Unassigned": "bg-orange-500 text-white",
-  "Today": "bg-purple-500 text-white",
-  "Missed": "bg-red-500 text-white",
-  "Hot": "bg-red-600 text-white",
-  "Won": "bg-emerald-500 text-white",
-  "Lost": "bg-gray-500 text-white",
+  "All": "bg-[#60a5fa] text-white",        // Soft blue
+  "New": "bg-[#4ade80] text-white",        // Soft green
+  "Unassigned": "bg-[#fb923c] text-white", // Soft orange
+  "Today": "bg-[#a78bfa] text-white",      // Soft purple
+  "Missed": "bg-[#f87171] text-white",     // Soft red
+  "Hot": "bg-[#ef4444] text-white",        // Soft red (darker)
+  "Won": "bg-[#34d399] text-white",        // Soft emerald
+  "Lost": "bg-[#64748b] text-white",       // Soft gray
 };
 
 export function LeadTabsPresenter({

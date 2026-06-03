@@ -5,6 +5,14 @@ import { Badge } from "@/components/ui/badge";
 import { TableCell, TableRow } from "@/components/ui/table";
 import type { UIProduct } from "@/types";
 
+// Pick a consistent color per category name using a simple char-code hash
+const CATEGORY_COLORS = ["blue", "green", "purple", "pink", "orange", "amber", "cyan", "emerald"] as const;
+
+function getCategoryColor(name: string): typeof CATEGORY_COLORS[number] {
+  const hash = name.split("").reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+  return CATEGORY_COLORS[hash % CATEGORY_COLORS.length];
+}
+
 export interface ProductRowPresenterProps {
   product: UIProduct;
   onEdit: (product: UIProduct) => void;
@@ -39,7 +47,7 @@ export function ProductRowPresenter({ product, onEdit, onDelete }: ProductRowPre
       </TableCell>
       <TableCell className="text-center">
         {product.category_name ? (
-          <Badge variant="outline">{product.category_name}</Badge>
+          <Badge variant={getCategoryColor(product.category_name)}>{product.category_name}</Badge>
         ) : (
           <span className="text-muted-foreground">—</span>
         )}
