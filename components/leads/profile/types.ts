@@ -1,11 +1,60 @@
-// ─── Re-export container types for convenience ───────────────────────────────
-export type {
-  ActiveTab,
-  LeadInfo,
-  Priority,
-  Task,
-  TimelineGroup,
-} from "@/components/leads/containers/Profile-section.container";
+// ─── Core domain types ────────────────────────────────────────────────────────
+
+export type Priority = 'Cold' | 'Warm' | 'Hot';
+export type ActiveTab = 'Overview' | 'Notes' | 'Reminders' | 'Tasks' | 'Activity Log';
+
+export interface Task {
+  id:   string;    // UUID — needed to call markTaskDone
+  name: string;
+  due:  string;
+  done: boolean;
+}
+
+export interface TimelineEvent {
+  iconBg:    string;
+  iconColor: string;
+  icon:      string;
+  title:     string;
+  sub:       string;
+  time:      string;
+}
+
+export interface TimelineGroup {
+  date:   string;
+  events: TimelineEvent[];
+}
+
+export interface LeadInfo {
+  name:          string;
+  initials:      string;
+  company:       string;
+  status:        string;
+  priority:      Priority;
+  source:        string;
+  pipeline:      string;
+  stage:         string;
+  assignee:      string;
+  tag:           string;
+  score:         number;
+  scoreLabel:    string;
+  email:         string;
+  phone:         string;
+  website:       string;
+  createdAt:     string;
+  lastContacted: string;
+  nextFollowUp:  string;
+  engagement:    string;
+  activity:      string;
+  estClose:      string;
+  probability:   number;
+  tags:          string[];
+  products:      { name: string; icon: string }[];
+  reminder: {
+    title:       string;
+    date:        string;
+    description: string;
+  };
+}
 
 // ─── Form data types ─────────────────────────────────────────────────────────
 
@@ -41,6 +90,7 @@ export interface ProductFormData {
   name: string;
   price: string;
   notes: string;
+  product_id?: string; // Product ID when selecting from existing products
 }
 
 // ─── Local UI types ───────────────────────────────────────────────────────────
@@ -54,7 +104,7 @@ export interface NoteItem {
 }
 
 export interface ReminderItem {
-  id: number;
+  id: string;     // UUID from API
   title: string;
   description: string;
   dueDate: string;
@@ -76,13 +126,14 @@ export interface ProfileSectionPresenterProps {
   teamMembers?: { id: string; name: string }[];
   onTabChange: (tab: ActiveTab) => void;
   onPriorityChange: (priority: Priority) => void;
-  onToggleTask: (index: number) => void;
+  onToggleTask: (taskId: string) => void;
+  onToggleReminder?: (reminderId: string) => void;
   onAddNote: (content: string) => void;
   onBack?: () => void;
   onDelete?: () => void;
   onContactSave?: (data: ContactFormData) => void;
   onProductAdd?: (data: ProductFormData) => void;
-  onAddTag?: (tag: string) => void;
+  onAddTag?: (tagId: string, tagName: string) => void;
   onAddTask?: (task: TaskFormData) => void;
   onChangePipeline?: (data: PipelineFormData) => void;
   onQuickAction?: (label: string) => void;

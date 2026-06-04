@@ -2,67 +2,31 @@
 
 import { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import { toast } from 'sonner';
 import { ProfileSectionPresenter } from '../presenters/Profile-section.presenter';
-import { useLead, useCreateLeadTask, useCreateLeadReminder, useCreateLeadNote } from '@/hooks/use-lead';
+import { 
+  useLead, 
+  useCreateLeadTask, 
+  useCreateLeadReminder, 
+  useCreateLeadNote, 
+  useAttachLeadProduct,
+  useAttachLeadTag,
+} from '@/hooks/use-lead';
+import { useMarkTaskDone } from '@/hooks/use-task';
+import { useMarkReminderDone } from '@/hooks/use-reminder';
 import { useMembers } from '@/hooks/use-member';
 import { useOrgStore } from '@/stores/org-store';
-import type { TaskFormData, ReminderFormData } from '../profile/types';
+import type {
+  TaskFormData,
+  ReminderFormData,
+  Priority,
+  Task,
+  TimelineEvent,
+  TimelineGroup,
+  LeadInfo,
+  ActiveTab,
+} from '../profile/types';
 
-export type Priority = 'Cold' | 'Warm' | 'Hot';
-
-export interface Task {
-  name: string;
-  due:  string;
-  done: boolean;
-}
-
-export interface TimelineEvent {
-  iconBg:    string;
-  iconColor: string;
-  icon:      string;
-  title:     string;
-  sub:       string;
-  time:      string;
-}
-
-export interface TimelineGroup {
-  date:   string;
-  events: TimelineEvent[];
-}
-
-export interface LeadInfo {
-  name:          string;
-  initials:      string;
-  company:       string;
-  status:        string;
-  priority:      Priority;
-  source:        string;
-  pipeline:      string;
-  stage:         string;
-  assignee:      string;
-  tag:           string;
-  score:         number;
-  scoreLabel:    string;
-  email:         string;
-  phone:         string;
-  website:       string;
-  createdAt:     string;
-  lastContacted: string;
-  nextFollowUp:  string;
-  engagement:    string;
-  activity:      string;
-  estClose:      string;
-  probability:   number;
-  tags:          string[];
-  products:      { name: string; icon: string }[];
-  reminder: {
-    title:       string;
-    date:        string;
-    description: string;
-  };
-}
-
-export type ActiveTab = 'Overview' | 'Notes' | 'Reminders' | 'Tasks' | 'Activity Log';
 const TABS: ActiveTab[] = ['Overview', 'Notes', 'Reminders', 'Tasks', 'Activity Log'];
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -113,35 +77,61 @@ export function ProfileSectionContainer() {
   const activeOrg = useOrgStore((state) => state.activeOrg);
   const orgId     = activeOrg?.id || '';
 
-  // UILeadDetail — notes[], reminders[], tasks[], activities[]
   const { data: lead, isLoading, error } = useLead(orgId, leadId);
-  const createTask = useCreateLeadTask(orgId, leadId);
-  const createReminder = useCreateLeadReminder(orgId, leadId);
-  const createNote = useCreateLeadNote(orgId, leadId);
-  
-  // Fetch team members for assignment dropdown
+  const createTask       = useCreateLeadTask(orgId, leadId);
+  const createReminder   = useCreateLeadReminder(orgId, leadId);
+  const createNote       = useCreateLeadNote(orgId, leadId);
+  const markTaskDone     = useMarkTaskDone(orgId);
+  const markReminderDone = useMarkReminderDone(orgId);
+  const attachProduct    = useAttachLeadProduct(orgId, leadId);
+  const attachTag        = useAttachLeadTag(orgId, leadId);
+
   const { data: membersData } = useMembers(orgId);
   const teamMembers = (membersData?.members || []).map((m) => ({
-    id: m.user.id,
+    id:   m.user.id,
     name: m.user.name,
   }));
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('Overview');
   const [priority, setPriority]   = useState<Priority>('Warm');
 
-  const toggleTask = (index: number) => {
-    // TODO: Call API to update task status
+  // ── Task toggle ──────────────────────────────────────────────────────────────
+  // Takes the task UUID directly — no index, no array lookup needed
+  const toggleTask = async (taskId: string) => {
     if (!lead) return;
-    console.log('Toggle task:', lead.tasks[index]);
+
+    const task = lead.tasks.find((t) => t.id === taskId);
+    if (!task || task.status === 'completed') return;
+
+    try {
+      await markTaskDone.mutateAsync({ taskId, leadId });
+    } catch (error) {
+      console.error('Failed to mark task as done:', error);
+    }
+  };
+
+  // ── Reminder toggle ───────────────────────────────────────────────────────────
+  // Takes the reminder UUID directly — no hash conversion, no derived array lookup
+  const handleToggleReminder = async (reminderId: string) => {
+    if (!lead) return;
+
+    const reminder = lead.reminders.find((r) => r.id === reminderId);
+    if (!reminder || reminder.status === 'completed') return;
+
+    try {
+      await markReminderDone.mutateAsync({ reminderId, leadId });
+    } catch (error) {
+      console.error('Failed to mark reminder as done:', error);
+    }
   };
 
   const handleAddTask = async (taskData: TaskFormData) => {
     try {
       await createTask.mutateAsync({
-        title: taskData.name.trim(),
+        title:       taskData.name.trim(),
         description: taskData.description?.trim() || undefined,
-        due_at: taskData.due ? new Date(taskData.due).toISOString() : undefined,
-        priority: taskData.priority || undefined,
+        due_at:      taskData.due ? new Date(taskData.due).toISOString() : undefined,
+        priority:    taskData.priority || undefined,
         assigned_to: taskData.assigned_to || undefined,
       });
     } catch (error) {
@@ -152,9 +142,11 @@ export function ProfileSectionContainer() {
   const handleAddReminder = async (reminderData: ReminderFormData) => {
     try {
       await createReminder.mutateAsync({
-        title: reminderData.title.trim(),
+        title:       reminderData.title.trim(),
         description: reminderData.description?.trim() || undefined,
-        remind_at: reminderData.date ? new Date(reminderData.date).toISOString() : new Date().toISOString(),
+        remind_at:   reminderData.date
+          ? new Date(reminderData.date).toISOString()
+          : new Date().toISOString(),
         assigned_to: reminderData.assigned_to || undefined,
       });
     } catch (error) {
@@ -165,13 +157,63 @@ export function ProfileSectionContainer() {
   const handleAddNote = async (content: string) => {
     if (!content.trim()) return;
     try {
-      await createNote.mutateAsync({
-        content: content.trim(),
-      });
+      await createNote.mutateAsync({ content: content.trim() });
     } catch (error) {
       console.error('Failed to create note:', error);
     }
   };
+
+  const handleAddProduct = async (productData: { name: string; price: string; notes: string; product_id?: string }) => {
+    if (!lead || !productData.product_id) {
+      toast.error('Product ID is required');
+      return;
+    }
+    try {
+      // Check if product already exists
+      const productExists = lead.products.some((p) => p.product_id === productData.product_id);
+      if (productExists) {
+        toast.info(`Product "${productData.name}" is already added`);
+        return;
+      }
+      
+      // Attach the product using the dedicated endpoint
+      await attachProduct.mutateAsync({
+        product_id: productData.product_id,
+        quantity: 1,
+      });
+      
+      // Toast is handled by the hook's onSuccess
+      
+    } catch (error) {
+      console.error('Failed to add product:', error);
+      // Error toast is handled by the hook's onError
+    }
+  };
+
+  const handleAddTag = async (tagId: string, tagName: string) => {
+    if (!lead) return;
+    try {
+      // Check if tag already exists
+      const tagExists = lead.tags.some((t) => t.id === tagId);
+      if (tagExists) {
+        toast.info(`Tag "${tagName}" already exists`);
+        return;
+      }
+      
+      // Attach the tag using the dedicated endpoint
+      await attachTag.mutateAsync({
+        tag_id: tagId,
+      });
+      
+      // Toast is handled by the hook's onSuccess
+      
+    } catch (error) {
+      console.error('Failed to add tag:', error);
+      // Error toast is handled by the hook's onError
+    }
+  };
+
+  // ── Loading / error states ────────────────────────────────────────────────────
 
   if (isLoading) {
     return (
@@ -200,161 +242,145 @@ export function ProfileSectionContainer() {
     );
   }
 
-  // Use real tasks from API instead of mock data
+  // ── Data transformations ──────────────────────────────────────────────────────
+  // All defined after the early returns — lead is guaranteed non-null here
+
+  // Tasks — include UUID so the presenter can pass it back to toggleTask
   const tasks: Task[] = lead.tasks.map((task) => ({
+    id:   task.id,             // UUID passed back to toggleTask
     name: task.title,
     due:  formatDate(task.due_at),
     done: task.status === 'completed',
   }));
 
-  // Convert real reminders from API
+  // Reminders — use UUID as id directly, no hash conversion
   const reminders = lead.reminders.map((reminder) => {
     const remindAtDate = new Date(reminder.remind_at);
-    const status = reminder.status === 'completed' ? 'done' : 'pending';
-    
     return {
-      id: parseInt(reminder.id.substring(0, 8), 16), // Convert UUID to number for component
-      title: reminder.title,
+      id:          reminder.id,    // UUID string — passed back to handleToggleReminder
+      title:       reminder.title,
       description: reminder.description || 'No description',
-      dueDate: remindAtDate.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
-      dueTime: remindAtDate.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }),
-      status: status as 'pending' | 'done' | 'overdue',
+      dueDate:     remindAtDate.toLocaleDateString('en-GB', {
+        day: '2-digit', month: 'short', year: 'numeric',
+      }),
+      dueTime: remindAtDate.toLocaleTimeString('en-US', {
+        hour: 'numeric', minute: '2-digit', hour12: true,
+      }),
+      status: (reminder.status === 'completed' ? 'done' : 'pending') as 'pending' | 'done' | 'overdue',
     };
   });
 
-  // Convert real notes from API
+  // Notes
   const notes = lead.notes.map((note) => {
     const createdAt = new Date(note.created_at);
-    const now = new Date();
-    const diffMs = now.getTime() - createdAt.getTime();
-    const diffMins = Math.floor(diffMs / 60000);
+    const now       = new Date();
+    const diffMs    = now.getTime() - createdAt.getTime();
+    const diffMins  = Math.floor(diffMs / 60000);
     const diffHours = Math.floor(diffMs / 3600000);
-    const diffDays = Math.floor(diffMs / 86400000);
-    
+    const diffDays  = Math.floor(diffMs / 86400000);
+
     let timestamp = '';
-    if (diffMins < 1) timestamp = 'Just now';
+    if (diffMins < 1)       timestamp = 'Just now';
     else if (diffMins < 60) timestamp = `${diffMins} min${diffMins > 1 ? 's' : ''} ago`;
     else if (diffHours < 24) timestamp = `${diffHours} hour${diffHours > 1 ? 's' : ''} ago`;
-    else if (diffDays < 7) timestamp = `${diffDays} day${diffDays > 1 ? 's' : ''} ago`;
-    else timestamp = createdAt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-    
+    else if (diffDays < 7)  timestamp = `${diffDays} day${diffDays > 1 ? 's' : ''} ago`;
+    else timestamp = createdAt.toLocaleDateString('en-GB', {
+      day: '2-digit', month: 'short', year: 'numeric',
+    });
+
     return {
-      id: parseInt(note.id.substring(0, 8), 16),
-      author: note.created_by_name,
+      id:             parseInt(note.id.substring(0, 8), 16),
+      author:         note.created_by_name,
       authorInitials: getInitials(note.created_by_name),
-      content: note.content,
-      timestamp: timestamp,
+      content:        note.content,
+      timestamp,
     };
   });
 
-  // Convert real activities to timeline format
+  // Activities → timeline groups
   const timeline: TimelineGroup[] = (() => {
     const groupedByDate: Record<string, TimelineEvent[]> = {};
-    
+
     lead.activities.forEach((activity) => {
       const activityDate = new Date(activity.created_at);
       const dateKey = activityDate.toLocaleDateString('en-GB', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
+        day: '2-digit', month: 'short', year: 'numeric',
       });
-      
-      // Map activity action to icon and colors
+
       const getActivityStyle = (action: string) => {
-        const lowerAction = action.toLowerCase();
-        if (lowerAction.includes('note') || lowerAction.includes('created')) {
+        const a = action.toLowerCase();
+        if (a.includes('note') || a.includes('created'))
           return { iconBg: '#ECFDF5', iconColor: '#10B981', icon: 'ti-pencil' };
-        }
-        if (lowerAction.includes('reminder') || lowerAction.includes('follow')) {
+        if (a.includes('reminder') || a.includes('follow'))
           return { iconBg: '#FFFBEB', iconColor: '#F59E0B', icon: 'ti-bell' };
-        }
-        if (lowerAction.includes('assign')) {
+        if (a.includes('assign'))
           return { iconBg: '#EFF6FF', iconColor: '#3B82F6', icon: 'ti-arrow-right' };
-        }
-        if (lowerAction.includes('status') || lowerAction.includes('stage')) {
+        if (a.includes('status') || a.includes('stage'))
           return { iconBg: '#F3E8FF', iconColor: '#A855F7', icon: 'ti-refresh' };
-        }
+        if (a.includes('task'))
+          return { iconBg: '#DBEAFE', iconColor: '#3B82F6', icon: 'ti-checkbox' };
         return { iconBg: '#EEF1FE', iconColor: '#4F6EF7', icon: 'ti-plus' };
       };
-      
-      const style = getActivityStyle(activity.action);
-      const timeStr = activityDate.toLocaleTimeString('en-US', {
-        hour: 'numeric',
-        minute: '2-digit',
-        hour12: true,
-      });
-      
-      const event: TimelineEvent = {
-        ...style,
-        title: activity.action,
-        sub: activity.description,
-        time: timeStr,
+
+      const getEnhancedDescription = (a: typeof lead.activities[0]): string => {
+        const uuidPattern = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+        if (uuidPattern.test(a.description) && a.action.toLowerCase() === 'lead.assigned') {
+          const toUserId = (a.metadata.assigned_to as string) || (a.metadata.to as string);
+          if (toUserId) {
+            const name = teamMembers.find((m) => m.id === toUserId)?.name;
+            if (name) return `Lead assigned to ${name}`;
+          }
+        }
+        return a.description;
       };
-      
-      if (!groupedByDate[dateKey]) {
-        groupedByDate[dateKey] = [];
-      }
+
+      const event: TimelineEvent = {
+        ...getActivityStyle(activity.action),
+        title: activity.action,
+        sub:   getEnhancedDescription(activity),
+        time:  activityDate.toLocaleTimeString('en-US', {
+          hour: 'numeric', minute: '2-digit', hour12: true,
+        }),
+      };
+
+      if (!groupedByDate[dateKey]) groupedByDate[dateKey] = [];
       groupedByDate[dateKey].push(event);
     });
-    
-    // Convert to array and sort by date (newest first)
+
     return Object.entries(groupedByDate)
       .map(([date, events]) => ({ date, events }))
-      .sort((a, b) => {
-        const dateA = new Date(a.date);
-        const dateB = new Date(b.date);
-        return dateB.getTime() - dateA.getTime();
-      });
+      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   })();
 
-  // First upcoming pending reminder — now from real API data
   const nextReminder = lead.reminders.find((r) => r.status === 'pending') ?? null;
 
   const leadInfo: LeadInfo = {
-    name:     lead.contact_name  || 'Unknown',
+    name:     lead.contact_name    || 'Unknown',
     initials: getInitials(lead.contact_name),
     company:  lead.contact_company || 'N/A',
     status:   lead.status.charAt(0).toUpperCase() + lead.status.slice(1),
     priority: toPriority(lead.priority),
     source:   lead.source || 'Unknown',
-    pipeline: 'Sales Pipeline',   // TODO: add pipeline field to API
+    pipeline: 'Sales Pipeline',
     stage:    lead.status.charAt(0).toUpperCase() + lead.status.slice(1),
     assignee: lead.assigned_to_name || 'Unassigned',
     tag:      lead.meta?.industry ? String(lead.meta.industry) : 'General',
-
     score:      lead.score || 0,
     scoreLabel: getScoreLabel(lead.score),
-
-    // contact_phone and contact_website now available directly
     email:   lead.contact_email   || 'N/A',
     phone:   lead.contact_phone   || 'N/A',
     website: lead.contact_website || 'N/A',
-
     createdAt:     formatDate(lead.created_at),
     lastContacted: formatDate(lead.updated_at),
-
-    nextFollowUp: nextReminder
-      ? formatDate(nextReminder.remind_at)
-      : 'N/A',
-
-    engagement: 'Medium',   // TODO: calculate from activities
-    activity:   'Medium',   // TODO: calculate from activities
-
-    estClose:    lead.expected_close ? formatDate(lead.expected_close) : 'N/A',
-    probability: 40,         // TODO: add probability field to API
-
-    // tags from UILeadDetail — currently [] but typed for when populated
+    nextFollowUp:  nextReminder ? formatDate(nextReminder.remind_at) : 'N/A',
+    engagement:    'Medium',
+    activity:      'Medium',
+    estClose:      lead.expected_close ? formatDate(lead.expected_close) : 'N/A',
+    probability:   40,
     tags: lead.tags
       .map((t) => (typeof t.name === 'string' ? t.name : null))
       .filter((n): n is string => n !== null),
-
-    // products from UILeadDetail — full product shape
-    products: lead.products.map((p) => ({
-      name: p.product_name,
-      icon: 'ti-box',
-    })),
-
-    // reminder from real API data
+    products: lead.products.map((p) => ({ name: p.product_name, icon: 'ti-box' })),
     reminder: nextReminder
       ? {
           title:       nextReminder.title,
@@ -381,13 +407,14 @@ export function ProfileSectionContainer() {
       teamMembers={teamMembers}
       onTabChange={setActiveTab}
       onPriorityChange={setPriority}
-      onToggleTask={toggleTask}
+      onToggleTask={toggleTask}           // now (taskId: string) => void
+      onToggleReminder={handleToggleReminder} // now (reminderId: string) => void
       onAddNote={handleAddNote}
       onBack={() => router.back()}
       onDelete={() => console.log('Delete clicked')}
       onContactSave={(data) => console.log('Contact saved:', data)}
-      onProductAdd={(data) => console.log('Product added:', data)}
-      onAddTag={(tag) => console.log('Add Tag:', tag)}
+      onProductAdd={handleAddProduct}
+      onAddTag={handleAddTag}
       onAddTask={handleAddTask}
       onChangePipeline={(data) => console.log('Change Pipeline:', data)}
       onQuickAction={(label) => console.log('Quick action:', label)}

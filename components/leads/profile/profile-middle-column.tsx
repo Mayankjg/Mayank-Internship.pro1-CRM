@@ -46,11 +46,11 @@ interface ProfileTabsPanelProps {
   newNote: string;
   reminders: ReminderItem[];
   onTabChange: (tab: ActiveTab) => void;
-  onToggleTask: (index: number) => void;
+  onToggleTask: (taskId: string) => void;
   onAddTask: () => void;
   onNewNoteChange: (val: string) => void;
   onAddNote: () => void;
-  onToggleReminder: (id: number) => void;
+  onToggleReminder: (reminderId: string) => void;
   onAddReminder: () => void;
 }
 

@@ -24,8 +24,8 @@ interface ProfileRightColumnProps {
   localTasks: Task[];
   reminders: ReminderItem[];
   onPriorityChange: (p: Priority) => void;
-  onToggleTask: (index: number) => void;
-  onToggleReminder: (id: number) => void;
+  onToggleTask: (taskId: string) => void;
+  onToggleReminder: (reminderId: string) => void;
   onAddTask: () => void;
   onAddTag: () => void;
   onAddProduct: () => void;
@@ -180,11 +180,11 @@ export function ProfileRightColumn({
             </Button>
           </div>
         ) : (
-          localTasks.map((task, index) => (
+          localTasks.map((task) => (
             <Button
               className="h-auto w-full justify-start gap-[10px] rounded-none border-b border-border px-0 py-[7px] text-left shadow-none last:border-b-0 last:pb-0"
-              key={index}
-              onClick={() => onToggleTask(index)}
+              key={task.id}
+              onClick={() => onToggleTask(task.id)}
               size="sm"
               type="button"
               variant="ghost"

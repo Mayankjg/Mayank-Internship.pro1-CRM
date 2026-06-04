@@ -44,6 +44,8 @@ export const API_ENDPOINTS = {
     NOTES:      (orgId: string, leadId: string) => `/api/v1/organizations/${orgId}/leads/${leadId}/notes`,
     REMINDERS:  (orgId: string, leadId: string) => `/api/v1/organizations/${orgId}/leads/${leadId}/reminders`,
     TASKS:      (orgId: string, leadId: string) => `/api/v1/organizations/${orgId}/leads/${leadId}/tasks`,
+    PRODUCTS:   (orgId: string, leadId: string) => `/api/v1/organizations/${orgId}/leads/${leadId}/products`,
+    TAGS:       (orgId: string, leadId: string) => `/api/v1/organizations/${orgId}/lead/${leadId}/tags`,
   },
 
   CONTACTS: {
@@ -70,6 +72,16 @@ export const API_ENDPOINTS = {
     CREATE: (orgId: string) => `/api/v1/organizations/${orgId}/tags/`,
   },
 
+  REMINDERS: {
+    MARK_DONE: (orgId: string, reminderId: string) =>
+      `/api/v1/organizations/${orgId}/reminders/${reminderId}/done`,
+  },
+
+  TASKS: {
+    MARK_DONE: (orgId: string, taskId: string) =>
+      `/api/v1/organizations/${orgId}/tasks/${taskId}/done`,
+  },
+  
   PIPELINES: {
     LIST:    (orgId: string) => `/api/v1/organizations/${orgId}/pipelines`,
     CREATE:  (orgId: string) => `/api/v1/organizations/${orgId}/pipelines`,

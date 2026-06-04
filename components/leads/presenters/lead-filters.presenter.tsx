@@ -249,7 +249,7 @@ export function LeadFiltersPresenter({
                   : "border-[#e2e6f0] bg-white text-[#7a84a0] hover:bg-[#f4f6fb]"
               )}
             >
-              Assigned To
+              Team Member
               {filters.assignedTo.length > 0 && (
                 <Badge variant="blue" className="ml-1 h-5 min-w-5 px-1.5">
                   {filters.assignedTo.length}
@@ -259,18 +259,6 @@ export function LeadFiltersPresenter({
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-48">
-            <DropdownMenuItem
-              onClick={() => toggleArrayFilter("assignedTo", "unassigned")}
-              className="flex items-center justify-between"
-            >
-              <span>Unassigned</span>
-              {filters.assignedTo.includes("unassigned") && (
-                <div className="w-4 h-4 rounded bg-primary flex items-center justify-center">
-                  <span className="text-white text-xs">✓</span>
-                </div>
-              )}
-            </DropdownMenuItem>
-            {assignedToOptions.length > 0 && <DropdownMenuSeparator />}
             {assignedToOptions.map((option) => (
               <DropdownMenuItem
                 key={option.id}

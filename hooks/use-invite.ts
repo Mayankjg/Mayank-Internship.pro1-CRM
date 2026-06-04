@@ -185,7 +185,7 @@ export function useJoinByEmail() {
       // If user provided registration details, store basic user info
       // The actual user data will be populated after they login
       // For now, just set them as authenticated for the success flow
-      setUserRole("member");
+      setUserRole(null);  // Will be populated from token after login
       setAuthStatus("authenticated");
 
       toast.success(response.message ?? `Welcome to ${activeOrg.name}!`);

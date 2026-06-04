@@ -8,6 +8,8 @@ import type {
   CreateLeadNotePayload,
   CreateLeadReminderPayload,
   CreateLeadTaskPayload,
+  AttachLeadProductPayload,
+  AttachLeadTagPayload,
   ListLeadsData,
   GetLeadData,
   CreateLeadData,
@@ -25,6 +27,8 @@ export type {
   CreateLeadNotePayload,
   CreateLeadReminderPayload,
   CreateLeadTaskPayload,
+  AttachLeadProductPayload,
+  AttachLeadTagPayload,
 };
 
 // Typed response aliases
@@ -36,6 +40,8 @@ export type ListLeadActivitiesResponse = ApiResponse<ListLeadActivitiesData>;
 export type CreateLeadNoteResponse     = ApiResponse<CreateLeadNoteData>;
 export type CreateLeadReminderResponse = ApiResponse<CreateLeadReminderData>;
 export type CreateLeadTaskResponse     = ApiResponse<CreateLeadTaskData>;
+export type AttachLeadProductResponse  = ApiResponse<GetLeadData>; // Returns updated lead
+export type AttachLeadTagResponse      = ApiResponse<GetLeadData>; // Returns updated lead
 
 export const leadService = {
   // GET /v1/organizations/:orgId/leads?page=1&limit=20
@@ -69,4 +75,12 @@ export const leadService = {
   // POST /v1/organizations/:orgId/leads/:leadId/tasks
   createTask: (orgId: string, leadId: string, payload: CreateLeadTaskPayload) =>
     api.post<CreateLeadTaskResponse>(API_ENDPOINTS.LEADS.TASKS(orgId, leadId), payload),
+
+  // POST /v1/organizations/:orgId/leads/:leadId/products
+  attachProduct: (orgId: string, leadId: string, payload: AttachLeadProductPayload) =>
+    api.post<AttachLeadProductResponse>(API_ENDPOINTS.LEADS.PRODUCTS(orgId, leadId), payload),
+
+  // POST /v1/organizations/:orgId/leads/:leadId/tags
+  attachTag: (orgId: string, leadId: string, payload: AttachLeadTagPayload) =>
+    api.post<AttachLeadTagResponse>(API_ENDPOINTS.LEADS.TAGS(orgId, leadId), payload),
 };

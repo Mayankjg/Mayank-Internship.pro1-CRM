@@ -6,7 +6,7 @@ import type { ReminderItem } from "../types";
 
 interface RemindersTabProps {
   reminders: ReminderItem[];
-  onToggle: (id: number) => void;
+  onToggle: (reminderId: string) => void;
   onAdd: () => void;
 }
 

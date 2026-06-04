@@ -10,6 +10,8 @@ import { ContactFormDialogPresenter } from "../presenters/contact-form-dialog.pr
 import { ContactDeleteDialogPresenter } from "../presenters/contact-delete-dialog.presenter";
 import { useContacts, useCreateContact, useUpdateContact, useDeleteContact } from "@/hooks/use-contact";
 import { useOrgStore } from "@/stores/org-store";
+import { COUNTRY_CODES } from "@/config/constants";
+import { getPhonePlaceholder, getPhoneMaxLength } from "@/lib/validators/auth";
 import type { UIContact } from "@/types/contact";
 
 export function ContactListContainer() {
@@ -57,6 +59,21 @@ export function ContactListContainer() {
   const [formAddress, setFormAddress] = useState("");
   const [formNotes, setFormNotes] = useState("");
   const [formActive, setFormActive] = useState(true);
+
+  // Phone configuration state for country codes
+  const [phoneConfig, setPhoneConfig] = useState({
+    countryCode: "US",
+    dialCode: "+1",
+    placeholder: getPhonePlaceholder("US"),
+    maxLength: getPhoneMaxLength("US"),
+  });
+
+  const [mobileConfig, setMobileConfig] = useState({
+    countryCode: "US",
+    dialCode: "+1",
+    placeholder: getPhonePlaceholder("US"),
+    maxLength: getPhoneMaxLength("US"),
+  });
 
   // Delete dialog State
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
@@ -193,6 +210,19 @@ export function ContactListContainer() {
     setFormAddress("");
     setFormNotes("");
     setFormActive(true);
+    // Reset phone configs to default
+    setPhoneConfig({
+      countryCode: "US",
+      dialCode: "+1",
+      placeholder: getPhonePlaceholder("US"),
+      maxLength: getPhoneMaxLength("US"),
+    });
+    setMobileConfig({
+      countryCode: "US",
+      dialCode: "+1",
+      placeholder: getPhonePlaceholder("US"),
+      maxLength: getPhoneMaxLength("US"),
+    });
     setIsFormOpen(true);
   };
 
@@ -229,8 +259,8 @@ export function ContactListContainer() {
         first_name: formFirstName.trim(),
         last_name: formLastName.trim(),
         email: formEmail.trim() || undefined,
-        phone: formPhone.trim() || undefined,
-        mobile: formMobile.trim() || undefined,
+        phone: formPhone.trim() ? `${phoneConfig.dialCode}${formPhone.trim()}` : undefined,
+        mobile: formMobile.trim() ? `${mobileConfig.dialCode}${formMobile.trim()}` : undefined,
         company: formCompany.trim() || undefined,
         job_title: formJobTitle.trim() || undefined,
         website: formWebsite.trim() || undefined,
@@ -337,6 +367,9 @@ export function ContactListContainer() {
         formAddress={formAddress}
         formNotes={formNotes}
         formActive={formActive}
+        phoneConfig={phoneConfig}
+        mobileConfig={mobileConfig}
+        countryCodeOptions={COUNTRY_CODES}
         onFormFirstNameChange={setFormFirstName}
         onFormLastNameChange={setFormLastName}
         onFormEmailChange={setFormEmail}
@@ -350,6 +383,8 @@ export function ContactListContainer() {
         onFormAddressChange={setFormAddress}
         onFormNotesChange={setFormNotes}
         onFormActiveChange={setFormActive}
+        onPhoneConfigChange={setPhoneConfig}
+        onMobileConfigChange={setMobileConfig}
         onSubmit={handleSaveContact}
         isSubmitting={createContact.isPending || updateContact.isPending}
       />

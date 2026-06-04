@@ -6,6 +6,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
+import { SearchableCountryCode } from "@/components/ui/searchable-country-code";
+import { getPhonePlaceholder, getPhoneMaxLength } from "@/lib/validators/auth";
 import {
   Dialog,
   DialogContent,
@@ -16,6 +18,14 @@ import {
 } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import type { UIContact } from "@/types/contact";
+import type { CountryCodeOption } from "@/components/ui/searchable-country-code";
+
+interface PhoneConfig {
+  countryCode: string;
+  dialCode: string;
+  placeholder: string;
+  maxLength: number;
+}
 
 export interface ContactFormDialogPresenterProps {
   isOpen: boolean;
@@ -34,6 +44,9 @@ export interface ContactFormDialogPresenterProps {
   formAddress: string;
   formNotes: string;
   formActive: boolean;
+  phoneConfig: PhoneConfig;
+  mobileConfig: PhoneConfig;
+  countryCodeOptions: CountryCodeOption[];
   onFormFirstNameChange: (value: string) => void;
   onFormLastNameChange: (value: string) => void;
   onFormEmailChange: (value: string) => void;
@@ -47,6 +60,8 @@ export interface ContactFormDialogPresenterProps {
   onFormAddressChange: (value: string) => void;
   onFormNotesChange: (value: string) => void;
   onFormActiveChange: (value: boolean) => void;
+  onPhoneConfigChange: (config: PhoneConfig) => void;
+  onMobileConfigChange: (config: PhoneConfig) => void;
   onSubmit: (e: React.FormEvent<HTMLFormElement>) => void;
   isSubmitting?: boolean;
 }
@@ -68,6 +83,9 @@ export function ContactFormDialogPresenter({
   formAddress,
   formNotes,
   formActive,
+  phoneConfig,
+  mobileConfig,
+  countryCodeOptions,
   onFormFirstNameChange,
   onFormLastNameChange,
   onFormEmailChange,
@@ -81,6 +99,8 @@ export function ContactFormDialogPresenter({
   onFormAddressChange,
   onFormNotesChange,
   onFormActiveChange,
+  onPhoneConfigChange,
+  onMobileConfigChange,
   onSubmit,
   isSubmitting = false,
 }: ContactFormDialogPresenterProps) {
@@ -155,13 +175,35 @@ export function ContactFormDialogPresenter({
                 <Label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
                   Phone Number
                 </Label>
-                <div className="relative">
-                  <Phone className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                <div className="flex gap-2">
+                  <div className="w-28 flex-shrink-0">
+                    <SearchableCountryCode
+                      options={countryCodeOptions}
+                      value={phoneConfig.countryCode}
+                      onValueChange={(id, code) => {
+                        onPhoneConfigChange({
+                          countryCode: id,
+                          dialCode: code,
+                          placeholder: getPhonePlaceholder(id),
+                          maxLength: getPhoneMaxLength(id),
+                        });
+                        onFormPhoneChange("");
+                      }}
+                    />
+                  </div>
                   <Input
+                    type="tel"
+                    inputMode="numeric"
                     value={formPhone}
                     onChange={(e) => onFormPhoneChange(e.target.value)}
-                    placeholder="e.g. +91-261-2233445"
-                    className="pl-9 h-9 border-[#e2e6f0] rounded-lg text-sm bg-white"
+                    placeholder={phoneConfig.placeholder}
+                    maxLength={phoneConfig.maxLength}
+                    className="h-11 border-[#e2e6f0] rounded-lg text-sm bg-white flex-1"
+                    onKeyDown={(e) => {
+                      const allowed = /[0-9]/.test(e.key) || 
+                        ["Backspace", "Delete", "Tab", "ArrowLeft", "ArrowRight"].includes(e.key);
+                      if (!allowed) e.preventDefault();
+                    }}
                   />
                 </div>
               </div>
@@ -170,13 +212,35 @@ export function ContactFormDialogPresenter({
                 <Label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
                   Mobile Number
                 </Label>
-                <div className="relative">
-                  <Phone className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                <div className="flex gap-2">
+                  <div className="w-28 flex-shrink-0">
+                    <SearchableCountryCode
+                      options={countryCodeOptions}
+                      value={mobileConfig.countryCode}
+                      onValueChange={(id, code) => {
+                        onMobileConfigChange({
+                          countryCode: id,
+                          dialCode: code,
+                          placeholder: getPhonePlaceholder(id),
+                          maxLength: getPhoneMaxLength(id),
+                        });
+                        onFormMobileChange("");
+                      }}
+                    />
+                  </div>
                   <Input
+                    type="tel"
+                    inputMode="numeric"
                     value={formMobile}
                     onChange={(e) => onFormMobileChange(e.target.value)}
-                    placeholder="e.g. +91-9876543210"
-                    className="pl-9 h-9 border-[#e2e6f0] rounded-lg text-sm bg-white"
+                    placeholder={mobileConfig.placeholder}
+                    maxLength={mobileConfig.maxLength}
+                    className="h-11 border-[#e2e6f0] rounded-lg text-sm bg-white flex-1"
+                    onKeyDown={(e) => {
+                      const allowed = /[0-9]/.test(e.key) || 
+                        ["Backspace", "Delete", "Tab", "ArrowLeft", "ArrowRight"].includes(e.key);
+                      if (!allowed) e.preventDefault();
+                    }}
                   />
                 </div>
               </div>

@@ -180,24 +180,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
             </aside>
 
             {/* Content */}
-            <div style={{ flex: 1, minWidth: 0, overflowY: "auto", paddingBottom: "24px" }}>
-                <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-sm text-gray-500 mb-4">
-                    {breadcrumbItems.map((item, index) => {
-                        const isLast = index === breadcrumbItems.length - 1;
-                        return (
-                            <div key={`${item.label}-${index}`} className="flex items-center gap-1">
-                                {index > 0 && <ChevronRight className="size-3.5 text-gray-400" />}
-                                {item.href && !isLast ? (
-                                    <Link href={item.href} className="hover:text-gray-700">
-                                        {item.label}
-                                    </Link>
-                                ) : (
-                                    <span className={cn(isLast ? "font-medium text-gray-900" : "text-gray-500")}>{item.label}</span>
-                                )}
-                            </div>
-                        );
-                    })}
-                </nav>
+            <div style={{ flex: 1, minWidth: 0, overflowY: "auto", paddingBottom: "24px", paddingLeft: "4px", paddingRight: "4px" }}>
                 {children}
             </div>
         </div>

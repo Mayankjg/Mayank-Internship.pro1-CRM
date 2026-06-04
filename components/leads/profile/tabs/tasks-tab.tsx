@@ -5,7 +5,7 @@ import type { Task } from "../types";
 
 interface TasksTabProps {
   tasks: Task[];
-  onToggle: (index: number) => void;
+  onToggle: (taskId: string) => void;
   onAdd: () => void;
 }
 
@@ -23,11 +23,11 @@ export function TasksTab({ tasks, onToggle, onAdd }: TasksTabProps) {
       {tasks.length === 0 ? (
         <div className="py-8 text-center text-sm text-muted-foreground/60">No tasks yet.</div>
       ) : (
-        tasks.map((task, index) => (
+        tasks.map((task) => (
           <Button
             className="h-auto w-full justify-start gap-[10px] rounded-none border-b border-border px-0 py-[9px] text-left shadow-none last:border-b-0 last:pb-0"
-            key={index}
-            onClick={() => onToggle(index)}
+            key={task.id}
+            onClick={() => onToggle(task.id)}
             size="sm"
             type="button"
             variant="ghost"

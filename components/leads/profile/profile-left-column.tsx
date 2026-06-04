@@ -1,6 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CardContent } from "@/components/ui/card";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   ArrowRight,
   Bell,
@@ -18,7 +19,8 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ProfileCard } from "./profile-card";
-import type { LeadInfo } from "./types";
+import { AddProductContent, AddTagContent } from "./dialogs";
+import type { LeadInfo, ProductFormData } from "./types";
 
 interface ProfileLeftColumnProps {
   lead: LeadInfo;
@@ -26,6 +28,16 @@ interface ProfileLeftColumnProps {
   onAddProduct: () => void;
   onChangePipeline: () => void;
   onAddTag: () => void;
+  addProductOpen: boolean;
+  setAddProductOpen: (open: boolean) => void;
+  productFormOpen: boolean;
+  setProductFormOpen: (open: boolean) => void;
+  onProductAdd: (data: ProductFormData) => void;
+  addTagOpen: boolean;
+  setAddTagOpen: (open: boolean) => void;
+  tagFormOpen: boolean;
+  setTagFormOpen: (open: boolean) => void;
+  onTagAdd: (tagId: string, tagName: string) => void; // Pass both ID and name
 }
 
 export function ProfileLeftColumn({
@@ -34,6 +46,16 @@ export function ProfileLeftColumn({
   onAddProduct,
   onChangePipeline,
   onAddTag,
+  addProductOpen,
+  setAddProductOpen,
+  productFormOpen,
+  setProductFormOpen,
+  onProductAdd,
+  addTagOpen,
+  setAddTagOpen,
+  tagFormOpen,
+  setTagFormOpen,
+  onTagAdd,
 }: ProfileLeftColumnProps) {
   return (
     <div className="flex flex-col gap-3">
@@ -61,7 +83,36 @@ export function ProfileLeftColumn({
       </ProfileCard>
 
       {/* Products */}
-      <ProfileCard title="Products" action="+ Add" onAction={onAddProduct}>
+      <ProfileCard 
+        title="Products" 
+        actionButton={
+          <Popover open={addProductOpen} onOpenChange={setAddProductOpen}>
+            <PopoverTrigger asChild>
+              <Button 
+                variant="link" 
+                className="h-auto p-0 text-xs text-primary hover:text-primary/80"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setAddProductOpen(true);
+                }}
+              >
+                + Add
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-80 p-0" align="start" side="bottom">
+              <AddProductContent
+                isFormOpen={productFormOpen}
+                onFormOpenChange={setProductFormOpen}
+                onAdd={(data) => {
+                  onProductAdd(data);
+                  setAddProductOpen(false);
+                }}
+                renderFormOnly={false}
+              />
+            </PopoverContent>
+          </Popover>
+        }
+      >
         {lead.products.length === 0 ? (
           <p className="text-xs text-muted-foreground/60 py-1 text-center">No products added.</p>
         ) : (
@@ -111,7 +162,36 @@ export function ProfileLeftColumn({
       </ProfileCard>
 
       {/* Tags */}
-      <ProfileCard title="Tags" action="+ Add" onAction={onAddTag}>
+      <ProfileCard 
+        title="Tags" 
+        actionButton={
+          <Popover open={addTagOpen} onOpenChange={setAddTagOpen}>
+            <PopoverTrigger asChild>
+              <Button 
+                variant="link" 
+                className="h-auto p-0 text-xs text-primary hover:text-primary/80"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setAddTagOpen(true);
+                }}
+              >
+                + Add
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-80 p-0" align="start" side="bottom">
+              <AddTagContent
+                isFormOpen={tagFormOpen}
+                onFormOpenChange={setTagFormOpen}
+                onAdd={(tagId, tagName) => {
+                  onTagAdd(tagId, tagName);
+                  setAddTagOpen(false);
+                }}
+                renderFormOnly={false}
+              />
+            </PopoverContent>
+          </Popover>
+        }
+      >
         <div className="flex flex-wrap gap-[5px]">
           {lead.tags.length === 0 ? (
             <p className="text-xs text-muted-foreground/60 py-1 w-full text-center">No tags added.</p>

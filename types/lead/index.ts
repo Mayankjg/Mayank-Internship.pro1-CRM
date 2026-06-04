@@ -31,6 +31,8 @@ export type {
   CreateLeadNotePayload,
   CreateLeadReminderPayload,
   CreateLeadTaskPayload,
+  AttachLeadProductPayload,
+  AttachLeadTagPayload,
 } from "./lead.payload";
 
 export type {

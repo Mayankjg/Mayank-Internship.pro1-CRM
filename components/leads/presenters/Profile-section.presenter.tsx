@@ -5,11 +5,12 @@ import { ProfileHero } from "@/components/leads/profile/profile-hero";
 import { ProfileLeftColumn } from "@/components/leads/profile/profile-left-column";
 import { ProfileKpiBar, ProfileTabsPanel } from "@/components/leads/profile/profile-middle-column";
 import { ProfileRightColumn } from "@/components/leads/profile/profile-right-column";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   EditContactDialog,
-  AddProductDialog,
+  AddProductContent,
   AddTaskDialog,
-  AddTagDialog,
+  AddTagContent,
   ChangePipelineDialog,
   EditReminderDialog,
 } from "@/components/leads/profile/dialogs";
@@ -41,6 +42,7 @@ export function ProfileSectionPresenter({
   onTabChange,
   onPriorityChange,
   onToggleTask,
+  onToggleReminder,
   onAddNote,
   onContactSave,
   onProductAdd,
@@ -57,7 +59,9 @@ export function ProfileSectionPresenter({
   const [addTaskOpen, setAddTaskOpen] = useState(false);
   const [changePipelineOpen, setChangePipelineOpen] = useState(false);
   const [editReminderOpen, setEditReminderOpen] = useState(false);
-  const [isAddingReminder, setIsAddingReminder] = useState(false); // Track if adding vs editing
+  const [isAddingReminder, setIsAddingReminder] = useState(false);
+  const [productFormOpen, setProductFormOpen] = useState(false); // For nested product create form
+  const [tagFormOpen, setTagFormOpen] = useState(false); // For nested tag create form
 
   // ─── Local state ──────────────────────────────────────────────────────────
   const [notes, setNotes] = useState<NoteItem[]>(initialNotes);
@@ -87,17 +91,21 @@ export function ProfileSectionPresenter({
     setNewNote("");
   }
 
-  function handleToggleReminder(id: number) {
-    setReminders((prev) => prev.map((r) => r.id === id ? { ...r, status: r.status === "done" ? "pending" : "done" } : r));
+  function handleToggleReminder(reminderId: string) {
+    // Call the parent handler which will update via API
+    onToggleReminder?.(reminderId);
   }
 
-  function handleToggleLocalTask(index: number) {
-    setLocalTasks((prev) => prev.map((t, i) => i === index ? { ...t, done: !t.done } : t));
-    onToggleTask(index);
+  function handleToggleTask(taskId: string) {
+    // Optimistically update UI
+    setLocalTasks((prev) => prev.map((t) => t.id === taskId ? { ...t, done: !t.done } : t));
+    // Call the parent handler which will update via API
+    onToggleTask(taskId);
   }
 
   function handleAddLocalTask(data: { name: string; due: string }) {
-    setLocalTasks((prev) => [...prev, { name: data.name, due: data.due || "TBD", done: false }]);
+    // Don't update local state optimistically for new tasks
+    // Let the API response update via useEffect
     onAddTask?.(data);
   }
 
@@ -128,8 +136,6 @@ export function ProfileSectionPresenter({
     <>
       {/* ─── Dialogs ──────────────────────────────────────────────────────── */}
       <EditContactDialog open={editContactOpen} onOpenChange={setEditContactOpen} initial={contactInitial} onSave={(d) => onContactSave?.(d)} />
-      <AddProductDialog open={addProductOpen} onOpenChange={setAddProductOpen} onAdd={(d) => onProductAdd?.(d)} />
-      <AddTagDialog open={addTagOpen} onOpenChange={setAddTagOpen} onAdd={(t) => onAddTag?.(t)} />
       <AddTaskDialog open={addTaskOpen} onOpenChange={setAddTaskOpen} onAdd={handleAddLocalTask} teamMembers={teamMembers} />
       <ChangePipelineDialog open={changePipelineOpen} onOpenChange={setChangePipelineOpen} initial={{ pipeline: lead.pipeline, stage: lead.stage }} onSave={(d) => onChangePipeline?.(d)} />
       <EditReminderDialog 
@@ -153,6 +159,22 @@ export function ProfileSectionPresenter({
               onAddProduct={() => setAddProductOpen(true)}
               onChangePipeline={() => setChangePipelineOpen(true)}
               onAddTag={() => setAddTagOpen(true)}
+              addProductOpen={addProductOpen}
+              setAddProductOpen={setAddProductOpen}
+              productFormOpen={productFormOpen}
+              setProductFormOpen={setProductFormOpen}
+              onProductAdd={(d) => {
+                onProductAdd?.(d);
+                setAddProductOpen(false);
+              }}
+              addTagOpen={addTagOpen}
+              setAddTagOpen={setAddTagOpen}
+              tagFormOpen={tagFormOpen}
+              setTagFormOpen={setTagFormOpen}
+              onTagAdd={(t) => {
+                onAddTag?.(t);
+                setAddTagOpen(false);
+              }}
             />
 
             <div className="flex min-w-0 flex-col gap-3">
@@ -171,7 +193,7 @@ export function ProfileSectionPresenter({
                 newNote={newNote}
                 reminders={reminders}
                 onTabChange={onTabChange}
-                onToggleTask={handleToggleLocalTask}
+                onToggleTask={handleToggleTask}
                 onAddTask={() => setAddTaskOpen(true)}
                 onNewNoteChange={setNewNote}
                 onAddNote={handleAddNote}
@@ -186,7 +208,7 @@ export function ProfileSectionPresenter({
               localTasks={localTasks}
               reminders={reminders}
               onPriorityChange={onPriorityChange}
-              onToggleTask={handleToggleLocalTask}
+              onToggleTask={handleToggleTask}
               onToggleReminder={handleToggleReminder}
               onAddTask={() => setAddTaskOpen(true)}
               onAddTag={() => setAddTagOpen(true)}

@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Loader2 } from "lucide-react";
 import type {
   ContactFormData,
   ProductFormData,
@@ -18,6 +19,14 @@ import type {
   PipelineFormData,
   ReminderFormData,
 } from "./types";
+import { useProducts, useCreateProduct } from "@/hooks/use-product";
+import { useOrgStore } from "@/stores/org-store";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { ProductFormDialogPresenter } from "@/components/products/presenters/product-form-dialog.presenter";
+import { useCategories } from "@/hooks/use-category";
+import { TagFormDialogPresenter } from "@/components/tags/presenters/tag-form-dialog.presenter";
+import { useTags, useCreateTag } from "@/hooks/use-tag";
+import { TAG_COLORS } from "@/constants/tags";
 
 // ─── Edit Contact ─────────────────────────────────────────────────────────────
 
@@ -84,55 +93,161 @@ export function EditContactDialog({
   );
 }
 
-// ─── Add Product ──────────────────────────────────────────────────────────────
+// ─── Add Product Content (used inside PopoverContent in profile-left-column) ──
 
-interface AddProductDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+interface AddProductContentProps {
   onAdd: (data: ProductFormData) => void;
+  isFormOpen: boolean;
+  onFormOpenChange: (val: boolean) => void;
+  renderFormOnly?: boolean;
 }
 
-export function AddProductDialog({ open, onOpenChange, onAdd }: AddProductDialogProps) {
-  const empty: ProductFormData = { name: "", price: "", notes: "" };
-  const [form, setForm] = useState<ProductFormData>(empty);
+export function AddProductContent({
+  onAdd,
+  isFormOpen,
+  onFormOpenChange,
+  renderFormOnly = false,
+}: AddProductContentProps) {
+  const activeOrg = useOrgStore((state) => state.activeOrg);
+  const orgId = activeOrg?.id || "";
+  
+  const productsQuery = useProducts(orgId);
+  const products = productsQuery.data?.products || [];
+  const isLoading = productsQuery.isLoading;
+  
+  const categoriesQuery = useCategories(orgId);
+  const categories = categoriesQuery.data || [];
+  
+  const createProduct = useCreateProduct(orgId);
+  
+  const [formName, setFormName] = useState("");
+  const [formSku, setFormSku] = useState("");
+  const [formPrice, setFormPrice] = useState("");
+  const [formCurrency, setFormCurrency] = useState("USD");
+  const [formUnit, setFormUnit] = useState("");
+  const [formTaxRate, setFormTaxRate] = useState("");
+  const [formDescription, setFormDescription] = useState("");
+  const [formCategoryId, setFormCategoryId] = useState<string | null>(null);
+  const [formIsRecurring, setFormIsRecurring] = useState(false);
+  const [formBillingCycle, setFormBillingCycle] = useState<string | null>(null);
+  const [formTrialDays, setFormTrialDays] = useState("");
+  const [formStockQty, setFormStockQty] = useState("");
+  const [formImageUrl, setFormImageUrl] = useState("");
+  const [formIsActive, setFormIsActive] = useState(true);
+  
+  const handleSaveProduct = async () => {
+    try {
+      await createProduct.mutateAsync({
+        name: formName,
+        sku: formSku,
+        price: Number(formPrice),
+        currency: formCurrency,
+        unit: formUnit || undefined,
+        tax_rate: formTaxRate ? Number(formTaxRate) : undefined,
+        description: formDescription || undefined,
+        category_id: formCategoryId,
+        is_recurring: formIsRecurring,
+        billing_cycle: formBillingCycle || undefined,
+        trial_days: formTrialDays ? Number(formTrialDays) : undefined,
+        stock_qty: formStockQty ? Number(formStockQty) : undefined,
+        image_url: formImageUrl || undefined,
+        is_active: formIsActive,
+      });
+      await productsQuery.refetch();
+      onFormOpenChange(false);
+      setFormName(""); setFormSku(""); setFormPrice("");
+      setFormDescription(""); setFormCategoryId(null);
+    } catch (error) {
+      console.error(error);
+    }
+  };
 
-  const field = (key: keyof ProductFormData) => ({
-    value: form[key],
-    onChange: (e: React.ChangeEvent<HTMLInputElement>) =>
-      setForm((prev) => ({ ...prev, [key]: e.target.value })),
-  });
-
-  function handleAdd() {
-    if (!form.name.trim()) return;
-    onAdd(form);
-    setForm(empty);
-    onOpenChange(false);
+  // renderFormOnly = just render the dialog, no list UI
+  if (renderFormOnly) {
+    return (
+      <ProductFormDialogPresenter
+        isOpen={isFormOpen}
+        onOpenChange={onFormOpenChange}
+        product={null}
+        categories={categories}
+        formName={formName}
+        formSku={formSku}
+        formPrice={formPrice}
+        formCurrency={formCurrency}
+        formUnit={formUnit}
+        formTaxRate={formTaxRate}
+        formDescription={formDescription}
+        formCategoryId={formCategoryId}
+        formIsRecurring={formIsRecurring}
+        formBillingCycle={formBillingCycle}
+        formTrialDays={formTrialDays}
+        formStockQty={formStockQty}
+        formImageUrl={formImageUrl}
+        formIsActive={formIsActive}
+        onFormNameChange={setFormName}
+        onFormSkuChange={setFormSku}
+        onFormPriceChange={setFormPrice}
+        onFormCurrencyChange={setFormCurrency}
+        onFormUnitChange={setFormUnit}
+        onFormTaxRateChange={setFormTaxRate}
+        onFormDescriptionChange={setFormDescription}
+        onFormCategoryIdChange={setFormCategoryId}
+        onFormIsRecurringChange={setFormIsRecurring}
+        onFormBillingCycleChange={setFormBillingCycle}
+        onFormTrialDaysChange={setFormTrialDays}
+        onFormStockQtyChange={setFormStockQty}
+        onFormImageUrlChange={setFormImageUrl}
+        onFormIsActiveChange={setFormIsActive}
+        onSubmit={handleSaveProduct}
+        isSubmitting={createProduct.isPending}
+      />
+    );
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm">
-        <DialogHeader><DialogTitle>Add Product</DialogTitle></DialogHeader>
-        <div className="grid gap-4 py-2">
-          <div className="grid gap-1.5">
-            <Label htmlFor="ap-name">Product name <span className="text-destructive">*</span></Label>
-            <Input id="ap-name" placeholder="e.g. CRM Pro Plan" {...field("name")} />
+    <div className="p-3 space-y-2">
+      <Button
+        variant="heroOutline"
+        className="w-full"
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          onFormOpenChange(true);
+        }}
+      >
+        + Create Product
+      </Button>
+      <ScrollArea className="h-64">
+        {isLoading ? (
+          <div className="flex items-center justify-center h-32 gap-2 text-sm text-muted-foreground">
+            <Loader2 className="w-4 h-4 animate-spin" />
+            Loading...
           </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="ap-price">Price / Value</Label>
-            <Input id="ap-price" placeholder="e.g. ₹5,000 / month" {...field("price")} />
+        ) : products.length === 0 ? (
+          <div className="flex items-center justify-center h-32 text-sm text-muted-foreground">
+            No products available
           </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="ap-notes">Notes</Label>
-            <Input id="ap-notes" placeholder="Any additional details…" {...field("notes")} />
+        ) : (
+          <div className="space-y-0.5 pr-2">
+            {products.map((product) => (
+              <button
+                key={product.id}
+                type="button"
+                onClick={() => onAdd({ name: product.name, price: String(product.price), notes: "", product_id: product.id })}
+                className="w-full text-left px-3 py-2 rounded-md hover:bg-muted dark:hover:bg-slate-700 transition-colors border-b-2 border-border last:border-b-0"
+              >
+                <div className="font-medium text-sm text-foreground dark:text-slate-50">
+                  {product.name}
+                </div>
+              </button>
+            ))}
           </div>
-        </div>
-        <DialogFooter>
-          <Button variant="outline" type="button" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button type="button" onClick={handleAdd} disabled={!form.name.trim()}>Add product</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        )}
+      </ScrollArea>
+      <div className="text-xs text-muted-foreground dark:text-slate-400 border-t border-border dark:border-slate-700 pt-2">
+        Click a product to add it to this lead
+      </div>
+    </div>
   );
 }
 
@@ -238,32 +353,117 @@ export function ChangePipelineDialog({ open, onOpenChange, initial, onSave }: Ch
   );
 }
 
-// ─── Add Tag ──────────────────────────────────────────────────────────────────
+// ─── Add Tag Content (used inside PopoverContent in profile-left-column) ──────
 
-interface AddTagDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  onAdd: (tag: string) => void;
+interface AddTagContentProps {
+  onAdd: (tagId: string, tagName: string) => void; // Pass both ID and name
+  isFormOpen: boolean;
+  onFormOpenChange: (val: boolean) => void;
+  renderFormOnly?: boolean;
 }
 
-export function AddTagDialog({ open, onOpenChange, onAdd }: AddTagDialogProps) {
-  const [tag, setTag] = useState("");
+export function AddTagContent({
+  onAdd,
+  isFormOpen,
+  onFormOpenChange,
+  renderFormOnly = false,
+}: AddTagContentProps) {
+  const activeOrg = useOrgStore((state) => state.activeOrg);
+  const orgId = activeOrg?.id || "";
+  
+  const tagsQuery = useTags(orgId);
+  const tags = tagsQuery.data || [];
+  const isLoading = tagsQuery.isLoading;
+  
+  const createTag = useCreateTag(orgId);
+  
+  const [formName, setFormName] = useState("");
+  const [formColor, setFormColor] = useState(TAG_COLORS[0]);
+  const [formDescription, setFormDescription] = useState("");
+  
+  const handleSaveTag = async () => {
+    await createTag.mutateAsync({
+      name: formName.trim(),
+      slug: formName.toLowerCase().replace(/\s+/g, "-"),
+      color: formColor,
+      description: formDescription || undefined,
+    });
+    await tagsQuery.refetch();
+    setFormName("");
+    setFormDescription("");
+    onFormOpenChange(false);
+  };
+
+  if (renderFormOnly) {
+    return (
+      <TagFormDialogPresenter
+        isOpen={isFormOpen}
+        onOpenChange={onFormOpenChange}
+        tag={null}
+        formName={formName}
+        formColor={formColor}
+        formDescription={formDescription}
+        onFormNameChange={setFormName}
+        onFormColorChange={setFormColor}
+        onFormDescriptionChange={setFormDescription}
+        onSubmit={handleSaveTag}
+        isSubmitting={createTag.isPending}
+      />
+    );
+  }
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm">
-        <DialogHeader><DialogTitle>Add Tag</DialogTitle></DialogHeader>
-        <div className="grid gap-4 py-2">
-          <div className="grid gap-1.5">
-            <Label>Tag Name <span className="text-destructive">*</span></Label>
-            <Input placeholder="e.g. VIP" value={tag} onChange={e => setTag(e.target.value)} />
+    <div className="p-3 space-y-2">
+      <Button
+        variant="heroOutline"
+        className="w-full"
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          onFormOpenChange(true);
+        }}
+      >
+        + Create Tag
+      </Button>
+      <ScrollArea className="h-56">
+        {isLoading ? (
+          <div className="flex items-center justify-center h-24 gap-2 text-sm text-muted-foreground">
+            <Loader2 className="w-4 h-4 animate-spin" />
+            Loading...
           </div>
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={() => { if (tag.trim()) { onAdd(tag); setTag(""); onOpenChange(false); } }} disabled={!tag.trim()}>Add Tag</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        ) : tags.length === 0 ? (
+          <div className="flex items-center justify-center h-24 text-sm text-muted-foreground">
+            No tags available
+          </div>
+        ) : (
+          <div className="space-y-0.5 pr-2">
+            {tags.map((tag) => (
+              <button
+                key={tag.id}
+                type="button"
+                onClick={() => onAdd(tag.id, tag.name)}
+                className="w-full text-left px-3 py-2 rounded-md hover:bg-muted dark:hover:bg-slate-700 transition-colors border-b-2 border-border last:border-b-0"
+              >
+                <div className="flex items-center gap-2">
+                  {tag.color && (
+                    <span
+                      className="w-2.5 h-2.5 rounded-full shrink-0"
+                      style={{ backgroundColor: tag.color }}
+                    />
+                  )}
+                  <span className="font-medium text-sm text-foreground dark:text-slate-50">
+                    {tag.name}
+                  </span>
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+      </ScrollArea>
+      <div className="text-xs text-muted-foreground dark:text-slate-400 border-t border-border dark:border-slate-700 pt-2">
+        Click a tag to add it to this lead
+      </div>
+    </div>
   );
 }
 

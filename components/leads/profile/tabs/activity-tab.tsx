@@ -1,3 +1,5 @@
+import type { TimelineGroup } from '../types';
+
 export function ActivityTab({ timeline }: { timeline: TimelineGroup[] }) {
   if (timeline.length === 0) {
     return (

@@ -158,7 +158,7 @@ export function RegisterForm() {
 
           <div>
             <label htmlFor="phone" className="block text-sm font-medium text-foreground mb-2">
-              Phone (optional)
+              Phone
             </label>
             <div className="flex gap-2">
               <div className="w-28 flex-shrink-0">

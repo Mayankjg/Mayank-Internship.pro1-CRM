@@ -96,3 +96,19 @@ export interface CreateLeadTaskPayload {
   priority?:    string;   // "high" | "medium" | "low"
   assigned_to?: string;
 }
+
+// ─── POST /v1/organizations/:orgId/leads/:leadId/products ────────────────────
+
+export interface AttachLeadProductPayload {
+  product_id:  string;
+  quantity?:   number;
+  unit_price?: number;
+  discount?:   number;
+  note?:       string;
+}
+
+// ─── POST /v1/organizations/:orgId/leads/:leadId/tags ────────────────────────
+
+export interface AttachLeadTagPayload {
+  tag_id: string;  // Tag UUID
+}

@@ -16,3 +16,5 @@ export * from "./invite";
 export * from "./tag";
 export * from "./role";
 export * from "./member";
+export * from "./reminder";
+export * from "./task";

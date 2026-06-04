@@ -27,6 +27,8 @@ export {
   type CreateLeadNotePayload,
   type CreateLeadReminderPayload,
   type CreateLeadTaskPayload,
+  type AttachLeadProductPayload,
+  type AttachLeadTagPayload,
 };
 
 /* =========================
@@ -304,5 +306,81 @@ export function useCreateLeadTask(orgId: string, leadId: string) {
       ? toUILeadTask(mutation.data.data.task)
       : null,
     isCreating: mutation.isPending,
+  };
+}
+
+/* =========================
+   useAttachLeadProduct
+   POST /v1/organizations/:orgId/leads/:leadId/products
+========================= */
+
+export function useAttachLeadProduct(orgId: string, leadId: string) {
+  const queryClient = useQueryClient();
+
+  const mutation = useMutation({
+    mutationFn: async (payload: AttachLeadProductPayload) => {
+      const res = await leadService.attachProduct(orgId, leadId, payload);
+
+      if (!res.data.success) {
+        const error: any = new Error(res.data.message ?? "Failed to attach product");
+        error.response = { status: 400, data: { success: false, message: res.data.message } };
+        throw error;
+      }
+
+      return res.data;
+    },
+
+    onSuccess: (response) => {
+      queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, leadId) });
+      queryClient.invalidateQueries({ queryKey: leadKeys.lists(orgId) });
+      toast.success(response.message ?? "Product added successfully.");
+    },
+
+    onError: (error) => {
+      toast.error(getUserFriendlyError(error, "attachProduct"));
+    },
+  });
+
+  return {
+    ...mutation,
+    isAttaching: mutation.isPending,
+  };
+}
+
+/* =========================
+   useAttachLeadTag
+   POST /v1/organizations/:orgId/leads/:leadId/tags
+========================= */
+
+export function useAttachLeadTag(orgId: string, leadId: string) {
+  const queryClient = useQueryClient();
+
+  const mutation = useMutation({
+    mutationFn: async (payload: AttachLeadTagPayload) => {
+      const res = await leadService.attachTag(orgId, leadId, payload);
+
+      if (!res.data.success) {
+        const error: any = new Error(res.data.message ?? "Failed to attach tag");
+        error.response = { status: 400, data: { success: false, message: res.data.message } };
+        throw error;
+      }
+
+      return res.data;
+    },
+
+    onSuccess: (response) => {
+      queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, leadId) });
+      queryClient.invalidateQueries({ queryKey: leadKeys.lists(orgId) });
+      toast.success(response.message ?? "Tag added successfully.");
+    },
+
+    onError: (error) => {
+      toast.error(getUserFriendlyError(error, "attachTag"));
+    },
+  });
+
+  return {
+    ...mutation,
+    isAttaching: mutation.isPending,
   };
 }
