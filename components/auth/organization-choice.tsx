@@ -2,15 +2,22 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Building2, Users } from "lucide-react";
+import { Building2, Users, LogOut } from "lucide-react";
 import { AuthCard } from "./auth-card";
 import { CreateOrganizationForm } from "./create-organization-form";
 import { JoinOrganizationForm } from "./join-organization-form";
+import { useLogout } from "@/hooks/use-auth";
+import { Button } from "@/components/ui/button";
 
 type ViewMode = "choice" | "create" | "join";
 
 export function OrganizationChoice() {
   const [viewMode, setViewMode] = useState<ViewMode>("choice");
+  const logoutMutation = useLogout();
+
+  const handleLogout = () => {
+    logoutMutation.mutate();
+  };
 
   if (viewMode === "create") {
     return <CreateOrganizationForm onBack={() => setViewMode("choice")} />;
@@ -26,13 +33,26 @@ export function OrganizationChoice() {
         initial={{ opacity: 0, y: 4 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3 }}
+        className="flex items-start justify-between gap-4"
       >
-        <h2 className="text-3xl font-bold tracking-tight text-foreground">
-          Organization Setup
-        </h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Create your own organization or join an existing one
-        </p>
+        <div className="flex-1">
+          <h2 className="text-3xl font-bold tracking-tight text-foreground">
+            Organization Setup
+          </h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Create your own organization or join an existing one
+          </p>
+        </div>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={handleLogout}
+          disabled={logoutMutation.isPending}
+          className="text-primary hover:text-primary hover:bg-primary/10 flex items-center gap-2 shrink-0"
+        >
+          <LogOut className="h-4 w-4" />
+          {logoutMutation.isPending ? "Logging out..." : "Logout"}
+        </Button>
       </motion.div>
 
       <motion.div

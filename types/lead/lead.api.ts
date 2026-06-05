@@ -1,6 +1,16 @@
 import type { PaginationData } from "@/types/common";
 import type { LeadStatus } from "./lead.constants";
 
+// ─── Lead tag (embedded in detail response) ───────────────────────────────────
+
+export interface LeadTagData {
+  id:          string;
+  name:        string;
+  slug:        string;
+  description: string | null;
+  color:       string;
+}
+
 // ─── Lead product — LIST shape ────────────────────────────────────────────────
 
 export interface LeadListProductData {
@@ -17,32 +27,32 @@ export interface LeadListProductData {
 }
 
 // ─── Lead product — FULL shape ────────────────────────────────────────────────
+// Returned by: POST /leads, POST /leads/:id/products, PATCH /leads/:id/status
 
 export interface LeadProductData {
-  id:                  string;
-  entity_type:         string;
-  entity_id:           string;
-  product_id:          string;
-  product_name:        string;
-  sku:                 string;
-  unit_price_default:  string;
-  currency:            string;
-  billing_cycle:       string | null;
-  is_recurring:        0 | 1;
-  quantity:            string;
-  override_price:      string | null;
-  discount:            string | null;
-  note:                string | null;
-  created_at:          string;
-  total_price:         string;
+  id:                 string;
+  entity_type:        string;
+  entity_id:          string;
+  product_id:         string;
+  product_name:       string;
+  sku:                string;
+  unit_price_default: string;
+  currency:           string;
+  billing_cycle:      string;        // API always returns a string e.g. "one_time"
+  is_recurring:       0 | 1;
+  quantity:           string;
+  override_price:     string | null;
+  discount:           string;        // always a string e.g. "0.00"
+  note:               string | null;
+  created_at:         string;
+  total_price:        string;
 }
 
 // ─── Lead activity ────────────────────────────────────────────────────────────
-// Returned in GET /leads/:id activities array and GET /leads/:id/activities
 
 export interface LeadActivityData {
   id:                  string;
-  action:              string;               // "lead.created" | "lead.assigned" etc.
+  action:              string;
   description:         string;
   metadata:            Record<string, unknown>;
   created_at:          string;
@@ -52,8 +62,6 @@ export interface LeadActivityData {
 }
 
 // ─── Lead note ────────────────────────────────────────────────────────────────
-// Items in the notes[] array on GET /leads/:id
-// Also returned by POST /leads/:leadId/notes
 
 export interface LeadNoteData {
   id:              string;
@@ -77,7 +85,7 @@ export interface LeadReminderData {
   title:            string;
   description:      string | null;
   remind_at:        string;
-  status:           string;           // "pending" | "completed"
+  status:           string;
   assigned_to:      string | null;
   assigned_to_name: string | null;
   created_by:       string;
@@ -97,8 +105,8 @@ export interface LeadTaskData {
   title:            string;
   description:      string | null;
   due_at:           string | null;
-  priority:         string;           // "high" | "medium" | "low"
-  status:           string;           // "pending" | "completed"
+  priority:         string;
+  status:           string;
   assigned_to:      string | null;
   assigned_to_name: string | null;
   created_by:       string;
@@ -109,7 +117,6 @@ export interface LeadTaskData {
 }
 
 // ─── Base lead entity ─────────────────────────────────────────────────────────
-// notes here is the lead's own text field (string) — NOT the notes array in detail
 
 export interface LeadData {
   id:               string;
@@ -118,8 +125,8 @@ export interface LeadData {
   contact_name:     string | null;
   contact_email:    string | null;
   contact_company:  string | null;
-  contact_phone:    string | null;    // added
-  contact_website:  string | null;    // added
+  contact_phone:    string | null;
+  contact_website:  string | null;
   assigned_to:      string | null;
   assigned_to_name: string | null;
   title:            string;
@@ -130,8 +137,8 @@ export interface LeadData {
   budget:           string | null;
   currency:         string | null;
   expected_close:   string | null;
-  notes:            string | null;    // lead's own text notes
-  meta:             Record<string, unknown> | null;
+  notes:            string | null;
+  meta:             Record<string, string> | null;  // API values are always strings
   created_at:       string;
   updated_at:       string;
 }
@@ -143,19 +150,18 @@ export interface LeadListItem extends LeadData {
 }
 
 // ─── Lead with full products ──────────────────────────────────────────────────
-// Used by create and update responses
+// Used by: POST /leads, PATCH /leads/:id/status
 
 export interface LeadWithProductsData extends LeadData {
   products: LeadProductData[];
 }
 
 // ─── Lead detail ──────────────────────────────────────────────────────────────
-// GET /leads/:id — `notes` is an array of note objects here, NOT a string
-// Uses Omit to override the string notes field from LeadData
+// GET /leads/:id — notes is LeadNoteData[], not string
 
 export interface LeadDetailData extends Omit<LeadWithProductsData, "notes"> {
-  notes:               LeadNoteData[];       // overrides string | null
-  tags:                Record<string, unknown>[];
+  notes:               LeadNoteData[];
+  tags:                LeadTagData[];          // proper tag shape
   reminders:           LeadReminderData[];
   tasks:               LeadTaskData[];
   activities:          LeadActivityData[];
@@ -203,6 +209,12 @@ export interface UpdateLeadData {
   lead: LeadWithProductsData;
 }
 
+// ─── PATCH /v1/organizations/:orgId/leads/:leadId/status → data ──────────────
+
+export interface ChangeLeadStatusData {
+  lead: LeadWithProductsData;
+}
+
 // ─── GET /v1/organizations/:orgId/leads/:id/activities → data ────────────────
 
 export interface ListLeadActivitiesData {
@@ -226,4 +238,17 @@ export interface CreateLeadReminderData {
 
 export interface CreateLeadTaskData {
   task: LeadTaskData;
+}
+
+// ─── POST /v1/organizations/:orgId/leads/:leadId/products → data ─────────────
+
+export interface AttachLeadProductData {
+  product: LeadProductData;
+}
+
+// ─── POST /v1/organizations/:orgId/lead/:leadId/tags → data ──────────────────
+// Returns the full updated tag list on the lead
+
+export interface AddLeadTagData {
+  tags: LeadTagData[];
 }

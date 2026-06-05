@@ -2,41 +2,50 @@
  * Shapes of the `data` field inside ApiResponse<T> for tag endpoints.
  */
 
-// ─── Tag entity (list) ────────────────────────────────────────────────────────
-// usage_count is present in list response only
+// ─── Tag entity (single) ──────────────────────────────────────────────────────
+// Returned by: POST, PATCH, GET /tags/:id
 
-export interface TagData {
+export interface TagEntity {
   id:              string;
   organization_id: string;
   name:            string;
   slug:            string;
   description:     string | null;
-  color:           string | null;
+  color:           string;
   created_at:      string;
-  usage_count:     number;      // only in list — tracks how many records use this tag
 }
 
-// ─── Tag entity (create) ──────────────────────────────────────────────────────
-// Same as TagData but without usage_count — newly created tag has no usage yet
+// ─── Tag entity (list item) ───────────────────────────────────────────────────
+// Extends TagEntity with usage_count — only present in list response
 
-export interface CreatedTagData {
-  id:              string;
-  organization_id: string;
-  name:            string;
-  slug:            string;
-  description:     string | null;
-  color:           string | null;
-  created_at:      string;
+export interface TagListItem extends TagEntity {
+  usage_count: number;
 }
 
 // ─── GET /v1/organizations/:orgId/tags/ → data ───────────────────────────────
 
 export interface ListTagsData {
-  tags: TagData[];
+  tags: TagListItem[];
 }
 
 // ─── POST /v1/organizations/:orgId/tags/ → data ──────────────────────────────
 
 export interface CreateTagData {
-  tag: CreatedTagData;
+  tag: TagEntity;
 }
+
+// ─── PATCH /v1/organizations/:orgId/tags/:id → data ──────────────────────────
+
+export interface UpdateTagData {
+  tag: TagEntity;
+}
+
+// ─── GET /v1/organizations/:orgId/tags/:id → data ────────────────────────────
+
+export interface GetTagData {
+  tag: TagEntity;
+}
+
+// ─── DELETE /v1/organizations/:orgId/tags/:id → data ─────────────────────────
+
+export type DeleteTagData = Record<string, never>;

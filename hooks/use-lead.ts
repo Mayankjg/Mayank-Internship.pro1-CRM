@@ -5,9 +5,12 @@ import {
   type ListLeadsParams,
   type CreateLeadPayload,
   type UpdateLeadPayload,
+  type ChangeLeadStatusPayload,
   type CreateLeadNotePayload,
   type CreateLeadReminderPayload,
   type CreateLeadTaskPayload,
+  type AttachLeadProductPayload,
+  type AttachLeadTagPayload,
 } from "@/services/lead-service";
 import {
   toUILeadListItem,
@@ -17,6 +20,8 @@ import {
   toUILeadNote,
   toUILeadReminder,
   toUILeadTask,
+  toUILeadProduct,
+  toUILeadTag,
 } from "@/types";
 import { getUserFriendlyError } from "@/lib/errors";
 
@@ -24,6 +29,7 @@ export {
   type ListLeadsParams,
   type CreateLeadPayload,
   type UpdateLeadPayload,
+  type ChangeLeadStatusPayload,
   type CreateLeadNotePayload,
   type CreateLeadReminderPayload,
   type CreateLeadTaskPayload,
@@ -69,7 +75,6 @@ export function useLeads(orgId: string, params?: ListLeadsParams) {
 /* =========================
    useLead
    GET /v1/organizations/:orgId/leads/:id
-   Returns UILeadDetail — notes[], reminders[], tasks[], activities[].
 ========================= */
 
 export function useLead(orgId: string, id: string) {
@@ -149,7 +154,6 @@ export function useCreateLead(orgId: string) {
 /* =========================
    useUpdateLead
    PATCH /v1/organizations/:orgId/leads/:id
-   id passed inside mutateAsync — one hook handles all leads in the org.
 ========================= */
 
 export function useUpdateLead(orgId: string) {
@@ -189,6 +193,53 @@ export function useUpdateLead(orgId: string) {
 }
 
 /* =========================
+   useUpdateLeadStatus
+   PATCH /v1/organizations/:orgId/leads/:leadId/status
+========================= */
+
+export function useUpdateLeadStatus(orgId: string) {
+  const queryClient = useQueryClient();
+
+  const mutation = useMutation({
+    mutationFn: async ({
+      leadId,
+      payload,
+    }: {
+      leadId:  string;
+      payload: ChangeLeadStatusPayload;
+    }) => {
+      const res = await leadService.updateStatus(orgId, leadId, payload);
+
+      if (!res.data.success) {
+        const error: any = new Error(res.data.message ?? "Failed to update lead status");
+        error.response = { status: 400, data: { success: false, message: res.data.message } };
+        throw error;
+      }
+
+      return res.data;
+    },
+
+    onSuccess: (response, variables) => {
+      queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, variables.leadId) });
+      queryClient.invalidateQueries({ queryKey: leadKeys.lists(orgId) });
+      toast.success(response.message ?? "Lead status updated successfully.");
+    },
+
+    onError: (error) => {
+      toast.error(getUserFriendlyError(error, "updateLeadStatus"));
+    },
+  });
+
+  return {
+    ...mutation,
+    updatedLead: mutation.data
+      ? toUILeadWithProducts(mutation.data.data.lead)
+      : null,
+    isUpdating: mutation.isPending,
+  };
+}
+
+/* =========================
    useCreateLeadNote
    POST /v1/organizations/:orgId/leads/:leadId/notes
 ========================= */
@@ -210,7 +261,6 @@ export function useCreateLeadNote(orgId: string, leadId: string) {
     },
 
     onSuccess: (response) => {
-      // Refetch lead detail so notes array updates
       queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, leadId) });
       toast.success(response.message ?? "Note added successfully.");
     },
@@ -343,13 +393,16 @@ export function useAttachLeadProduct(orgId: string, leadId: string) {
 
   return {
     ...mutation,
+    attachedProduct: mutation.data
+      ? toUILeadProduct(mutation.data.data.product)
+      : null,
     isAttaching: mutation.isPending,
   };
 }
 
 /* =========================
    useAttachLeadTag
-   POST /v1/organizations/:orgId/leads/:leadId/tags
+   POST /v1/organizations/:orgId/lead/:leadId/tags
 ========================= */
 
 export function useAttachLeadTag(orgId: string, leadId: string) {
@@ -381,6 +434,9 @@ export function useAttachLeadTag(orgId: string, leadId: string) {
 
   return {
     ...mutation,
+    attachedTags: mutation.data
+      ? mutation.data.data.tags.map(toUILeadTag)
+      : null,
     isAttaching: mutation.isPending,
   };
 }

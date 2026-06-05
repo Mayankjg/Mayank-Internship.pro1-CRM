@@ -3,7 +3,6 @@
 import { useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { registerSchema, type RegisterFormData } from "@/lib/validators/auth";
@@ -19,7 +18,6 @@ import { COUNTRY_CODES } from "@/config/constants";
 export function RegisterForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [globalError, setGlobalError] = useState<string | null>(null);
-  const router = useRouter();
   const registerMutation = useRegister();
 
   // Phone configuration state
@@ -44,7 +42,16 @@ export function RegisterForm() {
 
   const onSubmit = (data: RegisterFormData) => {
     setGlobalError(null);
-    registerMutation.mutate(data);
+    
+    // Combine country_code and phone into a single phone field for backend
+    const submissionData = {
+      name: data.name,
+      email: data.email,
+      password: data.password,
+      phone: data.phone?.trim() ? `${data.country_code}${data.phone.trim()}` : "",
+    };
+    
+    registerMutation.mutate(submissionData);
   };
 
   // Password strength calculation

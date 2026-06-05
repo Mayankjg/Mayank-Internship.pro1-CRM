@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export const LEAD_TABS = [
@@ -73,11 +74,8 @@ export function LeadTabsPresenter({
       
       {/* Add Lead Button */}
       {onAddLeadClick && (
-        <Button
-          onClick={onAddLeadClick}
-          className="bg-[#00b87a] hover:bg-[#00a36c] text-white shadow-sm"
-        >
-          + Add Lead
+        <Button onClick={onAddLeadClick}>
+          <Plus className="h-4 w-4 mr-1" /> Add Lead
         </Button>
       )}
     </div>

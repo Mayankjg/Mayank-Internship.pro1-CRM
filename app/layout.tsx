@@ -20,8 +20,18 @@ const dmSerifDisplay = DM_Serif_Display({
 });
 
 export const metadata: Metadata = {
-  title: "CRM - Customer Relationship Management",
-  description: "Manage your customer relationships efficiently",
+  title: "FoodChow CRM - Customer Relationship Management",
+  description: "AI-powered CRM designed for high-performance sales teams",
+  icons: {
+    icon: [
+      {
+        url: "/Foodchow CRM Logo.png",
+        type: "image/png",
+      },
+    ],
+    shortcut: "/Foodchow CRM Logo.png",
+    apple: "/Foodchow CRM Logo.png",
+  },
 };
 
 export default function RootLayout({

@@ -132,6 +132,29 @@ export function ProfileSectionPresenter({
     setEditReminderOpen(true);
   };
 
+  // Handlers for Quick Actions (right column) - open centered dialogs directly
+  const handleQuickActionAddTag = () => {
+    setTagFormOpen(true);
+  };
+
+  const handleQuickActionAddProduct = () => {
+    setProductFormOpen(true);
+  };
+
+  const handleQuickActionAddNote = () => {
+    // Switch to Notes tab when "Add Note" is clicked from Quick Actions
+    onTabChange('Notes');
+  };
+
+  // Handlers for Left Column - open popovers
+  const handleLeftColumnAddTag = () => {
+    setAddTagOpen(true);
+  };
+
+  const handleLeftColumnAddProduct = () => {
+    setAddProductOpen(true);
+  };
+
   return (
     <>
       {/* ─── Dialogs ──────────────────────────────────────────────────────── */}
@@ -146,6 +169,26 @@ export function ProfileSectionPresenter({
         teamMembers={teamMembers}
         isAdding={isAddingReminder}
       />
+      
+      {/* Product and Tag create dialogs - rendered at top level for proper centering */}
+      <AddProductContent
+        isFormOpen={productFormOpen}
+        onFormOpenChange={setProductFormOpen}
+        onAdd={(d) => {
+          onProductAdd?.(d);
+          setAddProductOpen(false);
+        }}
+        renderFormOnly={true}
+      />
+      <AddTagContent
+        isFormOpen={tagFormOpen}
+        onFormOpenChange={setTagFormOpen}
+        onAdd={(tagId, tagName) => {
+          onAddTag?.(tagId, tagName);
+          setAddTagOpen(false);
+        }}
+        renderFormOnly={true}
+      />
 
       {/* ─── Layout ───────────────────────────────────────────────────────── */}
       <div style={{ transform: "scale(0.95)", transformOrigin: "top left", width: `${(1 / 0.95) * 100}%`, fontWeight: 500 }}>
@@ -156,9 +199,9 @@ export function ProfileSectionPresenter({
             <ProfileLeftColumn
               lead={lead}
               onEditContact={() => setEditContactOpen(true)}
-              onAddProduct={() => setAddProductOpen(true)}
+              onAddProduct={handleLeftColumnAddProduct}
               onChangePipeline={() => setChangePipelineOpen(true)}
-              onAddTag={() => setAddTagOpen(true)}
+              onAddTag={handleLeftColumnAddTag}
               addProductOpen={addProductOpen}
               setAddProductOpen={setAddProductOpen}
               productFormOpen={productFormOpen}
@@ -171,8 +214,8 @@ export function ProfileSectionPresenter({
               setAddTagOpen={setAddTagOpen}
               tagFormOpen={tagFormOpen}
               setTagFormOpen={setTagFormOpen}
-              onTagAdd={(t) => {
-                onAddTag?.(t);
+              onTagAdd={(tagId, tagName) => {
+                onAddTag?.(tagId, tagName);
                 setAddTagOpen(false);
               }}
             />
@@ -211,8 +254,9 @@ export function ProfileSectionPresenter({
               onToggleTask={handleToggleTask}
               onToggleReminder={handleToggleReminder}
               onAddTask={() => setAddTaskOpen(true)}
-              onAddTag={() => setAddTagOpen(true)}
-              onAddProduct={() => setAddProductOpen(true)}
+              onAddTag={handleQuickActionAddTag}
+              onAddProduct={handleQuickActionAddProduct}
+              onAddNote={handleQuickActionAddNote}
               onAddReminder={handleOpenAddReminder}
               onChangePipeline={() => setChangePipelineOpen(true)}
               onQuickAction={onQuickAction}

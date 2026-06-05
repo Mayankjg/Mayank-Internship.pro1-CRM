@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { memo, useState } from "react";
 import { cn } from "@/lib/utils";
@@ -174,9 +175,16 @@ export const DashboardSidebar = memo(function DashboardSidebar() {
       <aside className="hidden md:flex fixed left-0 top-0 z-40 h-screen w-[70px] bg-[#2B323A] flex-col">
         {/* Top Fixed Logo */}
         <div className="h-14 flex items-center justify-center border-b border-gray-700 flex-shrink-0">
-          <Link href="/dashboard">
-            <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center">
-              <span className="text-white font-bold text-lg">C</span>
+          <Link href="/dashboard" className="flex items-center justify-center">
+            <div className="w-10 h-10 flex items-center justify-center">
+              <Image
+                src="/Foodchow CRM Logo.png"
+                alt="FoodChow CRM"
+                width={40}
+                height={40}
+                className="w-10 h-10 object-contain"
+                priority
+              />
             </div>
           </Link>
         </div>
@@ -200,11 +208,15 @@ export const DashboardSidebar = memo(function DashboardSidebar() {
 
           <div className="flex flex-col h-full">
             {/* Top Fixed Logo */}
-            <div className="flex items-center gap-2 p-4 border-b border-slate-200 dark:border-slate-700 flex-shrink-0">
-              <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center">
-                <span className="text-white font-bold text-lg">C</span>
-              </div>
-              <span className="font-semibold text-lg text-slate-900 dark:text-slate-50">CRM</span>
+            <div className="flex items-center gap-3 p-4 border-b border-slate-200 dark:border-slate-700 flex-shrink-0">
+              <Image
+                src="/Foodchow CRM Logo.png"
+                alt="FoodChow CRM"
+                width={140}
+                height={40}
+                className="h-10 w-auto object-contain"
+                priority
+              />
             </div>
 
             {/* Scrollable Navigation Only */}

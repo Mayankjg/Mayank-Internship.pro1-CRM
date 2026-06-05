@@ -81,20 +81,16 @@ export function AuthBrandingPanel() {
                         variants={itemVariants}
                         className="flex items-center gap-3 mb-8"
                     >
-                        <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-2xl border border-white/15 bg-white/5 shadow-lg shadow-black/25 ring-1 ring-white/10 backdrop-blur-sm">
+                        <div className="relative h-12 shrink-0">
                             <Image
-                                src="/favicon.ico"
-                                alt=""
-                                width={48}
+                                src="/Foodchow CRM Logo.png"
+                                alt="FoodChow Sales CRM"
+                                width={180}
                                 height={48}
-                                className="size-full object-contain p-1"
-                                unoptimized
+                                className="h-12 w-auto object-contain"
                                 priority
                             />
                         </div>
-                        <h1 className="text-2xl font-bold tracking-tight text-white">
-                            FoodChow Sales CRM
-                        </h1>
                     </motion.div>
 
                     <motion.h2

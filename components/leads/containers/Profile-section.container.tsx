@@ -4,18 +4,20 @@ import { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { ProfileSectionPresenter } from '../presenters/Profile-section.presenter';
-import { 
-  useLead, 
-  useCreateLeadTask, 
-  useCreateLeadReminder, 
-  useCreateLeadNote, 
+import {
+  useLead,
+  useCreateLeadTask,
+  useCreateLeadReminder,
+  useCreateLeadNote,
   useAttachLeadProduct,
   useAttachLeadTag,
+  useUpdateLeadStatus,
 } from '@/hooks/use-lead';
 import { useMarkTaskDone } from '@/hooks/use-task';
 import { useMarkReminderDone } from '@/hooks/use-reminder';
 import { useMembers } from '@/hooks/use-member';
 import { useOrgStore } from '@/stores/org-store';
+import type { LeadStatus } from '@/types/lead';
 import type {
   TaskFormData,
   ReminderFormData,
@@ -70,9 +72,9 @@ const getScoreLabel = (score: number | null): string => {
 // ─── Container ────────────────────────────────────────────────────────────────
 
 export function ProfileSectionContainer() {
-  const router  = useRouter();
-  const params  = useParams();
-  const leadId  = params.id as string;
+  const router = useRouter();
+  const params = useParams();
+  const leadId = params.id as string;
 
   const activeOrg = useOrgStore((state) => state.activeOrg);
   const orgId     = activeOrg?.id || '';
@@ -85,6 +87,7 @@ export function ProfileSectionContainer() {
   const markReminderDone = useMarkReminderDone(orgId);
   const attachProduct    = useAttachLeadProduct(orgId, leadId);
   const attachTag        = useAttachLeadTag(orgId, leadId);
+  const updateStatus     = useUpdateLeadStatus(orgId); // leadId passed per-call now
 
   const { data: membersData } = useMembers(orgId);
   const teamMembers = (membersData?.members || []).map((m) => ({
@@ -95,8 +98,8 @@ export function ProfileSectionContainer() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('Overview');
   const [priority, setPriority]   = useState<Priority>('Warm');
 
-  // ── Task toggle ──────────────────────────────────────────────────────────────
-  // Takes the task UUID directly — no index, no array lookup needed
+  // ── Task toggle ───────────────────────────────────────────────────────────────
+
   const toggleTask = async (taskId: string) => {
     if (!lead) return;
 
@@ -111,7 +114,7 @@ export function ProfileSectionContainer() {
   };
 
   // ── Reminder toggle ───────────────────────────────────────────────────────────
-  // Takes the reminder UUID directly — no hash conversion, no derived array lookup
+
   const handleToggleReminder = async (reminderId: string) => {
     if (!lead) return;
 
@@ -124,6 +127,8 @@ export function ProfileSectionContainer() {
       console.error('Failed to mark reminder as done:', error);
     }
   };
+
+  // ── Add task ──────────────────────────────────────────────────────────────────
 
   const handleAddTask = async (taskData: TaskFormData) => {
     try {
@@ -138,6 +143,8 @@ export function ProfileSectionContainer() {
       console.error('Failed to create task:', error);
     }
   };
+
+  // ── Add reminder ──────────────────────────────────────────────────────────────
 
   const handleAddReminder = async (reminderData: ReminderFormData) => {
     try {
@@ -154,6 +161,8 @@ export function ProfileSectionContainer() {
     }
   };
 
+  // ── Add note ──────────────────────────────────────────────────────────────────
+
   const handleAddNote = async (content: string) => {
     if (!content.trim()) return;
     try {
@@ -163,53 +172,64 @@ export function ProfileSectionContainer() {
     }
   };
 
-  const handleAddProduct = async (productData: { name: string; price: string; notes: string; product_id?: string }) => {
+  // ── Add product ───────────────────────────────────────────────────────────────
+
+  const handleAddProduct = async (productData: {
+    name:       string;
+    price:      string;
+    notes:      string;
+    product_id?: string;
+  }) => {
     if (!lead || !productData.product_id) {
       toast.error('Product ID is required');
       return;
     }
+
+    const productExists = lead.products.some((p) => p.product_id === productData.product_id);
+    if (productExists) {
+      toast.info(`Product "${productData.name}" is already added`);
+      return;
+    }
+
     try {
-      // Check if product already exists
-      const productExists = lead.products.some((p) => p.product_id === productData.product_id);
-      if (productExists) {
-        toast.info(`Product "${productData.name}" is already added`);
-        return;
-      }
-      
-      // Attach the product using the dedicated endpoint
       await attachProduct.mutateAsync({
         product_id: productData.product_id,
-        quantity: 1,
+        quantity:   1,
       });
-      
-      // Toast is handled by the hook's onSuccess
-      
     } catch (error) {
       console.error('Failed to add product:', error);
-      // Error toast is handled by the hook's onError
     }
   };
 
+  // ── Add tag ───────────────────────────────────────────────────────────────────
+
   const handleAddTag = async (tagId: string, tagName: string) => {
     if (!lead) return;
+
+    const tagExists = lead.tags.some((t) => t.id === tagId);
+    if (tagExists) {
+      toast.info(`Tag "${tagName}" already exists`);
+      return;
+    }
+
     try {
-      // Check if tag already exists
-      const tagExists = lead.tags.some((t) => t.id === tagId);
-      if (tagExists) {
-        toast.info(`Tag "${tagName}" already exists`);
-        return;
-      }
-      
-      // Attach the tag using the dedicated endpoint
-      await attachTag.mutateAsync({
-        tag_id: tagId,
-      });
-      
-      // Toast is handled by the hook's onSuccess
-      
+      await attachTag.mutateAsync({ tag_id: tagId });
     } catch (error) {
       console.error('Failed to add tag:', error);
-      // Error toast is handled by the hook's onError
+    }
+  };
+
+  // ── Change pipeline / status ──────────────────────────────────────────────────
+
+  const handleChangePipeline = async (data: { pipeline: string; stage: string }) => {
+    if (!lead) return;
+    try {
+      await updateStatus.mutateAsync({
+        leadId,                          // now passed per-call
+        payload: { status: data.stage.toLowerCase() as LeadStatus },
+      });
+    } catch (error) {
+      console.error('Failed to update lead status:', error);
     }
   };
 
@@ -243,21 +263,18 @@ export function ProfileSectionContainer() {
   }
 
   // ── Data transformations ──────────────────────────────────────────────────────
-  // All defined after the early returns — lead is guaranteed non-null here
 
-  // Tasks — include UUID so the presenter can pass it back to toggleTask
   const tasks: Task[] = lead.tasks.map((task) => ({
-    id:   task.id,             // UUID passed back to toggleTask
+    id:   task.id,
     name: task.title,
     due:  formatDate(task.due_at),
     done: task.status === 'completed',
   }));
 
-  // Reminders — use UUID as id directly, no hash conversion
   const reminders = lead.reminders.map((reminder) => {
     const remindAtDate = new Date(reminder.remind_at);
     return {
-      id:          reminder.id,    // UUID string — passed back to handleToggleReminder
+      id:          reminder.id,
       title:       reminder.title,
       description: reminder.description || 'No description',
       dueDate:     remindAtDate.toLocaleDateString('en-GB', {
@@ -270,8 +287,7 @@ export function ProfileSectionContainer() {
     };
   });
 
-  // Notes
-  const notes = lead.notes.map((note) => {
+  const notes = lead.notes.map((note, index) => {
     const createdAt = new Date(note.created_at);
     const now       = new Date();
     const diffMs    = now.getTime() - createdAt.getTime();
@@ -280,16 +296,16 @@ export function ProfileSectionContainer() {
     const diffDays  = Math.floor(diffMs / 86400000);
 
     let timestamp = '';
-    if (diffMins < 1)       timestamp = 'Just now';
-    else if (diffMins < 60) timestamp = `${diffMins} min${diffMins > 1 ? 's' : ''} ago`;
+    if (diffMins < 1)        timestamp = 'Just now';
+    else if (diffMins < 60)  timestamp = `${diffMins} min${diffMins > 1 ? 's' : ''} ago`;
     else if (diffHours < 24) timestamp = `${diffHours} hour${diffHours > 1 ? 's' : ''} ago`;
-    else if (diffDays < 7)  timestamp = `${diffDays} day${diffDays > 1 ? 's' : ''} ago`;
+    else if (diffDays < 7)   timestamp = `${diffDays} day${diffDays > 1 ? 's' : ''} ago`;
     else timestamp = createdAt.toLocaleDateString('en-GB', {
       day: '2-digit', month: 'short', year: 'numeric',
     });
 
     return {
-      id:             parseInt(note.id.substring(0, 8), 16),
+      id:             index,                    // Use numeric index for UI
       author:         note.created_by_name,
       authorInitials: getInitials(note.created_by_name),
       content:        note.content,
@@ -364,7 +380,7 @@ export function ProfileSectionContainer() {
     pipeline: 'Sales Pipeline',
     stage:    lead.status.charAt(0).toUpperCase() + lead.status.slice(1),
     assignee: lead.assigned_to_name || 'Unassigned',
-    tag:      lead.meta?.industry ? String(lead.meta.industry) : 'General',
+    tag:      lead.meta?.industry ?? 'General',   // meta is Record<string, string> — direct access
     score:      lead.score || 0,
     scoreLabel: getScoreLabel(lead.score),
     email:   lead.contact_email   || 'N/A',
@@ -377,9 +393,7 @@ export function ProfileSectionContainer() {
     activity:      'Medium',
     estClose:      lead.expected_close ? formatDate(lead.expected_close) : 'N/A',
     probability:   40,
-    tags: lead.tags
-      .map((t) => (typeof t.name === 'string' ? t.name : null))
-      .filter((n): n is string => n !== null),
+    tags:     lead.tags.map((t) => t.name),        // UILeadTag[] — name is always string
     products: lead.products.map((p) => ({ name: p.product_name, icon: 'ti-box' })),
     reminder: nextReminder
       ? {
@@ -407,8 +421,8 @@ export function ProfileSectionContainer() {
       teamMembers={teamMembers}
       onTabChange={setActiveTab}
       onPriorityChange={setPriority}
-      onToggleTask={toggleTask}           // now (taskId: string) => void
-      onToggleReminder={handleToggleReminder} // now (reminderId: string) => void
+      onToggleTask={toggleTask}
+      onToggleReminder={handleToggleReminder}
       onAddNote={handleAddNote}
       onBack={() => router.back()}
       onDelete={() => console.log('Delete clicked')}
@@ -416,7 +430,7 @@ export function ProfileSectionContainer() {
       onProductAdd={handleAddProduct}
       onAddTag={handleAddTag}
       onAddTask={handleAddTask}
-      onChangePipeline={(data) => console.log('Change Pipeline:', data)}
+      onChangePipeline={handleChangePipeline}
       onQuickAction={(label) => console.log('Quick action:', label)}
       onEditReminder={handleAddReminder}
       onMarkReminderComplete={() => console.log('Mark Reminder Complete clicked')}

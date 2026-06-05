@@ -29,6 +29,7 @@ interface ProfileRightColumnProps {
   onAddTask: () => void;
   onAddTag: () => void;
   onAddProduct: () => void;
+  onAddNote: () => void;
   onAddReminder: () => void;
   onChangePipeline: () => void;
   onQuickAction?: (label: string) => void;
@@ -45,6 +46,7 @@ export function ProfileRightColumn({
   onAddTask,
   onAddTag,
   onAddProduct,
+  onAddNote,
   onAddReminder,
   onChangePipeline,
   onQuickAction,
@@ -90,6 +92,7 @@ export function ProfileRightColumn({
               onClick={() => {
                 if (label === "Add Tag") onAddTag();
                 else if (label === "Add Product") onAddProduct();
+                else if (label === "Add Note") onAddNote();
                 else if (label === "Add Task") onAddTask();
                 else if (label === "Reminder") onAddReminder();
                 else onQuickAction?.(label);

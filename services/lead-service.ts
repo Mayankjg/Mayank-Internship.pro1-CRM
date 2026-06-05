@@ -10,20 +10,25 @@ import type {
   CreateLeadTaskPayload,
   AttachLeadProductPayload,
   AttachLeadTagPayload,
+  ChangeLeadStatusPayload,
   ListLeadsData,
   GetLeadData,
   CreateLeadData,
   UpdateLeadData,
+  ChangeLeadStatusData,
   ListLeadActivitiesData,
   CreateLeadNoteData,
   CreateLeadReminderData,
   CreateLeadTaskData,
+  AttachLeadProductData,
+  AddLeadTagData,
 } from "@/types";
 
 export type {
   ListLeadsParams,
   CreateLeadPayload,
   UpdateLeadPayload,
+  ChangeLeadStatusPayload,
   CreateLeadNotePayload,
   CreateLeadReminderPayload,
   CreateLeadTaskPayload,
@@ -36,12 +41,13 @@ export type ListLeadsResponse          = ApiResponse<ListLeadsData>;
 export type GetLeadResponse            = ApiResponse<GetLeadData>;
 export type CreateLeadResponse         = ApiResponse<CreateLeadData>;
 export type UpdateLeadResponse         = ApiResponse<UpdateLeadData>;
+export type ChangeLeadStatusResponse   = ApiResponse<ChangeLeadStatusData>;
 export type ListLeadActivitiesResponse = ApiResponse<ListLeadActivitiesData>;
 export type CreateLeadNoteResponse     = ApiResponse<CreateLeadNoteData>;
 export type CreateLeadReminderResponse = ApiResponse<CreateLeadReminderData>;
 export type CreateLeadTaskResponse     = ApiResponse<CreateLeadTaskData>;
-export type AttachLeadProductResponse  = ApiResponse<GetLeadData>; // Returns updated lead
-export type AttachLeadTagResponse      = ApiResponse<GetLeadData>; // Returns updated lead
+export type AttachLeadProductResponse  = ApiResponse<AttachLeadProductData>;
+export type AttachLeadTagResponse      = ApiResponse<AddLeadTagData>;
 
 export const leadService = {
   // GET /v1/organizations/:orgId/leads?page=1&limit=20
@@ -59,6 +65,10 @@ export const leadService = {
   // PATCH /v1/organizations/:orgId/leads/:id
   update: (orgId: string, id: string, payload: UpdateLeadPayload) =>
     api.patch<UpdateLeadResponse>(API_ENDPOINTS.LEADS.BY_ID(orgId, id), payload),
+
+  // PATCH /v1/organizations/:orgId/leads/:leadId/status
+  updateStatus: (orgId: string, leadId: string, payload: ChangeLeadStatusPayload) =>
+    api.patch<ChangeLeadStatusResponse>(API_ENDPOINTS.LEADS.STATUS(orgId, leadId), payload),
 
   // GET /v1/organizations/:orgId/leads/:id/activities
   getActivities: (orgId: string, id: string) =>
@@ -80,7 +90,7 @@ export const leadService = {
   attachProduct: (orgId: string, leadId: string, payload: AttachLeadProductPayload) =>
     api.post<AttachLeadProductResponse>(API_ENDPOINTS.LEADS.PRODUCTS(orgId, leadId), payload),
 
-  // POST /v1/organizations/:orgId/leads/:leadId/tags
+  // POST /v1/organizations/:orgId/lead/:leadId/tags
   attachTag: (orgId: string, leadId: string, payload: AttachLeadTagPayload) =>
     api.post<AttachLeadTagResponse>(API_ENDPOINTS.LEADS.TAGS(orgId, leadId), payload),
 };

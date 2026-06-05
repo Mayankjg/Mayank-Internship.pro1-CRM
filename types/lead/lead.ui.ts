@@ -9,6 +9,7 @@ import type {
   LeadNoteData,
   LeadReminderData,
   LeadTaskData,
+  LeadTagData,
 } from "./lead.api";
 import type { PaginationData } from "@/types/common";
 import type { LeadStatus } from "./lead.constants";
@@ -22,8 +23,8 @@ export interface UILead {
   contact_name:     string | null;
   contact_email:    string | null;
   contact_company:  string | null;
-  contact_phone:    string | null;    // added
-  contact_website:  string | null;    // added
+  contact_phone:    string | null;
+  contact_website:  string | null;
   assigned_to:      string | null;
   assigned_to_name: string | null;
   title:            string;
@@ -34,10 +35,20 @@ export interface UILead {
   budget:           number | null;
   currency:         string | null;
   expected_close:   string | null;
-  notes:            string | null;    // lead's own text notes
-  meta:             Record<string, unknown> | null;
+  notes:            string | null;
+  meta:             Record<string, string> | null;
   created_at:       string;
   updated_at:       string;
+}
+
+// ─── UI lead tag ──────────────────────────────────────────────────────────────
+
+export interface UILeadTag {
+  id:          string;
+  name:        string;
+  slug:        string;
+  description: string | null;
+  color:       string;
 }
 
 // ─── UI lead list product ─────────────────────────────────────────────────────
@@ -72,17 +83,17 @@ export interface UILeadProduct {
   sku:                string;
   unit_price_default: number;
   currency:           string;
-  billing_cycle:      string | null;
+  billing_cycle:      string;
   is_recurring:       boolean;
   quantity:           number;
   override_price:     number | null;
-  discount:           number | null;
+  discount:           number;          // always a number, never null
   note:               string | null;
   created_at:         string;
   total_price:        number;
 }
 
-// ─── UI lead with full products (create / update) ────────────────────────────
+// ─── UI lead with full products ───────────────────────────────────────────────
 
 export interface UILeadWithProducts extends UILead {
   products: UILeadProduct[];
@@ -156,12 +167,11 @@ export interface UILeadTask {
   updated_at:       string;
 }
 
-// ─── UI lead detail (get by id) ───────────────────────────────────────────────
-// notes overridden to UILeadNote[] — API reuses the key for note objects
+// ─── UI lead detail ───────────────────────────────────────────────────────────
 
 export interface UILeadDetail extends Omit<UILeadWithProducts, "notes"> {
   notes:               UILeadNote[];
-  tags:                Record<string, unknown>[];
+  tags:                UILeadTag[];     // proper typed tag shape
   reminders:           UILeadReminder[];
   tasks:               UILeadTask[];
   activities:          UILeadActivity[];
@@ -194,6 +204,16 @@ export function toUILead(lead: LeadData): UILead {
     meta:             lead.meta,
     created_at:       lead.created_at,
     updated_at:       lead.updated_at,
+  };
+}
+
+export function toUILeadTag(t: LeadTagData): UILeadTag {
+  return {
+    id:          t.id,
+    name:        t.name,
+    slug:        t.slug,
+    description: t.description,
+    color:       t.color,
   };
 }
 
@@ -233,7 +253,7 @@ export function toUILeadProduct(p: LeadProductData): UILeadProduct {
     is_recurring:       p.is_recurring === 1,
     quantity:           parseFloat(p.quantity),
     override_price:     p.override_price ? parseFloat(p.override_price) : null,
-    discount:           p.discount ? parseFloat(p.discount) : null,
+    discount:           parseFloat(p.discount),   // never null
     note:               p.note,
     created_at:         p.created_at,
     total_price:        parseFloat(p.total_price),
@@ -315,16 +335,14 @@ export function toUILeadTask(t: LeadTaskData): UILeadTask {
   };
 }
 
-/** Map LeadDetailData → UILeadDetail */
 export function toUILeadDetail(lead: LeadDetailData): UILeadDetail {
-  // LeadDetailData omits 'notes' (string) — pass null for the base mapper
   const withNullNotes: LeadWithProductsData = { ...lead, notes: null };
   const base = toUILeadWithProducts(withNullNotes);
 
   return {
     ...base,
     notes:               lead.notes.map(toUILeadNote),
-    tags:                lead.tags,
+    tags:                lead.tags.map(toUILeadTag),
     reminders:           lead.reminders.map(toUILeadReminder),
     tasks:               lead.tasks.map(toUILeadTask),
     activities:          lead.activities.map(toUILeadActivity),

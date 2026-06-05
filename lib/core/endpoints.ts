@@ -40,6 +40,7 @@ export const API_ENDPOINTS = {
     LIST:       (orgId: string) => `/api/v1/organizations/${orgId}/leads`,
     CREATE:     (orgId: string) => `/api/v1/organizations/${orgId}/leads`,
     BY_ID:      (orgId: string, id: string) => `/api/v1/organizations/${orgId}/leads/${id}`,
+    STATUS:     (orgId: string, leadId: string) => `/api/v1/organizations/${orgId}/leads/${leadId}/status`,
     ACTIVITIES: (orgId: string, id: string) => `/api/v1/organizations/${orgId}/leads/${id}/activities`,
     NOTES:      (orgId: string, leadId: string) => `/api/v1/organizations/${orgId}/leads/${leadId}/notes`,
     REMINDERS:  (orgId: string, leadId: string) => `/api/v1/organizations/${orgId}/leads/${leadId}/reminders`,
@@ -68,8 +69,11 @@ export const API_ENDPOINTS = {
   },
 
   TAGS: {
-    LIST:   (orgId: string) => `/api/v1/organizations/${orgId}/tags/`,
-    CREATE: (orgId: string) => `/api/v1/organizations/${orgId}/tags/`,
+    LIST:      (orgId: string) => `/api/v1/organizations/${orgId}/tags/`,
+    CREATE:    (orgId: string) => `/api/v1/organizations/${orgId}/tags/`,
+    GET_BY_ID: (orgId: string, tagId: string) => `/api/v1/organizations/${orgId}/tags/${tagId}/`,
+    UPDATE:    (orgId: string, tagId: string) => `/api/v1/organizations/${orgId}/tags/${tagId}/`,
+    DELETE:    (orgId: string, tagId: string) => `/api/v1/organizations/${orgId}/tags/${tagId}/`,
   },
 
   REMINDERS: {

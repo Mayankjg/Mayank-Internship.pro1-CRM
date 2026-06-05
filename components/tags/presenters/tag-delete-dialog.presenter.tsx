@@ -14,12 +14,16 @@ interface TagDeleteDialogPresenterProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   onConfirm: () => void;
+  onCancel: () => void;
+  isDeleting?: boolean;
 }
 
 export function TagDeleteDialogPresenter({
   isOpen,
   onOpenChange,
   onConfirm,
+  onCancel,
+  isDeleting = false,
 }: TagDeleteDialogPresenterProps) {
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -32,11 +36,19 @@ export function TagDeleteDialogPresenter({
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button 
+            variant="outline" 
+            onClick={onCancel}
+            disabled={isDeleting}
+          >
             Cancel
           </Button>
-          <Button variant="destructive" onClick={onConfirm}>
-            Delete
+          <Button 
+            variant="destructive" 
+            onClick={onConfirm}
+            disabled={isDeleting}
+          >
+            {isDeleting ? "Deleting..." : "Delete"}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -100,6 +100,7 @@ interface AddProductContentProps {
   isFormOpen: boolean;
   onFormOpenChange: (val: boolean) => void;
   renderFormOnly?: boolean;
+  onPopoverClose?: () => void;
 }
 
 export function AddProductContent({
@@ -107,6 +108,7 @@ export function AddProductContent({
   isFormOpen,
   onFormOpenChange,
   renderFormOnly = false,
+  onPopoverClose,
 }: AddProductContentProps) {
   const activeOrg = useOrgStore((state) => state.activeOrg);
   const orgId = activeOrg?.id || "";
@@ -213,6 +215,7 @@ export function AddProductContent({
           e.preventDefault();
           e.stopPropagation();
           onFormOpenChange(true);
+          onPopoverClose?.();
         }}
       >
         + Create Product
@@ -330,18 +333,28 @@ interface ChangePipelineDialogProps {
 
 export function ChangePipelineDialog({ open, onOpenChange, initial, onSave }: ChangePipelineDialogProps) {
   const [form, setForm] = useState<PipelineFormData>(initial);
+  
+  // Common lead statuses
+  const stages = ['New', 'Contacted', 'Qualified', 'Proposal', 'Negotiation', 'Closed Won', 'Closed Lost'];
+  
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-sm">
-        <DialogHeader><DialogTitle>Change Pipeline &amp; Stage</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>Change Stage</DialogTitle></DialogHeader>
         <div className="grid gap-4 py-2">
           <div className="grid gap-1.5">
-            <Label>Pipeline</Label>
-            <Input value={form.pipeline} onChange={(e) => setForm(p => ({ ...p, pipeline: e.target.value }))} />
-          </div>
-          <div className="grid gap-1.5">
             <Label>Stage</Label>
-            <Input value={form.stage} onChange={(e) => setForm(p => ({ ...p, stage: e.target.value }))} />
+            <select
+              className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              value={form.stage}
+              onChange={(e) => setForm(p => ({ ...p, stage: e.target.value }))}
+            >
+              {stages.map((stage) => (
+                <option key={stage} value={stage}>
+                  {stage}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
         <DialogFooter>
@@ -360,6 +373,7 @@ interface AddTagContentProps {
   isFormOpen: boolean;
   onFormOpenChange: (val: boolean) => void;
   renderFormOnly?: boolean;
+  onPopoverClose?: () => void;
 }
 
 export function AddTagContent({
@@ -367,6 +381,7 @@ export function AddTagContent({
   isFormOpen,
   onFormOpenChange,
   renderFormOnly = false,
+  onPopoverClose,
 }: AddTagContentProps) {
   const activeOrg = useOrgStore((state) => state.activeOrg);
   const orgId = activeOrg?.id || "";
@@ -421,6 +436,7 @@ export function AddTagContent({
           e.preventDefault();
           e.stopPropagation();
           onFormOpenChange(true);
+          onPopoverClose?.();
         }}
       >
         + Create Tag

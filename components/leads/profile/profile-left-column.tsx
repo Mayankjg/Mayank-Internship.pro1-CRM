@@ -106,7 +106,9 @@ export function ProfileLeftColumn({
                 onAdd={(data) => {
                   onProductAdd(data);
                   setAddProductOpen(false);
+                  setProductFormOpen(false);
                 }}
+                onPopoverClose={() => setAddProductOpen(false)}
                 renderFormOnly={false}
               />
             </PopoverContent>
@@ -185,7 +187,9 @@ export function ProfileLeftColumn({
                 onAdd={(tagId, tagName) => {
                   onTagAdd(tagId, tagName);
                   setAddTagOpen(false);
+                  setTagFormOpen(false);
                 }}
+                onPopoverClose={() => setAddTagOpen(false)}
                 renderFormOnly={false}
               />
             </PopoverContent>

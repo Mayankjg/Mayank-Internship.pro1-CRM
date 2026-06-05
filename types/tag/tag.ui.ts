@@ -1,4 +1,4 @@
-import type { TagData, CreatedTagData } from "./tag.api";
+import type { TagEntity, TagListItem } from "./tag.api";
 
 /**
  * UI-layer tag — what components and stores work with.
@@ -9,13 +9,13 @@ export interface UITag {
   name:            string;
   slug:            string;
   description:     string | null;
-  color:           string | null;
+  color:           string;
   created_at:      string;
-  usage_count:     number;      // 0 for newly created tags
+  usage_count:     number;
 }
 
-/** Map TagData (from list) → UITag */
-export function toUITag(tag: TagData): UITag {
+/** Map TagListItem (from list response) → UITag */
+export function toUITag(tag: TagListItem): UITag {
   return {
     id:              tag.id,
     organization_id: tag.organization_id,
@@ -28,8 +28,11 @@ export function toUITag(tag: TagData): UITag {
   };
 }
 
-/** Map CreatedTagData (from create) → UITag */
-export function toUITagFromCreated(tag: CreatedTagData): UITag {
+/**
+ * Map TagEntity (from create / update / get-by-id) → UITag.
+ * Pass existing usage_count if available (e.g. during optimistic update).
+ */
+export function toUITagFromEntity(tag: TagEntity, usage_count = 0): UITag {
   return {
     id:              tag.id,
     organization_id: tag.organization_id,
@@ -38,6 +41,6 @@ export function toUITagFromCreated(tag: CreatedTagData): UITag {
     description:     tag.description,
     color:           tag.color,
     created_at:      tag.created_at,
-    usage_count:     0,   // newly created — no usage yet
+    usage_count,
   };
 }

@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Building2, Loader2 } from "lucide-react";
+import { Building2, Loader2, LogOut } from "lucide-react";
 import { AuthCard } from "./auth-card";
 import { useSelectOrg } from "@/hooks/use-select-org";
+import { useLogout } from "@/hooks/use-auth";
+import { Button } from "@/components/ui/button";
 import type { ActiveOrg } from "@/types";
 
 interface OrganizationSelectorProps {
@@ -14,11 +16,16 @@ interface OrganizationSelectorProps {
 export function OrganizationSelector({ organizations }: OrganizationSelectorProps) {
   const [selectedOrgId, setSelectedOrgId] = useState<string | null>(null);
   const selectOrgMutation = useSelectOrg();
+  const logoutMutation = useLogout();
 
   const handleSelectOrg = (org: ActiveOrg) => {
     setSelectedOrgId(org.id);
     // Immediately trigger the organization selection
     selectOrgMutation.mutate(org);
+  };
+
+  const handleLogout = () => {
+    logoutMutation.mutate();
   };
 
   const isPending = selectOrgMutation.isPending;
@@ -29,13 +36,26 @@ export function OrganizationSelector({ organizations }: OrganizationSelectorProp
         initial={{ opacity: 0, y: 4 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3 }}
+        className="flex items-start justify-between gap-4"
       >
-        <h2 className="text-3xl font-bold tracking-tight text-foreground">
-          Select Organization
-        </h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Choose which organization you want to work with
-        </p>
+        <div className="flex-1">
+          <h2 className="text-3xl font-bold tracking-tight text-foreground">
+            Select Organization
+          </h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Choose which organization you want to work with
+          </p>
+        </div>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={handleLogout}
+          disabled={isPending || logoutMutation.isPending}
+          className="text-primary hover:text-primary hover:bg-primary/10 flex items-center gap-2 shrink-0"
+        >
+          <LogOut className="h-4 w-4" />
+          {logoutMutation.isPending ? "Logging out..." : "Logout"}
+        </Button>
       </motion.div>
 
       <motion.div

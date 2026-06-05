@@ -1,6 +1,7 @@
 export * from "./lead.constants";
 
 export type {
+  LeadTagData,
   LeadListProductData,
   LeadProductData,
   LeadActivityData,
@@ -16,10 +17,13 @@ export type {
   GetLeadData,
   CreateLeadData,
   UpdateLeadData,
+  ChangeLeadStatusData,
   ListLeadActivitiesData,
   CreateLeadNoteData,
   CreateLeadReminderData,
   CreateLeadTaskData,
+  AttachLeadProductData,
+  AddLeadTagData,
 } from "./lead.api";
 
 export type {
@@ -28,6 +32,7 @@ export type {
   LeadProductPayload,
   CreateLeadPayload,
   UpdateLeadPayload,
+  ChangeLeadStatusPayload,
   CreateLeadNotePayload,
   CreateLeadReminderPayload,
   CreateLeadTaskPayload,
@@ -37,6 +42,7 @@ export type {
 
 export type {
   UILead,
+  UILeadTag,
   UILeadListProduct,
   UILeadListItem,
   UILeadProduct,
@@ -50,6 +56,7 @@ export type {
 
 export {
   toUILead,
+  toUILeadTag,
   toUILeadListProduct,
   toUILeadListItem,
   toUILeadProduct,
