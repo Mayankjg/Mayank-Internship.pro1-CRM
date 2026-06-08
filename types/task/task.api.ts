@@ -1,36 +1,45 @@
 import type { TaskStatus, TaskPriority } from "./task.constants";
+
 // ─── Task entity ──────────────────────────────────────────────────────────────
-// Single source of truth — used by both org-level task endpoints
-// and embedded inside LeadDetailData via lead.api.ts
 
 export interface TaskData {
   id:               string;
   organization_id:  string;
   lead_id:          string;
-  lead_title:       string;
+  lead_title:       string;       // denormalized from Lead at write time — may drift if lead is renamed
   title:            string;
   description:      string | null;
-  due_at:           string | null;
+  due_at:           string | null; // ISO date string
   priority:         TaskPriority;
   status:           TaskStatus;
-  assigned_to:      string | null;
+  assigned_to:      string | null; // UUID
   assigned_to_name: string | null;
-  created_by:       string;
+  created_by:       string;        // UUID
   created_by_name:  string;
-  completed_at:     string | null;
-  created_at:       string;
-  updated_at:       string;
+  completed_at:     string | null; // ISO date string
+  created_at:       string;        // ISO date string
+  updated_at:       string;        // ISO date string
 }
 
 // ─── GET /v1/organizations/:orgId/tasks → data ────────────────────────────────
 
 export interface ListTasksData {
-  tasks: TaskData[];
+  tasks:       TaskData[];
+  total:       number;
+  page:        number;
+  limit:       number;
+  total_pages: number;
 }
 
 // ─── GET /v1/organizations/:orgId/tasks/:taskId → data ───────────────────────
 
 export interface GetTaskData {
+  task: TaskData;
+}
+
+// ─── POST /v1/organizations/:orgId/tasks → data ──────────────────────────────
+
+export interface CreateTaskData {
   task: TaskData;
 }
 

@@ -3,12 +3,13 @@ import { toast } from "sonner";
 import {
   taskService,
   type ListTasksParams,
+  type CreateTaskPayload,
   type UpdateTaskPayload,
 } from "@/services/task-service";
 import { getUserFriendlyError } from "@/lib/errors";
 import { leadKeys } from "@/hooks/use-lead";
 
-export { type ListTasksParams, type UpdateTaskPayload };
+export { type ListTasksParams, type CreateTaskPayload, type UpdateTaskPayload };
 
 /* =========================
    Query Keys
@@ -35,7 +36,7 @@ export function useTasks(orgId: string, params?: ListTasksParams) {
       if (!response.success || !response.data?.tasks) {
         return { tasks: [] };
       }
-      return { tasks: response.data.tasks };  // TaskData[] — no normalisation needed
+      return { tasks: response.data.tasks };
     },
   });
 }
@@ -52,9 +53,54 @@ export function useTask(orgId: string, taskId: string) {
     enabled:  !!orgId && !!taskId,
     select:   (response) => {
       if (!response.success || !response.data?.task) return null;
-      return response.data.task;    // TaskData — no normalisation needed
+      return response.data.task;
     },
   });
+}
+
+/* =========================
+   useCreateTask
+   POST /v1/organizations/:orgId/tasks
+   Pass leadId to also invalidate the lead detail cache.
+========================= */
+
+export function useCreateTask(orgId: string) {
+  const queryClient = useQueryClient();
+
+  const mutation = useMutation({
+    mutationFn: async ({
+      leadId,
+      payload,
+    }: {
+      leadId:  string;
+      payload: CreateTaskPayload;
+    }) => {
+      const res = await taskService.create(orgId, payload);
+
+      if (!res.data.success) {
+        const error: any = new Error(res.data.message ?? "Failed to create task");
+        error.response = { status: 400, data: { success: false, message: res.data.message } };
+        throw error;
+      }
+
+      return { data: res.data, leadId };
+    },
+
+    onSuccess: ({ data, leadId }) => {
+      queryClient.invalidateQueries({ queryKey: taskKeys.lists(orgId) });
+      queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, leadId) });
+      toast.success(data.message ?? "Task created successfully.");
+    },
+
+    onError: (error) => {
+      toast.error(getUserFriendlyError(error, "createTask"));
+    },
+  });
+
+  return {
+    ...mutation,
+    isCreating: mutation.isPending,
+  };
 }
 
 /* =========================
@@ -109,7 +155,6 @@ export function useUpdateTask(orgId: string) {
    useMarkTaskDone
    PATCH /v1/organizations/:orgId/tasks/:taskId/done
    No request body.
-   Pass leadId to invalidate the correct lead detail cache.
 ========================= */
 
 export function useMarkTaskDone(orgId: string) {
@@ -155,7 +200,6 @@ export function useMarkTaskDone(orgId: string) {
    useReopenTask
    PATCH /v1/organizations/:orgId/tasks/:taskId/reopen
    No request body.
-   Pass leadId to invalidate the correct lead detail cache.
 ========================= */
 
 export function useReopenTask(orgId: string) {
@@ -200,7 +244,6 @@ export function useReopenTask(orgId: string) {
 /* =========================
    useDeleteTask
    DELETE /v1/organizations/:orgId/tasks/:taskId
-   Pass leadId to invalidate the correct lead detail cache.
 ========================= */
 
 export function useDeleteTask(orgId: string) {

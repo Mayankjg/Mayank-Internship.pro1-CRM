@@ -26,21 +26,22 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Calendar as CalendarIcon } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
-import type { TaskPriority, TaskType, CreateTaskPayload } from "@/types/task";
+import type { TaskPriority } from "@/types/task";
+import type { CreateTaskPayload } from "@/types";
 
 export interface RelatedOption {
-  id: string;
+  id:   string;
   name: string;
   type: "lead" | "contact";
 }
 
 export interface TaskFormDialogPresenterProps {
-  isOpen: boolean;
-  onOpenChange: (open: boolean) => void;
-  onSubmit: (payload: CreateTaskPayload) => void;
-  relatedOptions: RelatedOption[];
-  teamMembers: { id: string; name: string }[];
-  isSubmitting?: boolean;
+  isOpen:          boolean;
+  onOpenChange:    (open: boolean) => void;
+  onSubmit:        (payload: CreateTaskPayload, leadId: string) => void;
+  relatedOptions:  RelatedOption[];
+  teamMembers:     { id: string; name: string }[];
+  isSubmitting?:   boolean;
 }
 
 export function TaskFormDialogPresenter({
@@ -51,25 +52,21 @@ export function TaskFormDialogPresenter({
   teamMembers,
   isSubmitting = false,
 }: TaskFormDialogPresenterProps) {
-  const [title, setTitle] = useState("");
+  const [title,       setTitle]       = useState("");
   const [description, setDescription] = useState("");
-  const [taskType, setTaskType] = useState<TaskType>("To Do");
-  const [relatedTo, setRelatedTo] = useState<string>("none"); // "none" or "type_id"
-  const [priority, setPriority] = useState<TaskPriority>("Normal");
-  const [dueDate, setDueDate] = useState<Date | undefined>(undefined);
-  const [remindMe, setRemindMe] = useState("No reminder");
-  const [assignTo, setAssignTo] = useState<string>("unassigned"); // "unassigned", "myself", or member ID
+  const [relatedTo,   setRelatedTo]   = useState<string>("none");   // "none" | "lead_<id>"
+  const [priority,    setPriority]    = useState<TaskPriority>("medium");
+  const [dueDate,     setDueDate]     = useState<Date | undefined>(undefined);
+  const [assignTo,    setAssignTo]    = useState<string>("unassigned");
 
-  // Reset form when opened/closed
+  // Reset form on open
   useEffect(() => {
     if (isOpen) {
       setTitle("");
       setDescription("");
-      setTaskType("To Do");
       setRelatedTo("none");
-      setPriority("Normal");
+      setPriority("medium");
       setDueDate(undefined);
-      setRemindMe("No reminder");
       setAssignTo("unassigned");
     }
   }, [isOpen]);
@@ -78,57 +75,41 @@ export function TaskFormDialogPresenter({
     e.preventDefault();
     if (!title.trim()) return;
 
-    let relatedToId: string | undefined;
-    let relatedToName: string | undefined;
-    let relatedToType: "lead" | "contact" | "none" = "none";
+    // relatedTo is "lead_<uuid>" — lead_id is required by CreateTaskPayload
+    if (relatedTo === "none") return;
+    const option = relatedOptions.find((opt) => `${opt.type}_${opt.id}` === relatedTo);
+    if (!option) return;
 
-    if (relatedTo !== "none") {
-      const option = relatedOptions.find((opt) => `${opt.type}_${opt.id}` === relatedTo);
-      if (option) {
-        relatedToId = option.id;
-        relatedToName = option.name;
-        relatedToType = option.type;
-      }
-    }
+    const leadId = option.id;
 
+    // assigned_to
     let assignedToId: string | undefined;
-    let assignedToName: string | undefined;
-
-    if (assignTo === "myself") {
-      assignedToId = "myself";
-      assignedToName = "Myself";
-    } else if (assignTo === "unassigned") {
-      assignedToId = undefined;
-      assignedToName = undefined;
-    } else {
-      const member = teamMembers.find((m) => m.id === assignTo);
-      if (member) {
-        assignedToId = member.id;
-        assignedToName = member.name;
-      }
+    if (assignTo !== "unassigned") {
+      assignedToId = assignTo; // member UUID or "myself" (replaced by auth store later)
     }
 
-    let isoDueDate = new Date().toISOString();
+    // due_at — noon UTC to avoid timezone date shifts
+    let due_at: string | undefined;
     if (dueDate) {
       const merged = new Date(dueDate);
-      merged.setHours(12, 0, 0, 0); // Noon default
-      isoDueDate = merged.toISOString();
+      merged.setHours(12, 0, 0, 0);
+      due_at = merged.toISOString();
     }
 
-    onSubmit({
-      title: title.trim(),
+    const payload: CreateTaskPayload = {
+      lead_id:     leadId,
+      title:       title.trim(),
       description: description.trim() || undefined,
-      taskType,
-      relatedToId,
-      relatedToName,
-      relatedToType,
       priority,
-      dueDate: isoDueDate,
-      remindMe,
-      assignedToId,
-      assignedToName,
-    });
+      due_at,
+      assigned_to: assignedToId,
+    };
+
+    onSubmit(payload, leadId);
   };
+
+  // lead-only options — tasks are always lead-scoped
+  const leadOptions = relatedOptions.filter((opt) => opt.type === "lead");
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -144,6 +125,7 @@ export function TaskFormDialogPresenter({
 
         <ScrollArea className="max-h-[calc(90vh-200px)] pr-4">
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+
             {/* Title */}
             <div className="flex flex-col gap-1.5">
               <Label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
@@ -172,116 +154,76 @@ export function TaskFormDialogPresenter({
               />
             </div>
 
-            {/* Task Type and Related To */}
+            {/* Lead (required) + Priority */}
             <div className="grid grid-cols-2 gap-4">
               <div className="flex flex-col gap-1.5">
                 <Label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
-                  Task Type
-                </Label>
-                <Select
-                  value={taskType}
-                  onValueChange={(val) => setTaskType(val as TaskType)}
-                >
-                  <SelectTrigger className="h-9 border-[#e2e6f0] rounded-lg text-sm bg-white text-left text-slate-700">
-                    <SelectValue placeholder="To Do" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="To Do">To Do</SelectItem>
-                    <SelectItem value="Call">Call</SelectItem>
-                    <SelectItem value="Meeting">Meeting</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <Label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
-                  Related To
+                  Lead *
                 </Label>
                 <Select value={relatedTo} onValueChange={setRelatedTo}>
                   <SelectTrigger className="h-9 border-[#e2e6f0] rounded-lg text-sm bg-white text-left text-slate-700">
-                    <SelectValue placeholder="None" />
+                    <SelectValue placeholder="Select a lead" />
                   </SelectTrigger>
                   <SelectContent className="max-h-[200px]">
                     <SelectItem value="none">None</SelectItem>
-                    {relatedOptions.map((opt) => (
-                      <SelectItem key={`${opt.type}_${opt.id}`} value={`${opt.type}_${opt.id}`}>
+                    {leadOptions.map((opt) => (
+                      <SelectItem key={opt.id} value={`lead_${opt.id}`}>
                         {opt.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
+
+              <div className="flex flex-col gap-1.5">
+                <Label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
+                  Priority
+                </Label>
+                <Select
+                  value={priority}
+                  onValueChange={(val) => setPriority(val as TaskPriority)}
+                >
+                  <SelectTrigger className="h-9 border-[#e2e6f0] rounded-lg text-sm bg-white text-left text-slate-700">
+                    <SelectValue placeholder="Medium" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="high">High</SelectItem>
+                    <SelectItem value="medium">Medium</SelectItem>
+                    <SelectItem value="low">Low</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
 
-            {/* Priority */}
-            <div className="flex flex-col gap-1.5">
-              <Label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
-                Priority
-              </Label>
-              <Select
-                value={priority}
-                onValueChange={(val) => setPriority(val as TaskPriority)}
-              >
-                <SelectTrigger className="h-9 border-[#e2e6f0] rounded-lg text-sm bg-white text-left text-slate-700">
-                  <SelectValue placeholder="Normal" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="High">High</SelectItem>
-                  <SelectItem value="Normal">Normal</SelectItem>
-                  <SelectItem value="Low">Low</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* Due Date */}
-            <div className="flex flex-col gap-1.5">
-              <Label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
-                Due Date
-              </Label>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    type="button"
-                    className={cn(
-                      "h-9 border-[#e2e6f0] rounded-lg bg-white text-left font-normal text-sm w-full flex items-center justify-between px-3 text-slate-700 hover:bg-slate-50 cursor-pointer shadow-none",
-                      !dueDate && "text-slate-400"
-                    )}
-                  >
-                    <span>{dueDate ? format(dueDate, "PPP") : "Pick a date"}</span>
-                    <CalendarIcon size={14} className="text-slate-400" />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0 bg-white border border-[#e2e6f0]" align="start">
-                  <Calendar
-                    mode="single"
-                    selected={dueDate}
-                    onSelect={setDueDate}
-                    autoFocus
-                  />
-                </PopoverContent>
-              </Popover>
-            </div>
-
-            {/* Remind me and Assign To */}
+            {/* Due Date + Assign To */}
             <div className="grid grid-cols-2 gap-4">
               <div className="flex flex-col gap-1.5">
                 <Label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
-                  Remind me (optional)
+                  Due Date
                 </Label>
-                <Select value={remindMe} onValueChange={setRemindMe}>
-                  <SelectTrigger className="h-9 border-[#e2e6f0] rounded-lg text-sm bg-white text-left text-slate-700">
-                    <SelectValue placeholder="No reminder" />
-                  </SelectTrigger>
-                  <SelectContent className="max-h-[200px]">
-                    <SelectItem value="No reminder">No reminder</SelectItem>
-                    <SelectItem value="5 minutes before">5 minutes before</SelectItem>
-                    <SelectItem value="15 minutes before">15 minutes before</SelectItem>
-                    <SelectItem value="30 minutes before">30 minutes before</SelectItem>
-                    <SelectItem value="1 hour before">1 hour before</SelectItem>
-                    <SelectItem value="1 day before">1 day before</SelectItem>
-                  </SelectContent>
-                </Select>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      type="button"
+                      className={cn(
+                        "h-9 border-[#e2e6f0] rounded-lg bg-white text-left font-normal text-sm w-full flex items-center justify-between px-3 text-slate-700 hover:bg-slate-50 cursor-pointer shadow-none",
+                        !dueDate && "text-slate-400"
+                      )}
+                    >
+                      <span>{dueDate ? format(dueDate, "PPP") : "Pick a date"}</span>
+                      <CalendarIcon size={14} className="text-slate-400" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0 bg-white border border-[#e2e6f0]" align="start">
+                    <Calendar
+                      mode="single"
+                      selected={dueDate}
+                      onSelect={setDueDate}
+                      autoFocus
+                    />
+                  </PopoverContent>
+                </Popover>
               </div>
 
               <div className="flex flex-col gap-1.5">
@@ -294,7 +236,6 @@ export function TaskFormDialogPresenter({
                   </SelectTrigger>
                   <SelectContent className="max-h-[200px]">
                     <SelectItem value="unassigned">Unassigned (default)</SelectItem>
-                    <SelectItem value="myself">Myself</SelectItem>
                     {teamMembers.map((member) => (
                       <SelectItem key={member.id} value={member.id}>
                         {member.name}
@@ -317,7 +258,7 @@ export function TaskFormDialogPresenter({
               </Button>
               <Button
                 type="submit"
-                disabled={isSubmitting}
+                disabled={isSubmitting || relatedTo === "none"}
                 className="bg-black hover:bg-zinc-800 text-white rounded-lg h-9 shadow-sm cursor-pointer border-none"
               >
                 {isSubmitting ? "Creating..." : "Create Task"}

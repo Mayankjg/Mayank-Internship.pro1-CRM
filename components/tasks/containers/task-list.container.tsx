@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { toast } from "sonner";
 import { Filter, LayoutGrid, List, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TaskFiltersPresenter, type TaskFilterValues } from "../presenters/task-filters.presenter";
@@ -14,13 +13,14 @@ import { useLeads } from "@/hooks/use-lead";
 import { useOrgStore } from "@/stores/org-store";
 import {
   useTasks,
+  useCreateTask,
   useUpdateTask,
   useMarkTaskDone,
   useDeleteTask,
   type ListTasksParams,
+  type CreateTaskPayload,
 } from "@/hooks/use-task";
-import type { TaskData } from "@/types/task";
-import type { TaskStatus } from "@/types/task";
+import type { TaskData, TaskStatus } from "@/types/task";
 import type { DragStartEvent, DragEndEvent } from "@dnd-kit/core";
 
 // ─── Local Kanban section state ───────────────────────────────────────────────
@@ -42,14 +42,14 @@ export function TaskListContainer() {
     dueDateFrom: "",
     dueDateTo:   "",
   });
-  const [activeTab, setActiveTab]   = useState<"All Tasks" | "My Tasks" | "Overdue" | "Today">("All Tasks");
-  const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(20);
-  const [sortOrder, setSortOrder]   = useState<"asc" | "desc">("asc");
-  const [viewMode, setViewMode]     = useState<"Table" | "Kanban">("Table");
-  const [isFilterOpen, setIsFilterOpen] = useState(false);
-  const [isFormOpen, setIsFormOpen] = useState(false);
-  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [activeTab, setActiveTab]         = useState<"All Tasks" | "My Tasks" | "Overdue" | "Today">("All Tasks");
+  const [currentPage, setCurrentPage]     = useState(1);
+  const [itemsPerPage, setItemsPerPage]   = useState(20);
+  const [sortOrder, setSortOrder]         = useState<"asc" | "desc">("asc");
+  const [viewMode, setViewMode]           = useState<"Table" | "Kanban">("Table");
+  const [isFilterOpen, setIsFilterOpen]   = useState(false);
+  const [isFormOpen, setIsFormOpen]       = useState(false);
+  const [isDeleteOpen, setIsDeleteOpen]   = useState(false);
   const [taskIdToDelete, setTaskIdToDelete] = useState<string | null>(null);
   const [draggedTaskId, setDraggedTaskId]   = useState<string | null>(null);
 
@@ -72,10 +72,11 @@ export function TaskListContainer() {
   }, [currentPage, itemsPerPage, filters.status, filters.priority, filters.assignedTo]);
 
   // ── API hooks ────────────────────────────────────────────────────────────────
-  const tasksQuery   = useTasks(orgId, apiParams);
-  const updateTask   = useUpdateTask(orgId);
-  const markDone     = useMarkTaskDone(orgId);
-  const deleteTask   = useDeleteTask(orgId);
+  const tasksQuery = useTasks(orgId, apiParams);
+  const createTask = useCreateTask(orgId);
+  const updateTask = useUpdateTask(orgId);
+  const markDone   = useMarkTaskDone(orgId);
+  const deleteTask = useDeleteTask(orgId);
 
   const membersQuery = useMembers(orgId);
   const teamMembers  = useMemo(() =>
@@ -86,7 +87,7 @@ export function TaskListContainer() {
     [membersQuery.data?.members]
   );
 
-  const leadsQuery = useLeads(orgId, { limit: 100 });
+  const leadsQuery     = useLeads(orgId, { limit: 100 });
   const relatedOptions = useMemo<RelatedOption[]>(() =>
     (leadsQuery.data?.leads || []).map((l) => ({
       id:   l.id,
@@ -96,8 +97,8 @@ export function TaskListContainer() {
     [leadsQuery.data?.leads]
   );
 
-  const allTasks   = tasksQuery.data?.tasks || [];
-  const isLoading  = tasksQuery.isLoading;
+  const allTasks  = tasksQuery.data?.tasks || [];
+  const isLoading = tasksQuery.isLoading;
 
   // ── Client-side filters not covered by API params ────────────────────────────
   // (search, createdBy, date range, tab) — applied after server fetch
@@ -182,7 +183,6 @@ export function TaskListContainer() {
     setSortOrder((prev) => (prev === "asc" ? "desc" : "asc"));
   };
 
-  // Toggle task status — marks done if pending, no reopen yet from this view
   const handleToggleStatus = async (id: string, currentStatus: TaskData["status"]) => {
     const task = allTasks.find((t) => t.id === id);
     if (!task) return;
@@ -197,9 +197,9 @@ export function TaskListContainer() {
   };
 
   const handleAssignTask = async (
-    taskId:          string,
-    assignedToId:    string | undefined,
-    assignedToName:  string | undefined
+    taskId:         string,
+    assignedToId:   string | undefined,
+    assignedToName: string | undefined
   ) => {
     const task = allTasks.find((t) => t.id === taskId);
     if (!task) return;
@@ -210,7 +210,6 @@ export function TaskListContainer() {
         leadId:  task.lead_id,
         payload: { assigned_to: assignedToId || undefined },
       });
-      toast.success(assignedToName ? `Task assigned to ${assignedToName}` : "Task unassigned");
     } catch (error) {
       console.error("Failed to assign task:", error);
     }
@@ -223,19 +222,15 @@ export function TaskListContainer() {
     if (newStatus === "completed" && task.status !== "completed") {
       try {
         await markDone.mutateAsync({ taskId, leadId: task.lead_id });
-        toast.success(`Task status updated to "${newStatus}"`);
       } catch (error) {
         console.error("Failed to move task:", error);
       }
     }
-    // TODO: handle reopen when REOPEN endpoint is confirmed from backend
+    // TODO: handle reopen when drag-to-pending is needed
   };
 
-  // Reorder is UI-only — no API equivalent
-  const handleReorderTasks = (newTasks: TaskData[]) => {
-    // Local reorder only — not persisted to API
-    console.log("Reorder tasks (local only):", newTasks.map((t) => t.id));
-  };
+  // Reorder is UI-only — not persisted to API
+  const handleReorderTasks = (_newTasks: TaskData[]) => {};
 
   const handleDeleteTaskClick = (id: string) => {
     setTaskIdToDelete(id);
@@ -258,18 +253,20 @@ export function TaskListContainer() {
     setTaskIdToDelete(null);
   };
 
-  const handleFormSubmit = () => {
-    // TODO: wire up when standalone create task endpoint is confirmed from backend
-    // Currently tasks are created via POST /leads/:leadId/tasks (useCreateLeadTask)
-    setIsFormOpen(false);
-    toast.info("Standalone task creation coming soon.");
+  const handleFormSubmit = async (payload: CreateTaskPayload, leadId: string) => {
+    try {
+      await createTask.mutateAsync({ leadId, payload });
+      setIsFormOpen(false);
+    } catch (error) {
+      console.error("Failed to create task:", error);
+    }
   };
 
   const handleDragStart = (event: DragStartEvent) => {
     setDraggedTaskId(String(event.active.id));
   };
 
-  const handleDragEnd = (event: DragEndEvent) => {
+  const handleDragEnd = (_event: DragEndEvent) => {
     setDraggedTaskId(null);
   };
 
@@ -406,6 +403,7 @@ export function TaskListContainer() {
         isOpen={isFormOpen}
         onOpenChange={setIsFormOpen}
         onSubmit={handleFormSubmit}
+        isSubmitting={createTask.isCreating}
         relatedOptions={relatedOptions}
         teamMembers={teamMembers}
       />

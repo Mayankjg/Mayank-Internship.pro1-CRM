@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Check, Trash2, ExternalLink } from "lucide-react";
+import { Trash2, ExternalLink } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -15,22 +15,21 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import Pagination from "@/components/shared/pagination";
 import Link from "next/link";
-import type { Task } from "@/types/task";
+import type { TaskData } from "@/types/task";
 
 export interface TaskTablePresenterProps {
-  tasks: Task[];
-  isLoading: boolean;
-  onDeleteClick: (id: string) => void;
-  onToggleStatus: (id: string, currentStatus: Task["status"]) => void;
-  sortOrder: "asc" | "desc";
-  onToggleSort: () => void;
-  // Pagination props
-  currentPage: number;
-  totalPages: number;
-  totalItems: number;
-  itemsPerPage: number;
-  onPageChange: (page: number) => void;
-  onItemsPerPageChange: (items: number) => void;
+  tasks:               TaskData[];
+  isLoading:           boolean;
+  onDeleteClick:       (id: string) => void;
+  onToggleStatus:      (id: string, currentStatus: TaskData["status"]) => void;
+  sortOrder:           "asc" | "desc";
+  onToggleSort:        () => void;
+  currentPage:         number;
+  totalPages:          number;
+  totalItems:          number;
+  itemsPerPage:        number;
+  onPageChange:        (page: number) => void;
+  onItemsPerPageChange:(items: number) => void;
 }
 
 export function TaskTablePresenter({
@@ -47,26 +46,26 @@ export function TaskTablePresenter({
   onPageChange,
   onItemsPerPageChange,
 }: TaskTablePresenterProps) {
-  
-  const formatDate = (dateString: string) => {
+
+  const formatDate = (dateString: string | null) => {
+    if (!dateString) return "—";
     try {
-      const date = new Date(dateString);
-      const day = String(date.getDate()).padStart(2, "0");
+      const date  = new Date(dateString);
+      const day   = String(date.getDate()).padStart(2, "0");
       const month = String(date.getMonth() + 1).padStart(2, "0");
-      const year = date.getFullYear();
+      const year  = date.getFullYear();
       return `${day}/${month}/${year}`;
     } catch {
       return dateString;
     }
   };
 
-  const isOverdue = (dateString: string, status: Task["status"]) => {
-    if (status === "Completed") return false;
+  const isOverdue = (dateString: string | null, status: TaskData["status"]) => {
+    if (!dateString || status === "completed") return false;
     try {
       const date = new Date(dateString);
-      const now = new Date();
       date.setHours(23, 59, 59, 999);
-      return date < now;
+      return date < new Date();
     } catch {
       return false;
     }
@@ -79,31 +78,18 @@ export function TaskTablePresenter({
           <Table className="min-w-[1000px] w-full">
             <TableHeader>
               <TableRow>
-                <TableHead className="w-[50px] text-center"></TableHead>
-                <TableHead className="text-left">
-                  Title
-                </TableHead>
+                <TableHead className="w-[50px] text-center" />
+                <TableHead className="text-left">Title</TableHead>
                 <TableHead
                   className="text-left cursor-pointer select-none"
                   onClick={onToggleSort}
                 >
                   Due Date {sortOrder === "asc" ? "↑" : "↓"}
                 </TableHead>
-                <TableHead className="text-center">
-                  Priority
-                </TableHead>
-                <TableHead className="text-center">
-                  Type
-                </TableHead>
-                <TableHead className="text-center">
-                  Status
-                </TableHead>
-                <TableHead className="text-center">
-                  Assignee
-                </TableHead>
-                <TableHead className="text-center">
-                  Related To
-                </TableHead>
+                <TableHead className="text-center">Priority</TableHead>
+                <TableHead className="text-center">Status</TableHead>
+                <TableHead className="text-center">Assignee</TableHead>
+                <TableHead className="text-center">Lead</TableHead>
                 <TableHead className="w-[60px] text-center">Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -113,24 +99,26 @@ export function TaskTablePresenter({
                 <TaskTableSkeleton />
               ) : tasks.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={9} className="py-12 text-center text-muted-foreground">
+                  <TableCell colSpan={8} className="py-12 text-center text-muted-foreground">
                     No tasks found.
                   </TableCell>
                 </TableRow>
               ) : (
                 tasks.map((task) => {
-                  const overdue = isOverdue(task.dueDate, task.status);
+                  const overdue    = isOverdue(task.due_at, task.status);
+                  const isComplete = task.status === "completed";
 
                   return (
-                    <TableRow
-                      key={task.id}
-                      className="cursor-pointer"
-                    >
+                    <TableRow key={task.id} className="cursor-pointer">
+
                       {/* Status Checkbox */}
-                      <TableCell className="w-[50px] text-center" onClick={(e) => e.stopPropagation()}>
+                      <TableCell
+                        className="w-[50px] text-center"
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <div className="flex items-center justify-center">
                           <Checkbox
-                            checked={task.isCompleted}
+                            checked={isComplete}
                             onCheckedChange={() => onToggleStatus(task.id, task.status)}
                             aria-label="Toggle completed status"
                           />
@@ -138,9 +126,11 @@ export function TaskTablePresenter({
                       </TableCell>
 
                       {/* Title */}
-                      <TableCell className={`text-left font-semibold max-w-[200px] truncate ${
-                        task.isCompleted ? "line-through text-slate-400" : "text-foreground"
-                      }`}>
+                      <TableCell
+                        className={`text-left font-semibold max-w-[200px] truncate ${
+                          isComplete ? "line-through text-slate-400" : "text-foreground"
+                        }`}
+                      >
                         {task.title}
                       </TableCell>
 
@@ -150,53 +140,45 @@ export function TaskTablePresenter({
                           overdue ? "text-[#e02d4f] font-semibold" : "text-muted-foreground"
                         }`}
                       >
-                        {formatDate(task.dueDate)}
+                        {formatDate(task.due_at)}
                       </TableCell>
 
-                      {/* Priority Badge */}
+                      {/* Priority */}
                       <TableCell className="text-center">
-                        {task.priority === "High" ? (
+                        {task.priority === "high" ? (
                           <Badge variant="red">High</Badge>
-                        ) : task.priority === "Normal" ? (
-                          <Badge variant="yellow">Normal</Badge>
+                        ) : task.priority === "medium" ? (
+                          <Badge variant="yellow">Medium</Badge>
                         ) : (
                           <Badge variant="blue">Low</Badge>
                         )}
                       </TableCell>
 
-                      {/* Type */}
-                      <TableCell className="text-center text-muted-foreground">
-                        {task.taskType}
-                      </TableCell>
-
-                      {/* Status badge */}
+                      {/* Status */}
                       <TableCell className="text-center">
-                        {task.status === "Completed" ? (
+                        {isComplete ? (
                           <Badge variant="green">Completed</Badge>
-                        ) : task.status === "In Progress" ? (
-                          <Badge variant="blue">In Progress</Badge>
                         ) : (
-                          <Badge variant="gray">Not Started</Badge>
+                          <Badge variant="gray">Pending</Badge>
                         )}
                       </TableCell>
 
                       {/* Assignee */}
                       <TableCell className="text-center text-slate-700">
-                        {task.assignedToName || "Unassigned"}
+                        {task.assigned_to_name || "Unassigned"}
                       </TableCell>
 
-                      {/* Related To Link */}
-                      <TableCell className="text-center" onClick={(e) => e.stopPropagation()}>
-                        {task.relatedToId && task.relatedToName ? (
+                      {/* Lead link */}
+                      <TableCell
+                        className="text-center"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {task.lead_id && task.lead_title ? (
                           <Link
-                            href={
-                              task.relatedToType === "lead"
-                                ? `/leads/${task.relatedToId}`
-                                : `/contacts/${task.relatedToId}`
-                            }
+                            href={`/leads/${task.lead_id}`}
                             className="inline-flex items-center gap-1 text-slate-700 hover:text-primary hover:underline transition-colors"
                           >
-                            <span>{task.relatedToName}</span>
+                            <span>{task.lead_title}</span>
                             <ExternalLink size={12} className="text-muted-foreground" />
                           </Link>
                         ) : (
@@ -204,8 +186,11 @@ export function TaskTablePresenter({
                         )}
                       </TableCell>
 
-                      {/* Delete Action button */}
-                      <TableCell className="w-[60px] text-center" onClick={(e) => e.stopPropagation()}>
+                      {/* Delete */}
+                      <TableCell
+                        className="w-[60px] text-center"
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <div className="flex items-center justify-center">
                           <button
                             onClick={() => onDeleteClick(task.id)}
@@ -216,6 +201,7 @@ export function TaskTablePresenter({
                           </button>
                         </div>
                       </TableCell>
+
                     </TableRow>
                   );
                 })
@@ -225,7 +211,6 @@ export function TaskTablePresenter({
         </div>
       </div>
 
-      {/* Pagination component */}
       {!isLoading && tasks.length > 0 && (
         <Pagination
           currentPage={currentPage}
@@ -256,9 +241,6 @@ function TaskTableSkeleton() {
           </TableCell>
           <TableCell className="text-center">
             <Skeleton className="h-5 w-16 mx-auto rounded-full" />
-          </TableCell>
-          <TableCell className="text-center">
-            <Skeleton className="h-4 w-16 mx-auto" />
           </TableCell>
           <TableCell className="text-center">
             <Skeleton className="h-5 w-20 mx-auto rounded-full" />

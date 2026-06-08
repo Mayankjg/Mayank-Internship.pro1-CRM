@@ -4,6 +4,7 @@ export type {
   TaskData,
   ListTasksData,
   GetTaskData,
+  CreateTaskData,
   UpdateTaskData,
   MarkTaskDoneData,
   ReopenTaskData,
@@ -11,6 +12,7 @@ export type {
 } from "./task.api";
 
 export type {
-  ListTasksParams,
+  CreateTaskPayload,
   UpdateTaskPayload,
+  ListTasksParams,
 } from "./task.payload";
