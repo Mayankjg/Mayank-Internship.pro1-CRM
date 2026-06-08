@@ -1,11 +1,22 @@
+// ─── API response types ───────────────────────────────────────────────────────
+
 export type {
   ContactData,
   ListContactsData,
-  CreateContactData,
   GetContactData,
+  CreateContactData,
+  UpdateContactData,
+  DeleteContactData,
 } from "./contact.api";
 
-export type { CreateContactPayload } from "./contact.payload";
+// ─── Request payload types ────────────────────────────────────────────────────
+
+export type {
+  CreateContactPayload,
+  UpdateContactPayload,
+} from "./contact.payload";
+
+// ─── UI types ─────────────────────────────────────────────────────────────────
 
 export type { UIContact } from "./contact.ui";
 export { toUIContact } from "./contact.ui";

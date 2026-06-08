@@ -44,8 +44,8 @@ export function LeadTabsPresenter({
   onAddLeadClick,
 }: LeadTabsPresenterProps) {
   return (
-    <div className="flex items-center justify-between gap-4">
-      <div className="flex flex-wrap gap-2">
+    <div className="flex items-center justify-between gap-4 ">
+      <div className="flex flex-wrap gap-2 bg-[#0a9a8f14] p-2 rounded-md">
         {LEAD_TABS.map((tab) => {
           const count = counts[tab];
           const isActive = activeTab === tab;
@@ -58,7 +58,7 @@ export function LeadTabsPresenter({
               className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium transition-colors cursor-pointer ${
                 isActive
                   ? "bg-[#00b87a] text-white"
-                  : "text-gray-600 hover:text-gray-900"
+                  : "text-[#0000000] hover:text-gray-700"
               }`}
             >
               <span>{tab}</span>

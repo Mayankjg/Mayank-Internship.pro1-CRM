@@ -1,8 +1,3 @@
-/**
- * Root types barrel.
- * import type { LoginPayload, CreateOrgPayload, ApiResponse } from "@/types"
- */
-
 export type { ApiResponse } from "./api";
 export type { PaginationData } from "./common";
 export * from "./auth";

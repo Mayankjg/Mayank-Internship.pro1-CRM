@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Phone } from "lucide-react";
 import { ContactHeaderPresenter } from "../presenters/contact-header.presenter";
@@ -8,23 +9,26 @@ import { ContactSearchPresenter } from "../presenters/contact-search.presenter";
 import { ContactTablePresenter } from "../presenters/contact-table.presenter";
 import { ContactFormDialogPresenter } from "../presenters/contact-form-dialog.presenter";
 import { ContactDeleteDialogPresenter } from "../presenters/contact-delete-dialog.presenter";
-import { useContacts, useCreateContact, useUpdateContact, useDeleteContact } from "@/hooks/use-contact";
+import { useContacts, useCreateContact, useDeleteContact, contactKeys } from "@/hooks/use-contact";
+import { contactService } from "@/services/contact-service";
 import { useOrgStore } from "@/stores/org-store";
 import { COUNTRY_CODES } from "@/config/constants";
-import { getPhonePlaceholder, getPhoneMaxLength } from "@/lib/validators/auth";
+import { usePhoneInput } from "@/hooks/use-phone-input";
 import type { UIContact } from "@/types/contact";
 
 export function ContactListContainer() {
   // Get organization ID from store
   const activeOrg = useOrgStore((state) => state.activeOrg);
   const orgId = activeOrg?.id || "";
+  
+  // Query client for manual invalidation
+  const queryClient = useQueryClient();
 
   // Use the real contacts hooks
   const contactsQuery = useContacts(orgId);
   const contacts = contactsQuery.data?.contacts || [];
   const pagination = contactsQuery.data?.pagination;
   const createContact = useCreateContact(orgId);
-  const updateContact = useUpdateContact(orgId);
   const deleteContactMutation = useDeleteContact(orgId);
 
   // Filters State
@@ -44,13 +48,12 @@ export function ContactListContainer() {
   // Modal States
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [currentContact, setCurrentContact] = useState<UIContact | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
 
   // Form Field States
   const [formFirstName, setFormFirstName] = useState("");
   const [formLastName, setFormLastName] = useState("");
   const [formEmail, setFormEmail] = useState("");
-  const [formPhone, setFormPhone] = useState("");
-  const [formMobile, setFormMobile] = useState("");
   const [formCompany, setFormCompany] = useState("");
   const [formJobTitle, setFormJobTitle] = useState("");
   const [formWebsite, setFormWebsite] = useState("");
@@ -60,20 +63,9 @@ export function ContactListContainer() {
   const [formNotes, setFormNotes] = useState("");
   const [formActive, setFormActive] = useState(true);
 
-  // Phone configuration state for country codes
-  const [phoneConfig, setPhoneConfig] = useState({
-    countryCode: "US",
-    dialCode: "+1",
-    placeholder: getPhonePlaceholder("US"),
-    maxLength: getPhoneMaxLength("US"),
-  });
-
-  const [mobileConfig, setMobileConfig] = useState({
-    countryCode: "US",
-    dialCode: "+1",
-    placeholder: getPhonePlaceholder("US"),
-    maxLength: getPhoneMaxLength("US"),
-  });
+  // Phone input hooks - manages phone number and country code separately
+  const phoneInput = usePhoneInput("US");
+  const mobileInput = usePhoneInput("US");
 
   // Delete dialog State
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
@@ -200,8 +192,6 @@ export function ContactListContainer() {
     setFormFirstName("");
     setFormLastName("");
     setFormEmail("");
-    setFormPhone("");
-    setFormMobile("");
     setFormCompany("");
     setFormJobTitle("");
     setFormWebsite("");
@@ -210,19 +200,9 @@ export function ContactListContainer() {
     setFormAddress("");
     setFormNotes("");
     setFormActive(true);
-    // Reset phone configs to default
-    setPhoneConfig({
-      countryCode: "US",
-      dialCode: "+1",
-      placeholder: getPhonePlaceholder("US"),
-      maxLength: getPhoneMaxLength("US"),
-    });
-    setMobileConfig({
-      countryCode: "US",
-      dialCode: "+1",
-      placeholder: getPhonePlaceholder("US"),
-      maxLength: getPhoneMaxLength("US"),
-    });
+    // Reset phone inputs
+    phoneInput.reset("US");
+    mobileInput.reset("US");
     setIsFormOpen(true);
   };
 
@@ -232,8 +212,11 @@ export function ContactListContainer() {
     setFormFirstName(contact.first_name);
     setFormLastName(contact.last_name);
     setFormEmail(contact.email || "");
-    setFormPhone(contact.phone || "");
-    setFormMobile(contact.mobile || "");
+    
+    // Load phone numbers - the hook handles everything!
+    phoneInput.loadFromFullNumber(contact.phone);
+    mobileInput.loadFromFullNumber(contact.mobile);
+    
     setFormCompany(contact.company || "");
     setFormJobTitle(contact.job_title || "");
     setFormWebsite(contact.website || "");
@@ -254,13 +237,15 @@ export function ContactListContainer() {
       return;
     }
 
+    setIsSaving(true);
     try {
       const payload = {
         first_name: formFirstName.trim(),
         last_name: formLastName.trim(),
         email: formEmail.trim() || undefined,
-        phone: formPhone.trim() ? `${phoneConfig.dialCode}${formPhone.trim()}` : undefined,
-        mobile: formMobile.trim() ? `${mobileConfig.dialCode}${formMobile.trim()}` : undefined,
+        // Get formatted phone numbers - the hook handles everything!
+        phone: phoneInput.getFormattedPhone(),
+        mobile: mobileInput.getFormattedPhone(),
         company: formCompany.trim() || undefined,
         job_title: formJobTitle.trim() || undefined,
         website: formWebsite.trim() || undefined,
@@ -272,20 +257,26 @@ export function ContactListContainer() {
       };
 
       if (currentContact) {
-        await updateContact.mutateAsync({
-          id: currentContact.id,
-          payload,
-        });
+        // Use contactService directly for updates since useUpdateContact needs id upfront
+        const res = await contactService.update(orgId, currentContact.id, payload);
+        if (!res.data.success) {
+          throw new Error(res.data.message || "Failed to update contact");
+        }
+        // Manually invalidate queries
+        queryClient.invalidateQueries({ queryKey: contactKeys.lists(orgId) });
+        queryClient.invalidateQueries({ queryKey: contactKeys.detail(orgId, currentContact.id) });
         toast.success(`Contact "${formFirstName} ${formLastName}" updated successfully`);
       } else {
+        // Toast is handled by the useCreateContact hook
         await createContact.mutateAsync(payload);
-        toast.success(`Contact "${formFirstName} ${formLastName}" created successfully`);
       }
 
       setIsFormOpen(false);
     } catch (error) {
       toast.error(currentContact ? "Failed to update contact" : "Failed to create contact");
       console.error(error);
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -298,15 +289,15 @@ export function ContactListContainer() {
   const handleConfirmDelete = async () => {
     if (deleteContact) {
       try {
+        // Toast is handled by the useDeleteContact hook
         await deleteContactMutation.mutateAsync(deleteContact.id);
         setSelectedIds((prev) => {
           const next = new Set(prev);
           next.delete(deleteContact.id);
           return next;
         });
-        toast.success(`Contact "${deleteContact.full_name}" deleted successfully`);
       } catch (error) {
-        toast.error("Failed to delete contact");
+        // Error toast is also handled by the hook
         console.error(error);
       }
     }
@@ -357,8 +348,8 @@ export function ContactListContainer() {
         formFirstName={formFirstName}
         formLastName={formLastName}
         formEmail={formEmail}
-        formPhone={formPhone}
-        formMobile={formMobile}
+        formPhone={phoneInput.phone}
+        formMobile={mobileInput.phone}
         formCompany={formCompany}
         formJobTitle={formJobTitle}
         formWebsite={formWebsite}
@@ -367,14 +358,14 @@ export function ContactListContainer() {
         formAddress={formAddress}
         formNotes={formNotes}
         formActive={formActive}
-        phoneConfig={phoneConfig}
-        mobileConfig={mobileConfig}
+        phoneConfig={phoneInput.phoneConfig}
+        mobileConfig={mobileInput.phoneConfig}
         countryCodeOptions={COUNTRY_CODES}
         onFormFirstNameChange={setFormFirstName}
         onFormLastNameChange={setFormLastName}
         onFormEmailChange={setFormEmail}
-        onFormPhoneChange={setFormPhone}
-        onFormMobileChange={setFormMobile}
+        onFormPhoneChange={phoneInput.setPhone}
+        onFormMobileChange={mobileInput.setPhone}
         onFormCompanyChange={setFormCompany}
         onFormJobTitleChange={setFormJobTitle}
         onFormWebsiteChange={setFormWebsite}
@@ -383,10 +374,10 @@ export function ContactListContainer() {
         onFormAddressChange={setFormAddress}
         onFormNotesChange={setFormNotes}
         onFormActiveChange={setFormActive}
-        onPhoneConfigChange={setPhoneConfig}
-        onMobileConfigChange={setMobileConfig}
+        onPhoneConfigChange={phoneInput.setPhoneConfig}
+        onMobileConfigChange={mobileInput.setPhoneConfig}
         onSubmit={handleSaveContact}
-        isSubmitting={createContact.isPending || updateContact.isPending}
+        isSubmitting={isSaving || createContact.isPending}
       />
 
       <ContactDeleteDialogPresenter

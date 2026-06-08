@@ -3,11 +3,12 @@ import { toast } from "sonner";
 import {
   contactService,
   type CreateContactPayload,
+  type UpdateContactPayload,
 } from "@/services/contact-service";
 import { toUIContact } from "@/types";
 import { getUserFriendlyError } from "@/lib/errors";
 
-export { type CreateContactPayload };
+export { type CreateContactPayload, type UpdateContactPayload };
 
 /* =========================
    Query Keys
@@ -18,6 +19,21 @@ export const contactKeys = {
   lists:  (orgId: string) => ["contacts", orgId, "list"] as const,
   detail: (orgId: string, id: string) => ["contacts", orgId, id] as const,
 };
+
+/* =========================
+   Shared error helper
+========================= */
+
+function toApiError(message: string | undefined, fallback: string): Error {
+  const error = new Error(message ?? fallback) as Error & {
+    response: { status: number; data: { success: false; message: string } };
+  };
+  error.response = {
+    status: 400,
+    data: { success: false, message: message ?? fallback },
+  };
+  return error;
+}
 
 /* =========================
    useContacts
@@ -67,22 +83,9 @@ export function useCreateContact(orgId: string) {
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
-    // res.data → ApiResponse<CreateContactData>
-    // = { success, message, data: { contact } }
     mutationFn: async (payload: CreateContactPayload) => {
       const res = await contactService.create(orgId, payload);
-
-      if (!res.data.success) {
-        const error: any = new Error(
-          res.data.message ?? "Failed to create contact"
-        );
-        error.response = {
-          status: 400,
-          data: { success: false, message: res.data.message },
-        };
-        throw error;
-      }
-
+      if (!res.data.success) throw toApiError(res.data.message, "Failed to create contact");
       return res.data;
     },
 
@@ -96,10 +99,7 @@ export function useCreateContact(orgId: string) {
     },
   });
 
-  return {
-    ...mutation,
-    isCreating: mutation.isPending,
-  };
+  return { ...mutation, isCreating: mutation.isPending };
 }
 
 /* =========================
@@ -107,29 +107,19 @@ export function useCreateContact(orgId: string) {
    PUT /v1/organizations/:orgId/contacts/:id
 ========================= */
 
-export function useUpdateContact(orgId: string) {
+export function useUpdateContact(orgId: string, id: string) {
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
-    mutationFn: async ({ id, payload }: { id: string; payload: CreateContactPayload }) => {
+    mutationFn: async (payload: UpdateContactPayload) => {
       const res = await contactService.update(orgId, id, payload);
-
-      if (!res.data.success) {
-        const error: any = new Error(
-          res.data.message ?? "Failed to update contact"
-        );
-        error.response = {
-          status: 400,
-          data: { success: false, message: res.data.message },
-        };
-        throw error;
-      }
-
+      if (!res.data.success) throw toApiError(res.data.message, "Failed to update contact");
       return res.data;
     },
 
     onSuccess: (response) => {
       queryClient.invalidateQueries({ queryKey: contactKeys.lists(orgId) });
+      queryClient.invalidateQueries({ queryKey: contactKeys.detail(orgId, id) });
       toast.success(response.message ?? "Contact updated successfully.");
     },
 
@@ -138,10 +128,7 @@ export function useUpdateContact(orgId: string) {
     },
   });
 
-  return {
-    ...mutation,
-    isUpdating: mutation.isPending,
-  };
+  return { ...mutation, isUpdating: mutation.isPending };
 }
 
 /* =========================
@@ -155,23 +142,13 @@ export function useDeleteContact(orgId: string) {
   const mutation = useMutation({
     mutationFn: async (id: string) => {
       const res = await contactService.delete(orgId, id);
-
-      if (!res.data.success) {
-        const error: any = new Error(
-          res.data.message ?? "Failed to delete contact"
-        );
-        error.response = {
-          status: 400,
-          data: { success: false, message: res.data.message },
-        };
-        throw error;
-      }
-
-      return res.data;
+      if (!res.data.success) throw toApiError(res.data.message, "Failed to delete contact");
+      return { ...res.data, _deletedId: id };
     },
 
     onSuccess: (response) => {
-      queryClient.invalidateQueries({ queryKey: contactKeys.lists(orgId) });
+      // Invalidate all contact queries for this org (list + any cached details)
+      queryClient.invalidateQueries({ queryKey: contactKeys.all(orgId) });
       toast.success(response.message ?? "Contact deleted successfully.");
     },
 
@@ -180,8 +157,5 @@ export function useDeleteContact(orgId: string) {
     },
   });
 
-  return {
-    ...mutation,
-    isDeleting: mutation.isPending,
-  };
+  return { ...mutation, isDeleting: mutation.isPending };
 }

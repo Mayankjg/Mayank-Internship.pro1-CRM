@@ -150,6 +150,15 @@
   scrollbar-width: none;
 }
 
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
 .scrollbar-visible::-webkit-scrollbar {
   display: block;
   width: 6px;

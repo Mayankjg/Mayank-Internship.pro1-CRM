@@ -2,74 +2,81 @@
  * Shapes of the `data` field inside ApiResponse<T> for role endpoints.
  */
 
-// ─── Permission entity ────────────────────────────────────────────────────────
+// ─── Permission item ──────────────────────────────────────────────────────────
 
-export interface PermissionData {
+export interface RolePermissionData {
   id:          string;
-  key:         string;        // e.g. "contacts:read", "team:invite"
+  key:         string;    // e.g. "contacts:read"
   description: string;
 }
 
-// ─── Role entity (list item) ──────────────────────────────────────────────────
-
-export interface RoleData {
-  id:               string;
-  name:             string;
-  description:      string | null;
-  permission_count: number;
-}
-
-// ─── Role detail (single fetch — includes full permissions array) ─────────────
-
-export interface RoleDetailData {
-  id:          string;
-  name:        string;
-  description: string | null;
-  permissions: PermissionData[];
-}
-
-// ─── GET /organizations/:orgId/roles/permissions → data ──────────────────────
-
-export interface GetPermissionsData {
-  permissions: PermissionData[];
-}
-
-// ─── GET /organizations/:orgId/roles → data ───────────────────────────────────
-
-export interface GetRolesData {
-  roles: RoleData[];
-}
-
-// ─── GET /organizations/:orgId/roles/:roleId → data ──────────────────────────
-
-export interface GetRoleData {
-  role: RoleDetailData;
-}
-
-// ─── Permission group (used by the permission editor UI) ─────────────────────
-// Built client-side by grouping PermissionData[] from the API
+// ─── Permission metadata (optional enrichment from backend) ───────────────────
 
 export interface PermissionMeta {
   key:         string;
   label:       string;
   description: string;
-  dangerous:   boolean;
-  internal:    boolean;
-  dependsOn:   string[];
-  implies:     string[];
+  dangerous?:  boolean;
+  dependsOn?:  string[];
+  implies?:    string[];
 }
+
+// ─── Permission group (for UI organization) ───────────────────────────────────
 
 export interface PermissionGroupData {
   key:             string;
   label:           string;
-  permissions:     string[];       // permission keys in this group
-  permissionMeta?: PermissionMeta[];
+  permissions:     string[];          // array of permission keys
+  permissionMeta?: PermissionMeta[];  // optional metadata per permission
 }
 
-// ─── Role comparison result ───────────────────────────────────────────────────
+// ─── Role list item ───────────────────────────────────────────────────────────
+// Lighter shape — no permissions array, just a count
 
-export interface RoleComparisonData {
-  onlyInA: string[];
-  onlyInB: string[];
-  shared:  string[];
+export interface RoleListItem {
+  id:               string;
+  name:             string;
+  description:      string;
+  permission_count: number;
+}
+
+// ─── Full role ────────────────────────────────────────────────────────────────
+// Returned by GET /roles/:roleId — includes full permissions array
+
+export interface RoleData {
+  id:          string;
+  name:        string;
+  description: string;
+  permissions: RolePermissionData[];
+}
+
+// ─── GET /v1/organizations/:orgId/roles/permissions → data ───────────────────
+
+export interface ListPermissionsData {
+  permissions: RolePermissionData[];
+}
+
+// ─── GET /v1/organizations/:orgId/roles → data ───────────────────────────────
+
+export interface ListRolesData {
+  roles: RoleListItem[];
+}
+
+// ─── GET /v1/organizations/:orgId/roles/:roleId → data ───────────────────────
+
+export interface GetRoleData {
+  role: RoleData;
+}
+
+// ─── POST /v1/organizations/:orgId/roles → data ──────────────────────────────
+// Backend returns full role with permissions array (same as GetRoleData)
+
+export interface CreateRoleData {
+  role: RoleData;
+}
+
+// ─── PUT /v1/organizations/:orgId/roles/:roleId → data ───────────────────────
+
+export interface UpdateRoleData {
+  role: RoleData;
 }

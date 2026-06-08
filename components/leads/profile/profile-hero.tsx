@@ -3,7 +3,6 @@
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { ArrowRight, CircleDot, GitBranch, Megaphone, UserRound } from "lucide-react";
 import type { LeadInfo } from "./types";
 
 interface ProfileHeroProps {
@@ -24,23 +23,62 @@ export function ProfileHero({ lead }: ProfileHeroProps) {
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-2xl font-semibold text-primary-dark">{lead.name}</span>
             <Badge variant="emerald">{lead.status}</Badge>
-            <Badge variant="amber">{lead.priority}</Badge>
+
           </div>
           <div className="mt-[3px] text-sm text-muted-foreground">{lead.company}</div>
-          <div className="mt-[10px] flex flex-wrap items-center gap-[6px]">
-            <Badge variant="gray">
-              <GitBranch className="size-3" /> {lead.pipeline}
-            </Badge>
-            <Badge variant="gray">
-              <CircleDot className="size-3" /> {lead.stage}
-            </Badge>
-            <Badge variant="blue">
-              <Megaphone className="size-3" /> {lead.source}
-            </Badge>
-            <Badge variant="gray">
-              <UserRound className="size-3" /> {lead.assignee}
-            </Badge>
-            <Badge variant="outline">{lead.tag}</Badge>
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-1">
+              <span className="text-sm font-medium text-muted-foreground">
+                Stage:
+              </span>
+              <Badge variant="cyan">{lead.stage}</Badge>
+            </div>
+
+            <div className="flex items-center gap-1">
+              <span className="text-sm font-medium text-muted-foreground">
+                Priority:
+              </span>
+              <Badge variant="amber">{lead.priority}</Badge>
+            </div>
+
+            <div className="flex items-center gap-1">
+              <span className="text-sm font-medium text-muted-foreground">
+                Website:
+              </span>
+              <Badge variant="gray">{lead.website}</Badge>
+            </div>
+
+            <div className="flex items-center gap-1">
+              <span className="text-sm font-medium text-muted-foreground">
+                Source:
+              </span>
+              <Badge variant="blue">{lead.source}</Badge>
+            </div>
+
+            <div className="flex items-center gap-1">
+              <span className="text-sm font-medium text-muted-foreground">
+                Assign To:
+              </span>
+              <Badge variant="purple">
+                {lead.assignee?.trim() ? lead.assignee : "Unassigned"}
+              </Badge>
+            </div>
+
+            <div className="flex items-center gap-1">
+              <span className="text-sm font-medium text-muted-foreground">
+                Tags:
+              </span>
+
+              {lead.tags.length === 0 ? (
+                <span className="text-sm text-muted-foreground">
+                  -
+                </span>
+              ) : (
+                <Badge variant="green">
+                  {lead.tags[0]}
+                </Badge>
+              )}
+            </div>
           </div>
         </div>
 

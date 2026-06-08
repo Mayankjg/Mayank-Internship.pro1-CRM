@@ -19,12 +19,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type { RoleData } from "@/types";
+import type { RoleListItem } from "@/types";
 import type { RoleComparisonData } from "@/types/role/role.api";
 import { cn } from "@/lib/utils";
 
 interface Props {
-  roles: RoleData[];
+  roles: RoleListItem[];
   initialRoleId?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -107,7 +107,7 @@ export function CompareRolesModalPresenter({
         </Button>
 
         {comparison && (
-          <ScrollArea className="flex-1 min-h-0 max-h-[400px] -mx-6 px-6">
+          <ScrollArea className="flex-1 min-h-0 max-h-[400px] -mx-6 px-6 [&_[data-radix-scroll-area-scrollbar]]:hidden">
             <div className="space-y-4 pb-4">
               <ComparisonSection
                 title={`Shared (${comparison.shared.length})`}

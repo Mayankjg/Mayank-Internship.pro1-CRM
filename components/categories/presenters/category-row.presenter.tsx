@@ -24,15 +24,31 @@ export function CategoryRowPresenter({
     ? categories.find((c) => c.id === category.parent_id)
     : null;
 
+  // Convert hex color to light background and dark text (like source badges)
+  const getCategoryStyles = (color: string | null) => {
+    const baseColor = color || "#64748b";
+    
+    // Convert hex to RGB
+    const hex = baseColor.replace("#", "");
+    const r = Number.parseInt(hex.substring(0, 2), 16);
+    const g = Number.parseInt(hex.substring(2, 4), 16);
+    const b = Number.parseInt(hex.substring(4, 6), 16);
+    
+    return {
+      backgroundColor: `rgba(${r}, ${g}, ${b}, 0.1)`, // 10% opacity for light background
+      color: baseColor, // Full color for text
+      borderColor: `rgba(${r}, ${g}, ${b}, 0.2)`, // 20% opacity for border
+    };
+  };
+
+  const categoryStyles = getCategoryStyles(category.color);
+
   return (
     <TableRow className="cursor-pointer">
       <TableCell className="text-center">
-        <span
-          className="inline-flex items-center rounded-md px-2.5 py-0.5 text-xs font-medium text-white shadow-sm"
-          style={{ backgroundColor: category.color ?? "#64748b" }}
-        >
+        <Badge style={categoryStyles}>
           {category.name}
-        </span>
+        </Badge>
       </TableCell>
       <TableCell className="hidden sm:table-cell text-center">
         <span>

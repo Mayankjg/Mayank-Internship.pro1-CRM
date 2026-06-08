@@ -10,10 +10,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import type { RoleData } from "@/types";
+import type { RoleListItem } from "@/types";
 
 interface Props {
-  role: RoleData | null;
+  role: RoleListItem | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onDelete: () => void;

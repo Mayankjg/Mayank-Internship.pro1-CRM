@@ -20,17 +20,17 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import type { RoleData } from "@/types";
+import type { RoleListItem } from "@/types";
 
 interface Props {
-  roles: RoleData[];
+  roles: RoleListItem[];
   loading: boolean;
   onRefresh: () => void;
   onProvision: () => void;
   onRepair: () => void;
-  onClone: (role: RoleData) => void;
+  onClone: (role: RoleListItem) => void;
   onCompare: (roleId: string) => void;
-  onDelete: (role: RoleData) => void;
+  onDelete: (role: RoleListItem) => void;
 }
 
 import { useState } from "react";

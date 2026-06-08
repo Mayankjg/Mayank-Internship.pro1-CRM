@@ -23,6 +23,8 @@ import {
 import { useMembers } from "@/hooks/use-member";
 import { useProducts } from "@/hooks/use-product";
 import { useOrgStore } from "@/stores/org-store";
+import { COUNTRY_CODES } from "@/config/constants";
+import { usePhoneInput } from "@/hooks/use-phone-input";
 import type { UILeadListItem } from "@/types";
 import type { LeadStatus } from "@/types/lead/lead.constants";
 
@@ -102,13 +104,16 @@ export function LeadListContainer({}: LeadListContainerProps = {}) {
   const [formFirstName, setFormFirstName] = useState("");
   const [formLastName, setFormLastName] = useState("");
   const [formEmail, setFormEmail] = useState("");
-  const [formPhone, setFormPhone] = useState("");
-  const [formMobile, setFormMobile] = useState("");
   const [formCompany, setFormCompany] = useState("");
   const [formJobTitle, setFormJobTitle] = useState("");
   const [formContactSource, setFormContactSource] = useState("");
+  
   // Form field states — products
   const [formProducts, setFormProducts] = useState<ProductRowValue[]>([]);
+
+  // Phone input hooks - manages phone number and country code separately
+  const phoneInput = usePhoneInput("US");
+  const mobileInput = usePhoneInput("US");
 
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
@@ -416,12 +421,13 @@ export function LeadListContainer({}: LeadListContainerProps = {}) {
     setFormFirstName("");
     setFormLastName("");
     setFormEmail("");
-    setFormPhone("");
-    setFormMobile("");
     setFormCompany("");
     setFormJobTitle("");
     setFormContactSource("");
     setFormProducts([]);
+    // Reset phone inputs
+    phoneInput.reset("US");
+    mobileInput.reset("US");
     setIsFormOpen(true);
   };
 
@@ -528,8 +534,9 @@ export function LeadListContainer({}: LeadListContainerProps = {}) {
           first_name: formFirstName.trim(),
           last_name:  formLastName.trim(),
           email:      formEmail.trim()         || undefined,
-          phone:      formPhone.trim()         || undefined,
-          mobile:     formMobile.trim()        || undefined,
+          // Get formatted phone numbers - the hook handles everything!
+          phone:      phoneInput.getFormattedPhone(),
+          mobile:     mobileInput.getFormattedPhone(),
           company:    formCompany.trim()       || undefined,
           job_title:  formJobTitle.trim()      || undefined,
           source:     formContactSource.trim() || undefined,
@@ -629,11 +636,14 @@ export function LeadListContainer({}: LeadListContainerProps = {}) {
         formFirstName={formFirstName}
         formLastName={formLastName}
         formEmail={formEmail}
-        formPhone={formPhone}
-        formMobile={formMobile}
+        formPhone={phoneInput.phone}
+        formMobile={mobileInput.phone}
         formCompany={formCompany}
         formJobTitle={formJobTitle}
         formContactSource={formContactSource}
+        phoneConfig={phoneInput.phoneConfig}
+        mobileConfig={mobileInput.phoneConfig}
+        countryCodeOptions={COUNTRY_CODES}
         formProducts={formProducts}
         productOptions={productOptions}
         onFormTitleChange={setFormTitle}
@@ -649,11 +659,13 @@ export function LeadListContainer({}: LeadListContainerProps = {}) {
         onFormFirstNameChange={setFormFirstName}
         onFormLastNameChange={setFormLastName}
         onFormEmailChange={setFormEmail}
-        onFormPhoneChange={setFormPhone}
-        onFormMobileChange={setFormMobile}
+        onFormPhoneChange={phoneInput.setPhone}
+        onFormMobileChange={mobileInput.setPhone}
         onFormCompanyChange={setFormCompany}
         onFormJobTitleChange={setFormJobTitle}
         onFormContactSourceChange={setFormContactSource}
+        onPhoneConfigChange={phoneInput.setPhoneConfig}
+        onMobileConfigChange={mobileInput.setPhoneConfig}
         onAddProduct={() =>
           setFormProducts((prev) => [
             ...prev,

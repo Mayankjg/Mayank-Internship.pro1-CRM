@@ -2,6 +2,7 @@
 
 import { Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { TableCell, TableRow } from "@/components/ui/table";
 import {
   Tooltip,
@@ -31,15 +32,31 @@ export function TagRowPresenter({
     });
   };
 
+  // Convert hex color to light background and dark text (like source badges)
+  const getTagStyles = (color: string | null) => {
+    const baseColor = color || "#64748b";
+    
+    // Convert hex to RGB
+    const hex = baseColor.replace("#", "");
+    const r = Number.parseInt(hex.substring(0, 2), 16);
+    const g = Number.parseInt(hex.substring(2, 4), 16);
+    const b = Number.parseInt(hex.substring(4, 6), 16);
+    
+    return {
+      backgroundColor: `rgba(${r}, ${g}, ${b}, 0.1)`, // 10% opacity for light background
+      color: baseColor, // Full color for text
+      borderColor: `rgba(${r}, ${g}, ${b}, 0.2)`, // 20% opacity for border
+    };
+  };
+
+  const tagStyles = getTagStyles(tag.color);
+
   return (
     <TableRow className="cursor-pointer">
       <TableCell className="text-center">
-        <span
-          className="inline-flex items-center rounded-md px-2.5 py-0.5 text-xs font-medium text-white shadow-sm"
-          style={{ backgroundColor: tag.color || "#64748b" }}
-        >
+        <Badge style={tagStyles}>
           {tag.name}
-        </span>
+        </Badge>
       </TableCell>
       <TableCell className="hidden sm:table-cell text-center max-w-[200px]">
         <span className="truncate block font-mono">

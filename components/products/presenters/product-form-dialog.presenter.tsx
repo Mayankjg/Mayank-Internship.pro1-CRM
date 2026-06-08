@@ -1,5 +1,6 @@
 "use client";
 
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -20,7 +21,6 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import type { UIProduct } from "@/types";
 import type { UICategoryWithChildren, UICategory } from "@/types/category";
 
@@ -97,7 +97,7 @@ export function ProductFormDialogPresenter({
   onSubmit,
   isSubmitting = false,
 }: ProductFormDialogPresenterProps) {
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     onSubmit();
   };
@@ -117,6 +117,8 @@ export function ProductFormDialogPresenter({
         image_url: cat.image_url,
         is_active: cat.is_active,
         sort_order: cat.sort_order,
+        created_at: cat.created_at,
+        updated_at: cat.updated_at,
       });
       // Add children
       if (cat.children && cat.children.length > 0) {
@@ -142,8 +144,8 @@ export function ProductFormDialogPresenter({
           </DialogDescription>
         </DialogHeader>
 
-        <ScrollArea className="max-h-[calc(90vh-200px)] pr-4">
-          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <div className="max-h-[calc(90vh-200px)] overflow-y-auto scrollbar-hide">
+          <form onSubmit={handleSubmit} className="flex flex-col gap-4 px-1">
             {/* Basic Information */}
             <div className="space-y-4">
               <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wide">
@@ -401,11 +403,12 @@ export function ProductFormDialogPresenter({
                 disabled={isSubmitting}
                 className="bg-black hover:bg-zinc-800 text-white rounded-lg h-9 shadow-sm cursor-pointer"
               >
+                {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 {isSubmitting ? (product ? "Updating..." : "Creating...") : "Save Product"}
               </Button>
             </DialogFooter>
           </form>
-        </ScrollArea>
+        </div>
       </DialogContent>
     </Dialog>
   );

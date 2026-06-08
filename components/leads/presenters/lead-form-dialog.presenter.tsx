@@ -3,7 +3,6 @@
 import {
   User,
   Mail,
-  Phone,
   Building2,
   Briefcase,
   FileText,
@@ -13,11 +12,14 @@ import {
   Plus,
   Trash2,
   Package,
+  Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { SearchableCountryCode } from "@/components/ui/searchable-country-code";
+import { getPhonePlaceholder, getPhoneMaxLength } from "@/lib/validators/auth";
 import {
   Dialog,
   DialogContent,
@@ -33,9 +35,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { LEAD_STATUS } from "@/types/lead/lead.constants";
 import type { LeadStatus } from "@/types/lead/lead.constants";
+import type { CountryCodeOption } from "@/components/ui/searchable-country-code";
 
 // ─── Product row shape ────────────────────────────────────────────────────────
 
@@ -45,6 +47,13 @@ export interface ProductRowValue {
   unit_price: string; // kept as string for input binding
   discount: string;   // kept as string for input binding
   note: string;
+}
+
+interface PhoneConfig {
+  countryCode: string;
+  dialCode: string;
+  placeholder: string;
+  maxLength: number;
 }
 
 // ─── Props ────────────────────────────────────────────────────────────────────
@@ -77,6 +86,11 @@ export interface LeadFormDialogPresenterProps {
   formJobTitle: string;
   formContactSource: string;
 
+  // Phone configuration
+  phoneConfig: PhoneConfig;
+  mobileConfig: PhoneConfig;
+  countryCodeOptions: CountryCodeOption[];
+
   // Products
   formProducts: ProductRowValue[];
   productOptions?: { id: string; name: string; price: string; currency: string }[];
@@ -104,6 +118,10 @@ export interface LeadFormDialogPresenterProps {
   onFormCompanyChange: (value: string) => void;
   onFormJobTitleChange: (value: string) => void;
   onFormContactSourceChange: (value: string) => void;
+
+  // Phone config handlers
+  onPhoneConfigChange: (config: PhoneConfig) => void;
+  onMobileConfigChange: (config: PhoneConfig) => void;
 
   // Product handlers
   onAddProduct: () => void;
@@ -137,6 +155,9 @@ export function LeadFormDialogPresenter({
   formCompany,
   formJobTitle,
   formContactSource,
+  phoneConfig,
+  mobileConfig,
+  countryCodeOptions,
   formProducts,
   productOptions = [],
   onFormTitleChange,
@@ -157,6 +178,8 @@ export function LeadFormDialogPresenter({
   onFormCompanyChange,
   onFormJobTitleChange,
   onFormContactSourceChange,
+  onPhoneConfigChange,
+  onMobileConfigChange,
   onAddProduct,
   onRemoveProduct,
   onProductChange,
@@ -175,8 +198,8 @@ export function LeadFormDialogPresenter({
           </DialogDescription>
         </DialogHeader>
 
-        <ScrollArea className="max-h-[calc(90vh-200px)] pr-4">
-          <form onSubmit={onSubmit} className="flex flex-col gap-4">
+        <div className="max-h-[calc(90vh-200px)] overflow-y-auto scrollbar-hide">
+          <form onSubmit={onSubmit} className="flex flex-col gap-4 px-1">
 
             {/* ── Lead Title ─────────────────────────────────────────────── */}
             <div className="flex flex-col gap-1.5">
@@ -251,13 +274,36 @@ export function LeadFormDialogPresenter({
                   <Label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
                     Phone Number
                   </Label>
-                  <div className="relative">
-                    <Phone className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                  <div className="flex gap-2">
+                    <div className="w-28 flex-shrink-0">
+                      <SearchableCountryCode
+                        options={countryCodeOptions}
+                        value={phoneConfig.countryCode}
+                        onValueChange={(id, code) => {
+                          onPhoneConfigChange({
+                            countryCode: id,
+                            dialCode: code,
+                            placeholder: getPhonePlaceholder(id),
+                            maxLength: getPhoneMaxLength(id),
+                          });
+                          onFormPhoneChange("");
+                        }}
+                        className="[&>div]:!h-11"
+                      />
+                    </div>
                     <Input
+                      type="tel"
+                      inputMode="numeric"
                       value={formPhone}
                       onChange={(e) => onFormPhoneChange(e.target.value)}
-                      placeholder="e.g. +91-261-2233445"
-                      className="pl-9 h-9 border-[#e2e6f0] rounded-lg text-sm bg-white"
+                      placeholder={phoneConfig.placeholder}
+                      maxLength={phoneConfig.maxLength}
+                      className="h-11 border-[#e2e6f0] rounded-lg text-sm bg-white flex-1"
+                      onKeyDown={(e) => {
+                        const allowed = /[0-9]/.test(e.key) ||
+                          ["Backspace", "Delete", "Tab", "ArrowLeft", "ArrowRight"].includes(e.key);
+                        if (!allowed) e.preventDefault();
+                      }}
                     />
                   </div>
                 </div>
@@ -266,13 +312,36 @@ export function LeadFormDialogPresenter({
                   <Label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
                     Mobile Number
                   </Label>
-                  <div className="relative">
-                    <Phone className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                  <div className="flex gap-2">
+                    <div className="w-28 flex-shrink-0">
+                      <SearchableCountryCode
+                        options={countryCodeOptions}
+                        value={mobileConfig.countryCode}
+                        onValueChange={(id, code) => {
+                          onMobileConfigChange({
+                            countryCode: id,
+                            dialCode: code,
+                            placeholder: getPhonePlaceholder(id),
+                            maxLength: getPhoneMaxLength(id),
+                          });
+                          onFormMobileChange("");
+                        }}
+                        className="[&>div]:!h-11"
+                      />
+                    </div>
                     <Input
+                      type="tel"
+                      inputMode="numeric"
                       value={formMobile}
                       onChange={(e) => onFormMobileChange(e.target.value)}
-                      placeholder="e.g. +91-9876543210"
-                      className="pl-9 h-9 border-[#e2e6f0] rounded-lg text-sm bg-white"
+                      placeholder={mobileConfig.placeholder}
+                      maxLength={mobileConfig.maxLength}
+                      className="h-11 border-[#e2e6f0] rounded-lg text-sm bg-white flex-1"
+                      onKeyDown={(e) => {
+                        const allowed = /[0-9]/.test(e.key) ||
+                          ["Backspace", "Delete", "Tab", "ArrowLeft", "ArrowRight"].includes(e.key);
+                        if (!allowed) e.preventDefault();
+                      }}
                     />
                   </div>
                 </div>
@@ -634,11 +703,12 @@ export function LeadFormDialogPresenter({
                 disabled={isSubmitting}
                 className="bg-black hover:bg-zinc-800 text-white rounded-lg h-9 shadow-sm cursor-pointer"
               >
+                {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 {isSubmitting ? "Creating..." : "Create Lead"}
               </Button>
             </DialogFooter>
           </form>
-        </ScrollArea>
+        </div>
       </DialogContent>
     </Dialog>
   );

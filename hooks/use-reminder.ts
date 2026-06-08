@@ -1,15 +1,115 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { reminderService } from "@/services/reminder-service";
-import { toUILeadReminder } from "@/types";
+import {
+  reminderService,
+  type ListRemindersParams,
+  type UpdateReminderPayload,
+} from "@/services/reminder-service";
 import { getUserFriendlyError } from "@/lib/errors";
 import { leadKeys } from "@/hooks/use-lead";
+
+export { type ListRemindersParams, type UpdateReminderPayload };
+
+/* =========================
+   Query Keys
+========================= */
+
+export const reminderKeys = {
+  all:    (orgId: string) => ["reminders", orgId] as const,
+  lists:  (orgId: string) => ["reminders", orgId, "list"] as const,
+  detail: (orgId: string, reminderId: string) => ["reminders", orgId, reminderId] as const,
+};
+
+/* =========================
+   useReminders
+   GET /v1/organizations/:orgId/reminders
+   Returns all reminders across the org — used for dashboard reminder view.
+========================= */
+
+export function useReminders(orgId: string, params?: ListRemindersParams) {
+  return useQuery({
+    queryKey: [...reminderKeys.lists(orgId), params] as const,
+    queryFn:  () => reminderService.list(orgId, params).then((res) => res.data),
+    enabled:  !!orgId,
+    select:   (response) => {
+      if (!response.success || !response.data?.reminders) {
+        return { reminders: [] };
+      }
+      return { reminders: response.data.reminders }; // ReminderData[] — no normalisation needed
+    },
+  });
+}
+
+/* =========================
+   useReminder
+   GET /v1/organizations/:orgId/reminders/:reminderId
+========================= */
+
+export function useReminder(orgId: string, reminderId: string) {
+  return useQuery({
+    queryKey: reminderKeys.detail(orgId, reminderId),
+    queryFn:  () => reminderService.getById(orgId, reminderId).then((res) => res.data),
+    enabled:  !!orgId && !!reminderId,
+    select:   (response) => {
+      if (!response.success || !response.data?.reminder) return null;
+      return response.data.reminder;    // ReminderData — no normalisation needed
+    },
+  });
+}
+
+/* =========================
+   useUpdateReminder
+   PATCH /v1/organizations/:orgId/reminders/:reminderId
+   Pass leadId to also invalidate the lead detail cache.
+========================= */
+
+export function useUpdateReminder(orgId: string) {
+  const queryClient = useQueryClient();
+
+  const mutation = useMutation({
+    mutationFn: async ({
+      reminderId,
+      leadId,
+      payload,
+    }: {
+      reminderId: string;
+      leadId:     string;
+      payload:    UpdateReminderPayload;
+    }) => {
+      const res = await reminderService.update(orgId, reminderId, payload);
+
+      if (!res.data.success) {
+        const error: any = new Error(res.data.message ?? "Failed to update reminder");
+        error.response = { status: 400, data: { success: false, message: res.data.message } };
+        throw error;
+      }
+
+      return res.data;
+    },
+
+    onSuccess: (response, variables) => {
+      queryClient.invalidateQueries({ queryKey: reminderKeys.lists(orgId) });
+      queryClient.invalidateQueries({ queryKey: reminderKeys.detail(orgId, variables.reminderId) });
+      queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, variables.leadId) });
+      toast.success(response.message ?? "Reminder updated successfully.");
+    },
+
+    onError: (error) => {
+      toast.error(getUserFriendlyError(error, "updateReminder"));
+    },
+  });
+
+  return {
+    ...mutation,
+    isUpdating: mutation.isPending,
+  };
+}
 
 /* =========================
    useMarkReminderDone
    PATCH /v1/organizations/:orgId/reminders/:reminderId/done
-   Org-level — no request body.
-   Pass leadId to invalidate the correct lead detail cache after marking done.
+   No request body.
+   Pass leadId to invalidate the correct lead detail cache.
 ========================= */
 
 export function useMarkReminderDone(orgId: string) {
@@ -26,9 +126,7 @@ export function useMarkReminderDone(orgId: string) {
       const res = await reminderService.markDone(orgId, reminderId);
 
       if (!res.data.success) {
-        const error: any = new Error(
-          res.data.message ?? "Failed to mark reminder as done"
-        );
+        const error: any = new Error(res.data.message ?? "Failed to mark reminder as done");
         error.response = { status: 400, data: { success: false, message: res.data.message } };
         throw error;
       }
@@ -37,10 +135,8 @@ export function useMarkReminderDone(orgId: string) {
     },
 
     onSuccess: (response, variables) => {
-      // Invalidate lead detail so reminders list refreshes
-      queryClient.invalidateQueries({
-        queryKey: leadKeys.detail(orgId, variables.leadId),
-      });
+      queryClient.invalidateQueries({ queryKey: reminderKeys.lists(orgId) });
+      queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, variables.leadId) });
       toast.success(response.message ?? "Reminder marked as done.");
     },
 
@@ -51,9 +147,98 @@ export function useMarkReminderDone(orgId: string) {
 
   return {
     ...mutation,
-    completedReminder: mutation.data
-      ? toUILeadReminder(mutation.data.data.reminder)
-      : null,
-    isMarking: mutation.isPending,
+    completedReminder: mutation.data?.data?.reminder ?? null,
+    isMarking:         mutation.isPending,
+  };
+}
+
+/* =========================
+   useReopenReminder
+   PATCH /v1/organizations/:orgId/reminders/:reminderId/reopen
+   No request body.
+   Pass leadId to invalidate the correct lead detail cache.
+========================= */
+
+export function useReopenReminder(orgId: string) {
+  const queryClient = useQueryClient();
+
+  const mutation = useMutation({
+    mutationFn: async ({
+      reminderId,
+      leadId,
+    }: {
+      reminderId: string;
+      leadId:     string;
+    }) => {
+      const res = await reminderService.reopen(orgId, reminderId);
+
+      if (!res.data.success) {
+        const error: any = new Error(res.data.message ?? "Failed to reopen reminder");
+        error.response = { status: 400, data: { success: false, message: res.data.message } };
+        throw error;
+      }
+
+      return res.data;
+    },
+
+    onSuccess: (response, variables) => {
+      queryClient.invalidateQueries({ queryKey: reminderKeys.lists(orgId) });
+      queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, variables.leadId) });
+      toast.success(response.message ?? "Reminder reopened successfully.");
+    },
+
+    onError: (error) => {
+      toast.error(getUserFriendlyError(error, "reopenReminder"));
+    },
+  });
+
+  return {
+    ...mutation,
+    isReopening: mutation.isPending,
+  };
+}
+
+/* =========================
+   useDeleteReminder
+   DELETE /v1/organizations/:orgId/reminders/:reminderId
+   Pass leadId to invalidate the correct lead detail cache.
+========================= */
+
+export function useDeleteReminder(orgId: string) {
+  const queryClient = useQueryClient();
+
+  const mutation = useMutation({
+    mutationFn: async ({
+      reminderId,
+      leadId,
+    }: {
+      reminderId: string;
+      leadId:     string;
+    }) => {
+      const res = await reminderService.delete(orgId, reminderId);
+
+      if (!res.data.success) {
+        const error: any = new Error(res.data.message ?? "Failed to delete reminder");
+        error.response = { status: 400, data: { success: false, message: res.data.message } };
+        throw error;
+      }
+
+      return res.data;
+    },
+
+    onSuccess: (response, variables) => {
+      queryClient.invalidateQueries({ queryKey: reminderKeys.lists(orgId) });
+      queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, variables.leadId) });
+      toast.success(response.message ?? "Reminder deleted successfully.");
+    },
+
+    onError: (error) => {
+      toast.error(getUserFriendlyError(error, "deleteReminder"));
+    },
+  });
+
+  return {
+    ...mutation,
+    isDeleting: mutation.isPending,
   };
 }

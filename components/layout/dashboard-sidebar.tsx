@@ -18,6 +18,7 @@ import {
   FolderTree,
   Handshake,
   Workflow,
+  ListTodo,
 } from "lucide-react";
 import { useMobileSidebar } from "@/stores/mobile-sidebar-store";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -47,6 +48,7 @@ const navItems: NavItem[] = [
   { label: "Tags", href: "/tags", icon: Tag },
   { label: "Categories", href: "/categories", icon: FolderTree },
   { label: "Deals", href: "/deals", icon: Handshake },
+  { label: "Tasks", href: "/tasks", icon: ListTodo },
   { label: "Settings", href: "/settings", icon: Settings },
 ];
 

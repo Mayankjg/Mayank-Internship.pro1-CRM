@@ -3,11 +3,16 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { useRole, usePermissions } from "@/hooks/use-role";
+import { 
+  useRole, 
+  usePermissions, 
+  useCreateRole, 
+  useUpdateRole 
+} from "@/hooks/use-role";
 import { useOrgStore } from "@/stores/org-store";
 import { RoleFormPresenter } from "../presenters/role-form.presenter";
 import { usePermissionSet } from "../presenters/permission-editor.presenter";
-import type { PermissionGroupData } from "@/types/role/role.api";
+import type { PermissionGroupData, RolePermissionData } from "@/types";
 
 interface Props {
   roleId?: string; // undefined = create mode
@@ -43,15 +48,16 @@ export function RoleFormContainer({ roleId }: Props) {
   // Real hooks
   const roleQuery     = useRole(orgId, roleId ?? "");
   const permsQuery    = usePermissions(orgId);
+  const createRole    = useCreateRole(orgId);
+  const updateRole    = useUpdateRole(orgId, roleId ?? "");
 
   // Build permission groups from the flat API list
-  const permKeys = (permsQuery.data ?? []).map((p) => p.key);
+  const permKeys = (permsQuery.data ?? []).map((p: RolePermissionData) => p.key);
   const groups   = groupPermissions(permKeys);
 
   // Form state
   const [name, setName]               = useState("");
   const [description, setDescription] = useState("");
-  const [saving, setSaving]           = useState(false);
   const [dirty, setDirty]             = useState(false);
   const [originalName, setOriginalName]   = useState("");
   const [originalDesc, setOriginalDesc]   = useState("");
@@ -101,17 +107,32 @@ export function RoleFormContainer({ roleId }: Props) {
 
   // ─── Save ─────────────────────────────────────────────────────────────────────
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!name.trim()) {
       toast.error("Role name is required");
       return;
     }
-    setSaving(true);
-    // TODO: wire up create/update role API when available
-    setTimeout(() => {
-      toast.info(isEdit ? "Update role API coming soon." : "Create role API coming soon.");
-      setSaving(false);
-    }, 300);
+
+    const payload = {
+      name: name.trim(),
+      description: description.trim() || undefined,
+      permissions: asArray,
+    };
+
+    try {
+      if (isEdit) {
+        await updateRole.mutateAsync(payload);
+        // Navigate back to roles list after successful update
+        router.push("/settings/roles");
+      } else {
+        await createRole.mutateAsync(payload);
+        // Navigate back to roles list after successful creation
+        router.push("/settings/roles");
+      }
+    } catch (error) {
+      // Error handled by hook
+      console.error(error);
+    }
   };
 
   const handleApplyPreset = (keys: string[]) => {
@@ -120,6 +141,7 @@ export function RoleFormContainer({ roleId }: Props) {
   };
 
   const isLoading = (isEdit && roleQuery.isLoading) || permsQuery.isLoading;
+  const isSaving = createRole.isCreating || updateRole.isUpdating;
 
   return (
     <RoleFormPresenter
@@ -131,7 +153,7 @@ export function RoleFormContainer({ roleId }: Props) {
       selected={selected}
       permissionCount={asArray.length}
       loading={isLoading}
-      saving={saving}
+      saving={isSaving}
       dirty={dirty}
       onNameChange={setName}
       onDescriptionChange={setDescription}

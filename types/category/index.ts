@@ -1,18 +1,45 @@
+// ─── API response types ───────────────────────────────────────────────────────
+
 export type {
+  CategoryBase,
   CategoryData,
+  CategoryChild,
+  CategoryChildSlim,
   CategoryWithChildren,
+  CategoryWithChildrenSlim,
   ListCategoriesData,
-  CreateCategoryData,
   GetCategoryData,
+  CreateCategoryData,
+  UpdateCategoryData,
+  DeleteCategoryData,
 } from "./category.api";
+
+// ─── Request payload types ────────────────────────────────────────────────────
 
 export type {
   CreateCategoryPayload,
   UpdateCategoryPayload,
 } from "./category.payload";
 
-export type { UICategory, UICategoryWithChildren } from "./category.ui";
-export { toUICategory, toUICategoryWithChildren } from "./category.ui";
+// ─── UI types ─────────────────────────────────────────────────────────────────
 
-// Alias for backward compatibility with components
+export type {
+  UICategoryBase,
+  UICategory,
+  UICategoryWithChildren,
+  UICategoryWithChildrenSlim,
+  UICategoryRow,
+} from "./category.ui";
+
+export {
+  toUICategoryBase,
+  toUICategory,
+  toUICategoryWithChildren,
+  toUICategoryWithChildrenSlim,
+  flattenCategories,
+} from "./category.ui";
+
+// ─── Backward-compat aliases ──────────────────────────────────────────────────
+
+/** @deprecated Use UICategory instead */
 export type { UICategory as Category } from "./category.ui";

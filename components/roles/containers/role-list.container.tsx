@@ -1,25 +1,26 @@
 "use client";
 
 import { useState } from "react";
-import { toast } from "sonner";
-import { useRoles } from "@/hooks/use-role";
+import { useRoles, useDeleteRole } from "@/hooks/use-role";
 import { useOrgStore } from "@/stores/org-store";
 import { RoleListPresenter } from "../presenters/role-list.presenter";
 import { CloneRoleModalPresenter } from "../presenters/clone-role-modal.presenter";
 import { CompareRolesModalPresenter } from "../presenters/compare-roles-modal.presenter";
 import { DeleteRoleModalPresenter } from "../presenters/delete-role-modal.presenter";
-import type { RoleData } from "@/types";
+import type { RoleListItem } from "@/types";
+import { toast } from "sonner";
 
 export function RoleListContainer() {
   const activeOrg = useOrgStore((state) => state.activeOrg);
   const orgId = activeOrg?.id || "";
 
-  // Real hook
+  // Real hooks
   const rolesQuery = useRoles(orgId);
   const roles = rolesQuery.data ?? [];
+  const deleteRole = useDeleteRole(orgId);
 
   // Clone modal state
-  const [cloneTarget, setCloneTarget] = useState<RoleData | null>(null);
+  const [cloneTarget, setCloneTarget] = useState<RoleListItem | null>(null);
   const [cloneName, setCloneName] = useState("");
 
   // Compare modal state
@@ -27,7 +28,7 @@ export function RoleListContainer() {
   const [compareRoleId, setCompareRoleId] = useState<string | undefined>();
 
   // Delete modal state
-  const [deleteTarget, setDeleteTarget] = useState<RoleData | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<RoleListItem | null>(null);
 
   // ─── Handlers ────────────────────────────────────────────────────────────────
 
@@ -48,10 +49,17 @@ export function RoleListContainer() {
     setCloneName("");
   };
 
-  const handleDelete = () => {
-    // TODO: wire up delete API when available
-    toast.info("Delete role coming soon.");
-    setDeleteTarget(null);
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+
+    try {
+      // Toast is handled by the useDeleteRole hook
+      await deleteRole.mutateAsync(deleteTarget.id);
+      setDeleteTarget(null);
+    } catch (error) {
+      // Error handled by hook
+      console.error(error);
+    }
   };
 
   return (
@@ -102,7 +110,7 @@ export function RoleListContainer() {
           if (!open) setDeleteTarget(null);
         }}
         onDelete={handleDelete}
-        deleting={false}
+        deleting={deleteRole.isDeleting}
       />
     </>
   );

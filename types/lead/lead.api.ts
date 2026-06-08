@@ -1,5 +1,17 @@
 import type { PaginationData } from "@/types/common";
 import type { LeadStatus } from "./lead.constants";
+import type { TaskData } from "@/types/task/task.api";
+import type { ReminderData } from "@/types/reminder/reminder.api";
+
+// ─── Lead task — alias ────────────────────────────────────────────────────────
+// Single source of truth lives in types/task
+
+export type LeadTaskData = TaskData;
+
+// ─── Lead reminder — alias ────────────────────────────────────────────────────
+// Single source of truth lives in types/reminder
+
+export type LeadReminderData = ReminderData;
 
 // ─── Lead tag (embedded in detail response) ───────────────────────────────────
 
@@ -38,7 +50,7 @@ export interface LeadProductData {
   sku:                string;
   unit_price_default: string;
   currency:           string;
-  billing_cycle:      string;        // API always returns a string e.g. "one_time"
+  billing_cycle:      string;        // always a string e.g. "one_time"
   is_recurring:       0 | 1;
   quantity:           string;
   override_price:     string | null;
@@ -73,47 +85,6 @@ export interface LeadNoteData {
   created_by_name: string;
   created_at:      string;
   updated_at:      string;
-}
-
-// ─── Lead reminder ────────────────────────────────────────────────────────────
-
-export interface LeadReminderData {
-  id:               string;
-  organization_id:  string;
-  lead_id:          string;
-  lead_title:       string;
-  title:            string;
-  description:      string | null;
-  remind_at:        string;
-  status:           string;
-  assigned_to:      string | null;
-  assigned_to_name: string | null;
-  created_by:       string;
-  created_by_name:  string;
-  completed_at:     string | null;
-  created_at:       string;
-  updated_at:       string;
-}
-
-// ─── Lead task ────────────────────────────────────────────────────────────────
-
-export interface LeadTaskData {
-  id:               string;
-  organization_id:  string;
-  lead_id:          string;
-  lead_title:       string;
-  title:            string;
-  description:      string | null;
-  due_at:           string | null;
-  priority:         string;
-  status:           string;
-  assigned_to:      string | null;
-  assigned_to_name: string | null;
-  created_by:       string;
-  created_by_name:  string;
-  completed_at:     string | null;
-  created_at:       string;
-  updated_at:       string;
 }
 
 // ─── Base lead entity ─────────────────────────────────────────────────────────
@@ -161,7 +132,7 @@ export interface LeadWithProductsData extends LeadData {
 
 export interface LeadDetailData extends Omit<LeadWithProductsData, "notes"> {
   notes:               LeadNoteData[];
-  tags:                LeadTagData[];          // proper tag shape
+  tags:                LeadTagData[];
   reminders:           LeadReminderData[];
   tasks:               LeadTaskData[];
   activities:          LeadActivityData[];
@@ -246,7 +217,7 @@ export interface AttachLeadProductData {
   product: LeadProductData;
 }
 
-// ─── POST /v1/organizations/:orgId/lead/:leadId/tags → data ──────────────────
+// ─── POST /v1/organizations/:orgId/leads/:leadId/tags → data ─────────────────
 // Returns the full updated tag list on the lead
 
 export interface AddLeadTagData {

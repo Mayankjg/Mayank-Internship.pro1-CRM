@@ -71,7 +71,7 @@ export function LeadFiltersPresenter({
       <div className="flex gap-2 flex-wrap items-center">
         {/* Search */}
         <div className="flex items-center gap-2 border border-[#e2e6f0] bg-white rounded-lg px-3 h-9 flex-1 min-w-[200px]">
-          <Search size={16} className="text-[#7a84a0]" />
+          <Search size={16} className="text-[#000000]" />
           <input
             placeholder="Search by name, phone..."
             value={searchValue}
@@ -88,7 +88,7 @@ export function LeadFiltersPresenter({
                 "h-9 px-4 rounded-lg border text-sm transition-all cursor-pointer flex items-center gap-2",
                 filters.source.length > 0
                   ? "border-primary bg-primary/5 text-primary font-medium"
-                  : "border-[#e2e6f0] bg-white text-[#7a84a0] hover:bg-[#f4f6fb]"
+                  : "border-[#e2e6f0] bg-white text-[#000000] hover:bg-[#f4f6fb]"
               )}
             >
               Source
@@ -126,7 +126,7 @@ export function LeadFiltersPresenter({
                 "h-9 px-4 rounded-lg border text-sm transition-all cursor-pointer flex items-center gap-2",
                 filters.stage.length > 0
                   ? "border-primary bg-primary/5 text-primary font-medium"
-                  : "border-[#e2e6f0] bg-white text-[#7a84a0] hover:bg-[#f4f6fb]"
+                  : "border-[#e2e6f0] bg-white text-[#000000] hover:bg-[#f4f6fb]"
               )}
             >
               Stage
@@ -164,7 +164,7 @@ export function LeadFiltersPresenter({
                 "h-9 px-4 rounded-lg border text-sm transition-all cursor-pointer flex items-center gap-2",
                 filters.priority.length > 0
                   ? "border-primary bg-primary/5 text-primary font-medium"
-                  : "border-[#e2e6f0] bg-white text-[#7a84a0] hover:bg-[#f4f6fb]"
+                  : "border-[#e2e6f0] bg-white text-[#000000] hover:bg-[#f4f6fb]"
               )}
             >
               Priority
@@ -202,7 +202,7 @@ export function LeadFiltersPresenter({
                 "h-9 px-4 rounded-lg border text-sm transition-all cursor-pointer flex items-center gap-2",
                 filters.product.length > 0
                   ? "border-primary bg-primary/5 text-primary font-medium"
-                  : "border-[#e2e6f0] bg-white text-[#7a84a0] hover:bg-[#f4f6fb]"
+                  : "border-[#e2e6f0] bg-white text-[#000000] hover:bg-[#f4f6fb]"
               )}
             >
               Product
@@ -246,7 +246,7 @@ export function LeadFiltersPresenter({
                 "h-9 px-4 rounded-lg border text-sm transition-all cursor-pointer flex items-center gap-2",
                 filters.assignedTo.length > 0
                   ? "border-primary bg-primary/5 text-primary font-medium"
-                  : "border-[#e2e6f0] bg-white text-[#7a84a0] hover:bg-[#f4f6fb]"
+                  : "border-[#e2e6f0] bg-white text-[#000000] hover:bg-[#f4f6fb]"
               )}
             >
               Team Member
@@ -284,7 +284,7 @@ export function LeadFiltersPresenter({
                 "h-9 px-4 rounded-lg border text-sm transition-all cursor-pointer flex items-center gap-2",
                 filters.followUpDate
                   ? "border-primary bg-primary/5 text-primary font-medium"
-                  : "border-[#e2e6f0] bg-white text-[#7a84a0] hover:bg-[#f4f6fb]"
+                  : "border-[#e2e6f0] bg-white text-[#000000] hover:bg-[#f4f6fb]"
               )}
             >
               Follow-Up Date

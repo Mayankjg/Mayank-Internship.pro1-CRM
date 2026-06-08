@@ -1,8 +1,7 @@
-/**
- * Shapes of the `data` field inside ApiResponse<T> for task endpoints.
- */
-
+import type { TaskStatus, TaskPriority } from "./task.constants";
 // ─── Task entity ──────────────────────────────────────────────────────────────
+// Single source of truth — used by both org-level task endpoints
+// and embedded inside LeadDetailData via lead.api.ts
 
 export interface TaskData {
   id:               string;
@@ -12,8 +11,8 @@ export interface TaskData {
   title:            string;
   description:      string | null;
   due_at:           string | null;
-  priority:         string;           // "high" | "medium" | "low"
-  status:           string;           // "pending" | "completed"
+  priority:         TaskPriority;
+  status:           TaskStatus;
   assigned_to:      string | null;
   assigned_to_name: string | null;
   created_by:       string;
@@ -23,8 +22,36 @@ export interface TaskData {
   updated_at:       string;
 }
 
+// ─── GET /v1/organizations/:orgId/tasks → data ────────────────────────────────
+
+export interface ListTasksData {
+  tasks: TaskData[];
+}
+
+// ─── GET /v1/organizations/:orgId/tasks/:taskId → data ───────────────────────
+
+export interface GetTaskData {
+  task: TaskData;
+}
+
+// ─── PATCH /v1/organizations/:orgId/tasks/:taskId → data ─────────────────────
+
+export interface UpdateTaskData {
+  task: TaskData;
+}
+
 // ─── PATCH /v1/organizations/:orgId/tasks/:taskId/done → data ────────────────
 
 export interface MarkTaskDoneData {
   task: TaskData;
 }
+
+// ─── PATCH /v1/organizations/:orgId/tasks/:taskId/reopen → data ──────────────
+
+export interface ReopenTaskData {
+  task: TaskData;
+}
+
+// ─── DELETE /v1/organizations/:orgId/tasks/:taskId → data ────────────────────
+
+export type DeleteTaskData = Record<string, never>;

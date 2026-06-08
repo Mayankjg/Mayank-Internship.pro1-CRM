@@ -22,7 +22,9 @@ export interface UIContact {
   address:          string | null;
   notes:            string | null;
   meta:             Record<string, unknown> | null;
-  is_active:        boolean;          // normalised from 0 | 1
+  is_active:        boolean;    
+  created_at:       string;    
+  updated_at:       string;    
 }
 
 /** Map ContactData → UIContact */
@@ -47,5 +49,7 @@ export function toUIContact(contact: ContactData): UIContact {
     notes:            contact.notes,
     meta:             contact.meta,
     is_active:        contact.is_active === 1,
+    created_at:       contact.created_at,
+    updated_at:       contact.updated_at,
   };
 }

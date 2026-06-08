@@ -1,6 +1,6 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { Check, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -225,6 +225,7 @@ export function CategoryFormDialogPresenter({
             onClick={onSubmit}
             disabled={isSubmitting}
           >
+            {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {isSubmitting 
               ? (category ? "Updating..." : "Creating...") 
               : (category ? "Save Changes" : "Create")

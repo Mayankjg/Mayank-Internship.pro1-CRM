@@ -1,8 +1,14 @@
 export type {
-  PermissionData,
+  RolePermissionData,
+  PermissionMeta,
+  PermissionGroupData,
+  RoleListItem,
   RoleData,
-  RoleDetailData,
-  GetPermissionsData,
-  GetRolesData,
+  ListPermissionsData,
+  ListRolesData,
   GetRoleData,
+  CreateRoleData,
+  UpdateRoleData,
 } from "./role.api";
+
+export type { CreateRolePayload } from "./role.payload";

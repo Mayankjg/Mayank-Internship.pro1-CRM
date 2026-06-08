@@ -1,4 +1,4 @@
-import type { RoleData, PermissionGroupData, RoleComparisonData } from "./role.api";
+import type { RoleData, PermissionGroupData } from "./role.api";
 
 /**
  * UI-layer role — what components and stores work with.
@@ -25,7 +25,7 @@ export function toUIRole(role: RoleData): UIRole {
     isSystem:       false,  // Not available in RoleData
     templateKey:    null,   // Not available in RoleData
     createdAt:      new Date().toISOString(),  // Not available in RoleData
-    permissions:    [],     // Not available in RoleData, use RoleDetailData for full permissions
+    permissions:    role.permissions.map((p) => p.key),  // Extract permission keys
     memberCount:    0,      // Not available in RoleData
   };
 }
@@ -36,4 +36,4 @@ export function toUIRoles(roles: RoleData[]): UIRole[] {
 }
 
 // Re-export for convenience
-export type { PermissionGroupData, RoleComparisonData };
+export type { PermissionGroupData };
