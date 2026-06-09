@@ -242,6 +242,119 @@ export function useUpdateLeadStatus(orgId: string) {
 }
 
 /* =========================
+   useVoidLead
+   PATCH /v1/organizations/:orgId/leads/:leadId/void
+========================= */
+
+export function useVoidLead(orgId: string) {
+  const queryClient = useQueryClient();
+
+  const mutation = useMutation({
+    mutationFn: async (leadId: string) => {
+      const res = await leadService.voidLead(orgId, leadId);
+
+      if (!res.data.success) {
+        const error: any = new Error(res.data.message ?? "Failed to void lead");
+        error.response = { status: 400, data: { success: false, message: res.data.message } };
+        throw error;
+      }
+
+      return res.data;
+    },
+
+    onSuccess: (response, leadId) => {
+      queryClient.invalidateQueries({ queryKey: leadKeys.lists(orgId) });
+      queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, leadId) });
+      toast.success(response.message ?? "Lead voided successfully.");
+    },
+
+    onError: (error) => {
+      toast.error(getUserFriendlyError(error, "voidLead"));
+    },
+  });
+
+  return {
+    ...mutation,
+    isVoiding: mutation.isPending,
+  };
+}
+
+/* =========================
+   useRestoreLead
+   PATCH /v1/organizations/:orgId/leads/:leadId/restore
+========================= */
+
+export function useRestoreLead(orgId: string) {
+  const queryClient = useQueryClient();
+
+  const mutation = useMutation({
+    mutationFn: async (leadId: string) => {
+      const res = await leadService.restoreLead(orgId, leadId);
+
+      if (!res.data.success) {
+        const error: any = new Error(res.data.message ?? "Failed to restore lead");
+        error.response = { status: 400, data: { success: false, message: res.data.message } };
+        throw error;
+      }
+
+      return res.data;
+    },
+
+    onSuccess: (response, leadId) => {
+      queryClient.invalidateQueries({ queryKey: leadKeys.lists(orgId) });
+      queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, leadId) });
+      toast.success(response.message ?? "Lead restored successfully.");
+    },
+
+    onError: (error) => {
+      toast.error(getUserFriendlyError(error, "restoreLead"));
+    },
+  });
+
+  return {
+    ...mutation,
+    isRestoring: mutation.isPending,
+  };
+}
+
+/* =========================
+   useDeleteLead
+   DELETE /v1/organizations/:orgId/leads/:leadId
+========================= */
+
+export function useDeleteLead(orgId: string) {
+  const queryClient = useQueryClient();
+
+  const mutation = useMutation({
+    mutationFn: async (leadId: string) => {
+      const res = await leadService.deleteLead(orgId, leadId);
+
+      if (!res.data.success) {
+        const error: any = new Error(res.data.message ?? "Failed to delete lead");
+        error.response = { status: 400, data: { success: false, message: res.data.message } };
+        throw error;
+      }
+
+      return res.data;
+    },
+
+    onSuccess: (response) => {
+      queryClient.invalidateQueries({ queryKey: leadKeys.lists(orgId) });
+      toast.success(response.message ?? "Lead permanently deleted.");
+    },
+
+    onError: (error) => {
+      toast.error(getUserFriendlyError(error, "deleteLead"));
+    },
+  });
+
+  return {
+    ...mutation,
+    isDeleting: mutation.isPending,
+  };
+}
+
+/* =========================
    useCreateLeadNote
    POST /v1/organizations/:orgId/leads/:leadId/notes
 ========================= */

@@ -14,19 +14,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 
-// Mock tags - replace with actual tags from API
-const MOCK_TAGS = [
-  { id: "tag-1", name: "Hot Lead", color: "red" },
-  { id: "tag-2", name: "Follow Up", color: "blue" },
-  { id: "tag-3", name: "VIP", color: "purple" },
-  { id: "tag-4", name: "Interested", color: "green" },
-];
-
 export interface BulkTagDialogPresenterProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   selectedCount: number;
   onAddTag: (tagIds: string[]) => void;
+  tagOptions?: { id: string; name: string; color?: string | null }[];
   isAdding?: boolean;
 }
 
@@ -35,12 +28,13 @@ export function BulkTagDialogPresenter({
   onOpenChange,
   selectedCount,
   onAddTag,
+  tagOptions = [],
   isAdding = false,
 }: BulkTagDialogPresenterProps) {
   const [selectedTags, setSelectedTags] = useState<Set<string>>(new Set());
-  const [searchValue, setSearchValue] = useState("");
+  const [searchValue,  setSearchValue]  = useState("");
 
-  const filteredTags = MOCK_TAGS.filter((tag) =>
+  const filteredTags = tagOptions.filter((tag) =>
     tag.name.toLowerCase().includes(searchValue.toLowerCase())
   );
 

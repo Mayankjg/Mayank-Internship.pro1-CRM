@@ -46,6 +46,11 @@ export const reminderService = {
   create: (orgId: string, payload: CreateReminderPayload) =>
     api.post<CreateReminderResponse>(API_ENDPOINTS.REMINDERS.CREATE(orgId), payload),
 
+  // POST /v1/organizations/:orgId/leads/:leadId/reminders
+  // res.data → { success, message, data: { reminder } }
+  createForLead: (orgId: string, leadId: string, payload: CreateReminderPayload) =>
+    api.post<CreateReminderResponse>(API_ENDPOINTS.REMINDERS.BY_LEAD(orgId, leadId), payload),
+
   // PATCH /v1/organizations/:orgId/reminders/:reminderId
   // res.data → { success, message, data: { reminder } }
   // Note: status changes go through markDone / reopen — not this method

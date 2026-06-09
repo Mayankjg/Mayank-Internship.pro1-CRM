@@ -70,6 +70,18 @@ export const leadService = {
   updateStatus: (orgId: string, leadId: string, payload: ChangeLeadStatusPayload) =>
     api.patch<ChangeLeadStatusResponse>(API_ENDPOINTS.LEADS.STATUS(orgId, leadId), payload),
 
+  // PATCH /v1/organizations/:orgId/leads/:leadId/void
+  voidLead: (orgId: string, leadId: string) =>
+    api.patch<ApiResponse<{ message: string }>>(API_ENDPOINTS.LEADS.VOID(orgId, leadId), {}),
+
+  // PATCH /v1/organizations/:orgId/leads/:leadId/restore
+  restoreLead: (orgId: string, leadId: string) =>
+    api.patch<ApiResponse<{ message: string }>>(API_ENDPOINTS.LEADS.RESTORE(orgId, leadId), {}),
+
+  // DELETE /v1/organizations/:orgId/leads/:leadId
+  deleteLead: (orgId: string, leadId: string) =>
+    api.delete<ApiResponse<{ message: string }>>(API_ENDPOINTS.LEADS.DELETE(orgId, leadId)),
+
   // GET /v1/organizations/:orgId/leads/:id/activities
   getActivities: (orgId: string, id: string) =>
     api.get<ListLeadActivitiesResponse>(API_ENDPOINTS.LEADS.ACTIVITIES(orgId, id)),

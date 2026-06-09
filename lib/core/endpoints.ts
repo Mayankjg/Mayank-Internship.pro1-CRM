@@ -42,12 +42,15 @@ export const API_ENDPOINTS = {
     CREATE:     (orgId: string) => `/api/v1/organizations/${orgId}/leads`,
     BY_ID:      (orgId: string, id: string) => `/api/v1/organizations/${orgId}/leads/${id}`,
     STATUS:     (orgId: string, leadId: string) => `/api/v1/organizations/${orgId}/leads/${leadId}/status`,
+    VOID:       (orgId: string, leadId: string) => `/api/v1/organizations/${orgId}/leads/${leadId}/void`,
+    RESTORE:    (orgId: string, leadId: string) => `/api/v1/organizations/${orgId}/leads/${leadId}/restore`,
+    DELETE:     (orgId: string, leadId: string) => `/api/v1/organizations/${orgId}/leads/${leadId}`,
     ACTIVITIES: (orgId: string, id: string) => `/api/v1/organizations/${orgId}/leads/${id}/activities`,
     NOTES:      (orgId: string, leadId: string) => `/api/v1/organizations/${orgId}/leads/${leadId}/notes`,
     // removed REMINDERS — use REMINDERS.BY_LEAD for both list and create
     // removed TASKS     — use TASKS.BY_LEAD for both list and create
     PRODUCTS:   (orgId: string, leadId: string) => `/api/v1/organizations/${orgId}/leads/${leadId}/products`,
-    TAGS:       (orgId: string, leadId: string) => `/api/v1/organizations/${orgId}/lead/${leadId}/tags`, // fix: was /lead/ (missing 's')
+    TAGS:       (orgId: string, leadId: string) => `/api/v1/organizations/${orgId}/lead/${leadId}/tags`,
   },
 
   CONTACTS: {

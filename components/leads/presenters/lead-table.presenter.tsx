@@ -18,7 +18,7 @@ import type { TeamMember } from "./lead-assign-dropdown.presenter";
 export type { TeamMember };
 
 const COLUMN_HEADERS = [
-  { label: "Lead", width: "w-[300px]" },
+  { label: "Lead", width: "w-[300px]", align: "text-left" },
   { label: "Source", width: "w-[120px]" },
   { label: "Status", width: "w-[120px]" },
   { label: "Priority", width: "w-[100px]" },
@@ -27,6 +27,7 @@ const COLUMN_HEADERS = [
   { label: "Product", width: "w-[180px]" },
   { label: "Assigned To", width: "w-[150px]" },
   // "Last Activity",  // TODO: Uncomment when backend provides this data
+  { label: "Created At", width: "w-[130px]" },
   { label: "Actions", width: "w-[120px]" },
 ];
 
@@ -47,6 +48,13 @@ export interface LeadTablePresenterProps {
   onDeleteClick?: (lead: UILeadListItem) => void;
   onRowClick?: (lead: UILeadListItem) => void;
   onAssignLead?: (leadId: string, memberId: string | null) => void;
+  onVoidLead?: (leadId: string) => void;
+  onRestoreLead?: (leadId: string) => void;
+  onDeleteForever?: (leadId: string) => void;
+  isVoidedTab?: boolean;
+  isVoiding?: boolean;
+  isRestoring?: boolean;
+  isDeleting?: boolean;
   teamMembers?: TeamMember[];
   isAssigning?: boolean;
   // Pagination props
@@ -74,6 +82,13 @@ export function LeadTablePresenter({
   onDeleteClick,
   onRowClick,
   onAssignLead,
+  onVoidLead,
+  onRestoreLead,
+  onDeleteForever,
+  isVoidedTab = false,
+  isVoiding = false,
+  isRestoring = false,
+  isDeleting = false,
   teamMembers = [],
   isAssigning = false,
   currentPage,
@@ -118,7 +133,7 @@ export function LeadTablePresenter({
                 />
               </TableHead>
               {COLUMN_HEADERS.map((item) => (
-                <TableHead key={item.label} className={`text-center ${item.width}`}>
+                <TableHead key={item.label} className={`${item.align ?? "text-center"} ${item.width}`}>
                   {item.label}
                 </TableHead>
               ))}
@@ -141,11 +156,18 @@ export function LeadTablePresenter({
                   lead={lead}
                   index={index}
                   isChecked={isLeadSelected(lead.id)}
+                  isVoided={isVoidedTab}
                   onCheckboxChange={onCheckboxChange}
                   onEditClick={onEditClick}
                   onDeleteClick={onDeleteClick}
                   onRowClick={onRowClick}
                   onAssignLead={onAssignLead}
+                  onVoidLead={onVoidLead}
+                  onRestoreLead={onRestoreLead}
+                  onDeleteForever={onDeleteForever}
+                  isVoiding={isVoiding}
+                  isRestoring={isRestoring}
+                  isDeleting={isDeleting}
                   teamMembers={teamMembers}
                   isAssigning={isAssigning}
                 />
@@ -180,6 +202,7 @@ function LeadTableSkeleton() {
           <TableHead className="w-[100px]"><Skeleton className="h-6 w-16" /></TableHead>
           <TableHead className="w-[180px]"><Skeleton className="h-8 w-20" /></TableHead>
           <TableHead className="w-[150px]"><Skeleton className="h-8 w-24" /></TableHead>
+          <TableHead className="w-[130px]"><Skeleton className="h-6 w-20" /></TableHead>
           <TableHead className="w-[120px]"><Skeleton className="h-8 w-28" /></TableHead>
         </TableRow>
       ))}

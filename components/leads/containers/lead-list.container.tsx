@@ -3,6 +3,8 @@
 import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { leadService } from "@/services/lead-service";
+import { reminderService } from "@/services/reminder-service";
 import { useLeadStore } from "@/stores/lead-store";
 import { LeadTablePresenter, type TeamMember } from "../presenters/lead-table.presenter";
 import { LeadToolbarPresenter } from "../presenters/lead-toolbar.presenter";
@@ -18,10 +20,15 @@ import {
   useLeads,
   useCreateLead,
   useUpdateLead,
+  useUpdateLeadStatus,
+  useVoidLead,
+  useRestoreLead,
+  useDeleteLead,
   type ListLeadsParams,
 } from "@/hooks/use-lead";
 import { useMembers } from "@/hooks/use-member";
 import { useProducts } from "@/hooks/use-product";
+import { useTags } from "@/hooks/use-tag";
 import { useOrgStore } from "@/stores/org-store";
 import { COUNTRY_CODES } from "@/config/constants";
 import { usePhoneInput } from "@/hooks/use-phone-input";
@@ -45,9 +52,17 @@ export function LeadListContainer({}: LeadListContainerProps = {}) {
   const activeOrg = useOrgStore((state) => state.activeOrg);
   const orgId = activeOrg?.id || "";
 
-  const createLead = useCreateLead(orgId);
-  const updateLead = useUpdateLead(orgId);
+  const createLead    = useCreateLead(orgId);
+  const updateLead    = useUpdateLead(orgId);
+  const updateStatus  = useUpdateLeadStatus(orgId);
+  const voidLead      = useVoidLead(orgId);
+  const restoreLead   = useRestoreLead(orgId);
+  const deleteLead    = useDeleteLead(orgId);
   // id is passed per-call inside mutateAsync — one hook handles all leads
+
+  // Fetch real tags for the bulk-tag dialog
+  const tagsQuery  = useTags(orgId);
+  const tagOptions = (tagsQuery.data || []).map((t) => ({ id: t.id, name: t.name, color: t.color }));
 
   // Fetch real team members from API
   const membersQuery = useMembers(orgId);
@@ -83,10 +98,12 @@ export function LeadListContainer({}: LeadListContainerProps = {}) {
   const [isFormOpen, setIsFormOpen] = useState(false);
 
   // Bulk action dialogs state
-  const [isBulkAssignOpen, setIsBulkAssignOpen] = useState(false);
-  const [isBulkTagOpen, setIsBulkTagOpen] = useState(false);
-  const [isBulkStageOpen, setIsBulkStageOpen] = useState(false);
-  const [isBulkFollowUpOpen, setIsBulkFollowUpOpen] = useState(false);
+  const [isBulkAssignOpen,      setIsBulkAssignOpen]      = useState(false);
+  const [isBulkTagOpen,         setIsBulkTagOpen]         = useState(false);
+  const [isBulkStageOpen,       setIsBulkStageOpen]       = useState(false);
+  const [isBulkFollowUpOpen,    setIsBulkFollowUpOpen]    = useState(false);
+  const [isBulkAddingTag,       setIsBulkAddingTag]       = useState(false);
+  const [isBulkSettingFollowUp, setIsBulkSettingFollowUp] = useState(false);
 
   // Form field states — lead
   const [formTitle, setFormTitle] = useState("");
@@ -131,14 +148,15 @@ export function LeadListContainer({}: LeadListContainerProps = {}) {
     }
 
     const tabMapping: Record<string, string> = {
-      "All":            "all",
-      "New":            "new",
-      "Unassigned":     "unassigned",
-      "Today":          "today",
-      "Missed":         "missed",
-      "Hot":            "hot",
-      "Won":            "won",
-      "Lost":           "lost",
+      "All":        "all",
+      "New":        "new",
+      "Unassigned": "unassigned",
+      "Today":      "today",
+      "Missed":     "missed",
+      "Hot":        "hot",
+      "Won":        "won",
+      "Lost":       "lost",
+      "Voided":     "voided",
     };
 
     if (activeTab && tabMapping[activeTab]) {
@@ -222,14 +240,15 @@ export function LeadListContainer({}: LeadListContainerProps = {}) {
   const tabCounts = useMemo<LeadTabCounts>(() => {
     const tc = leadsQuery.data?.tab_counts;
     return {
-      All:              tc?.all            ?? 0,
-      New:              tc?.new            ?? 0,
-      Unassigned:       tc?.unassigned     ?? 0,
-      Today:            tc?.today          ?? 0,
-      Missed:           tc?.missed         ?? 0,
-      Hot:              tc?.hot            ?? 0,
-      Won:              tc?.won            ?? 0,
-      Lost:             tc?.lost           ?? 0,
+      All:        tc?.all        ?? 0,
+      New:        tc?.new        ?? 0,
+      Unassigned: tc?.unassigned ?? 0,
+      Today:      tc?.today      ?? 0,
+      Missed:     tc?.missed     ?? 0,
+      Hot:        tc?.hot        ?? 0,
+      Won:        tc?.won        ?? 0,
+      Lost:       tc?.lost       ?? 0,
+      Voided:     (tc as any)?.voided ?? 0,
     };
   }, [leadsQuery.data?.tab_counts]);
 
@@ -365,6 +384,33 @@ export function LeadListContainer({}: LeadListContainerProps = {}) {
     }
   };
 
+  // Void handler
+  const handleVoidLead = async (leadId: string) => {
+    try {
+      await voidLead.mutateAsync(leadId);
+    } catch (error) {
+      console.error("Failed to void lead:", error);
+    }
+  };
+
+  // Restore handler
+  const handleRestoreLead = async (leadId: string) => {
+    try {
+      await restoreLead.mutateAsync(leadId);
+    } catch (error) {
+      console.error("Failed to restore lead:", error);
+    }
+  };
+
+  // Delete forever handler
+  const handleDeleteForever = async (leadId: string) => {
+    try {
+      await deleteLead.mutateAsync(leadId);
+    } catch (error) {
+      console.error("Failed to permanently delete lead:", error);
+    }
+  };
+
   // Pagination handlers
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
@@ -478,12 +524,12 @@ export function LeadListContainer({}: LeadListContainerProps = {}) {
     try {
       await Promise.all(
         leadIds.map((id) =>
-          updateLead.mutateAsync({ id, payload: { status: stage as LeadStatus } })
+          updateStatus.mutateAsync({ leadId: id, payload: { status: stage as LeadStatus } })
         )
       );
       setIsBulkStageOpen(false);
       setSelectAll(false);
-      toast.success(`Successfully changed stage for ${leadIds.length} lead${leadIds.length !== 1 ? "s" : ""}`);
+      toast.success(`Stage changed for ${leadIds.length} lead${leadIds.length !== 1 ? "s" : ""}`);
     } catch (error) {
       console.error("Failed to bulk change stage:", error);
     }
@@ -491,18 +537,48 @@ export function LeadListContainer({}: LeadListContainerProps = {}) {
 
   const handleBulkAddTag = async (tagIds: string[]) => {
     const leadIds = getSelectedLeadIds();
-    // TODO: Implement tag API when available
-    setIsBulkTagOpen(false);
-    setSelectAll(false);
-    toast.success(`Successfully added ${tagIds.length} tag${tagIds.length !== 1 ? "s" : ""} to ${leadIds.length} lead${leadIds.length !== 1 ? "s" : ""}`);
+    setIsBulkAddingTag(true);
+    try {
+      await Promise.all(
+        leadIds.flatMap((leadId) =>
+          tagIds.map((tagId) =>
+            leadService.attachTag(orgId, leadId, { tag_id: tagId })
+          )
+        )
+      );
+      setIsBulkTagOpen(false);
+      setSelectAll(false);
+      toast.success(`Added ${tagIds.length} tag${tagIds.length !== 1 ? "s" : ""} to ${leadIds.length} lead${leadIds.length !== 1 ? "s" : ""}`);
+    } catch (error) {
+      console.error("Failed to bulk add tags:", error);
+      toast.error("Failed to add tags. Please try again.");
+    } finally {
+      setIsBulkAddingTag(false);
+    }
   };
 
   const handleBulkSetFollowUp = async (date: string, time: string) => {
     const leadIds = getSelectedLeadIds();
-    // TODO: Implement follow-up API when available
-    setIsBulkFollowUpOpen(false);
-    setSelectAll(false);
-    toast.success(`Successfully set follow-up for ${leadIds.length} lead${leadIds.length !== 1 ? "s" : ""}`);
+    const remindAt = new Date(`${date}T${time}:00`).toISOString();
+    setIsBulkSettingFollowUp(true);
+    try {
+      await Promise.all(
+        leadIds.map((leadId) =>
+          reminderService.createForLead(orgId, leadId, {
+            title:     "Follow-Up",
+            remind_at: remindAt,
+          })
+        )
+      );
+      setIsBulkFollowUpOpen(false);
+      setSelectAll(false);
+      toast.success(`Follow-up set for ${leadIds.length} lead${leadIds.length !== 1 ? "s" : ""}`);
+    } catch (error) {
+      console.error("Failed to bulk set follow-up:", error);
+      toast.error("Failed to set follow-up. Please try again.");
+    } finally {
+      setIsBulkSettingFollowUp(false);
+    }
   };
 
   const handleFormSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -611,6 +687,13 @@ export function LeadListContainer({}: LeadListContainerProps = {}) {
         onDeleteClick={handleDeleteLead}
         onRowClick={handleRowClick}
         onAssignLead={handleAssignLead}
+        onVoidLead={handleVoidLead}
+        onRestoreLead={handleRestoreLead}
+        onDeleteForever={handleDeleteForever}
+        isVoidedTab={activeTab === "Voided"}
+        isVoiding={voidLead.isVoiding}
+        isRestoring={restoreLead.isRestoring}
+        isDeleting={deleteLead.isDeleting}
         teamMembers={teamMembers}
         isAssigning={updateLead.isUpdating}
         currentPage={currentPage}
@@ -706,7 +789,8 @@ export function LeadListContainer({}: LeadListContainerProps = {}) {
         onOpenChange={setIsBulkTagOpen}
         selectedCount={selectedCount}
         onAddTag={handleBulkAddTag}
-        isAdding={false}
+        tagOptions={tagOptions}
+        isAdding={isBulkAddingTag}
       />
 
       <BulkFollowUpDialogPresenter
@@ -714,7 +798,7 @@ export function LeadListContainer({}: LeadListContainerProps = {}) {
         onOpenChange={setIsBulkFollowUpOpen}
         selectedCount={selectedCount}
         onSetFollowUp={handleBulkSetFollowUp}
-        isSetting={false}
+        isSetting={isBulkSettingFollowUp}
       />
       </div>
     </div>
