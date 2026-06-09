@@ -156,7 +156,7 @@ export function LeadListContainer({}: LeadListContainerProps = {}) {
       "Hot":        "hot",
       "Won":        "won",
       "Lost":       "lost",
-      "Voided":     "voided",
+      "Voided":     "void",
     };
 
     if (activeTab && tabMapping[activeTab]) {
@@ -248,7 +248,7 @@ export function LeadListContainer({}: LeadListContainerProps = {}) {
       Hot:        tc?.hot        ?? 0,
       Won:        tc?.won        ?? 0,
       Lost:       tc?.lost       ?? 0,
-      Voided:     (tc as any)?.voided ?? 0,
+      Voided:     (tc as any)?.void ?? 0,
     };
   }, [leadsQuery.data?.tab_counts]);
 

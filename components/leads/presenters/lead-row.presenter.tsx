@@ -1,13 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import { Phone, MessageCircle, Mail, Ban, RotateCcw, Trash2 } from "lucide-react";
+import { Phone, MessageCircle, Mail, Ban, RotateCcw, Trash2, MoreVertical } from "lucide-react";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { UILeadListItem } from "@/types";
 import { LeadAssignDropdownPresenter, type TeamMember } from "./lead-assign-dropdown.presenter";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export interface LeadRowPresenterProps {
   lead:             UILeadListItem;
@@ -158,7 +165,7 @@ export function LeadRowPresenter({
       </TableCell>
 
       {/* Lead */}
-      <TableCell className="w-[300px] max-w-[300px]">
+      <TableCell className="text-left w-[300px] max-w-[300px]">
         <div className="flex items-center gap-3 overflow-hidden">
           <div
             className={cn(
@@ -168,7 +175,7 @@ export function LeadRowPresenter({
           >
             {initials}
           </div>
-          <div className="min-w-0 flex-1 ">
+          <div className="min-w-0 flex-1 text-left">
             <p className="text-sm font-semibold text-foreground truncate">{name}</p>
             <p className="text-sm text-muted-foreground truncate">{business}</p>
             <p className="text-xs text-muted-foreground truncate">{lead.contact_email || "—"}</p>
@@ -227,78 +234,71 @@ export function LeadRowPresenter({
         )}
       </TableCell>
 
-      {/* Actions */}
-      <TableCell onClick={(e) => e.stopPropagation()} className="text-center w-[120px]">
-        {isVoided ? (
-          /* ── Voided mode: Restore + Delete Forever ── */
-          <div className="flex gap-2 justify-center items-center">
-            {/* Restore */}
-            <button
-              title="Restore Lead"
-              disabled={isRestoring}
-              onClick={() => onRestoreLead?.(lead.id)}
-              className="flex items-center gap-1 text-xs px-2 py-1 rounded bg-emerald-50 text-emerald-600 border border-emerald-200 hover:bg-emerald-100 transition-colors disabled:opacity-60"
-            >
-              <RotateCcw size={13} />
-              <span>{isRestoring ? "..." : "Restore"}</span>
+      {/* Actions — three-dot dropdown */}
+      <TableCell onClick={(e) => e.stopPropagation()} className="text-center w-[52px]">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button className="p-1.5 rounded-md hover:bg-gray-100 transition-colors text-gray-400 hover:text-gray-700">
+              <MoreVertical size={16} />
             </button>
+          </DropdownMenuTrigger>
 
-            {/* Delete Forever with confirm */}
-            <div className="relative">
-              {showDeleteConfirm && (
-                <div className="absolute right-0 top-8 z-50 bg-white border border-red-200 rounded-lg shadow-lg p-3 w-[165px] text-left">
-                  <p className="text-xs font-semibold text-gray-700 mb-1">Delete permanently?</p>
-                  <p className="text-[11px] text-gray-400 mb-2">This cannot be undone.</p>
-                  <div className="flex gap-2">
-                    <button
-                      disabled={isDeleting}
-                      onClick={() => { onDeleteForever?.(lead.id); setShowDeleteConfirm(false); }}
-                      className="flex-1 text-xs bg-red-500 hover:bg-red-600 text-white rounded px-2 py-1 transition-colors disabled:opacity-60"
-                    >
-                      {isDeleting ? "..." : "Delete"}
-                    </button>
-                    <button
-                      onClick={() => setShowDeleteConfirm(false)}
-                      className="flex-1 text-xs border border-gray-300 hover:bg-gray-50 rounded px-2 py-1 transition-colors"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </div>
-              )}
-              <button
-                title="Delete Forever"
-                onClick={() => setShowDeleteConfirm((v) => !v)}
-                className="flex items-center gap-1 text-xs px-2 py-1 rounded bg-red-50 text-red-500 border border-red-200 hover:bg-red-100 transition-colors"
-              >
-                <Trash2 size={13} />
-              </button>
-            </div>
-          </div>
-        ) : (
-          /* ── Normal mode: Phone / Message / Mail / Void ── */
-          <div className="flex gap-2 justify-center items-center">
-            <button className="action-btn text-success">
-              <Phone size={16} />
-            </button>
-            <button className="action-btn text-whatsapp">
-              <MessageCircle size={16} />
-            </button>
-            <button className="action-btn text-label">
-              <Mail size={16} />
-            </button>
+          <DropdownMenuContent align="end" className="w-48">
+            {isVoided ? (
+              /* ── Voided mode ── */
+              <>
+                <DropdownMenuItem
+                  disabled={isRestoring}
+                  onClick={() => onRestoreLead?.(lead.id)}
+                  className="gap-2 text-emerald-600 focus:text-emerald-600"
+                >
+                  <RotateCcw size={14} />
+                  {isRestoring ? "Restoring..." : "Restore Lead"}
+                </DropdownMenuItem>
 
-            {/* Void button — direct action, no confirm */}
-            <button
-              title="Mark as Void"
-              disabled={isVoiding}
-              onClick={() => onVoidLead?.(lead.id)}
-              className="action-btn text-red-400 hover:text-red-600 disabled:opacity-50"
-            >
-              <Ban size={16} />
-            </button>
-          </div>
-        )}
+                <DropdownMenuSeparator />
+
+                <DropdownMenuItem
+                  disabled={isDeleting}
+                  onClick={() => onDeleteForever?.(lead.id)}
+                  className="gap-2 text-red-500 focus:text-red-500"
+                >
+                  <Trash2 size={14} />
+                  {isDeleting ? "Deleting..." : "Delete Forever"}
+                </DropdownMenuItem>
+              </>
+            ) : (
+              /* ── Normal mode ── */
+              <>
+                <DropdownMenuItem className="gap-2">
+                  <Phone size={14} className="text-green-500" />
+                  Call
+                </DropdownMenuItem>
+
+                <DropdownMenuItem className="gap-2">
+                  <MessageCircle size={14} className="text-green-400" />
+                  WhatsApp
+                </DropdownMenuItem>
+
+                <DropdownMenuItem className="gap-2">
+                  <Mail size={14} className="text-blue-500" />
+                  Send Email
+                </DropdownMenuItem>
+
+                <DropdownMenuSeparator />
+
+                <DropdownMenuItem
+                  disabled={isVoiding}
+                  onClick={() => onVoidLead?.(lead.id)}
+                  className="gap-2 text-red-500 focus:text-red-500"
+                >
+                  <Ban size={14} />
+                  {isVoiding ? "Voiding..." : "Mark as Void"}
+                </DropdownMenuItem>
+              </>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </TableCell>
     </TableRow>
   );
