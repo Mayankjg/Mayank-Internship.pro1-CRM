@@ -2,6 +2,18 @@
  * Request payload types for Contact endpoints.
  */
 
+// ─── Query params for GET /contacts ──────────────────────────────────────────
+
+export interface ListContactsParams {
+  page?:        number;
+  limit?:       number;
+  search?:      string;
+  is_active?:   boolean;
+  source?:      string;
+  sort_by?:     string;        // e.g. "name" | "email" | "company" | "created_at"
+  sort_order?:  "asc" | "desc";
+}
+
 // ─── POST /v1/organizations/:orgId/contacts ───────────────────────────────────
 // full_name and assigned_to_name are NOT sent — computed/embedded by server
 
@@ -24,6 +36,6 @@ export interface CreateContactPayload {
 }
 
 // ─── PUT /v1/organizations/:orgId/contacts/:id ────────────────────────────────
+// All fields are optional — send only what you want to change.
 
-/** All fields are optional — send only what you want to change. */
 export interface UpdateContactPayload extends Partial<CreateContactPayload> {}

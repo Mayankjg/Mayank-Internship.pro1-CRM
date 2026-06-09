@@ -17,14 +17,23 @@ import { TeamRowPresenter } from "./team-row.presenter";
 import type { UIMember, InviteCodeItem } from "@/types";
 
 interface Props {
-  activeTab: "members" | "invitations";
-  setActiveTab: (tab: "members" | "invitations") => void;
+  activeTab: "members" | "invitations" | "inviteEmails";
+  setActiveTab: (tab: "members" | "invitations" | "inviteEmails") => void;
   members: UIMember[];
   isMembersLoading: boolean;
   totalMembers: number;
   inviteCodes: InviteCodeItem[];
   isInviteCodesLoading: boolean;
   searchTerm: string;
+  inviteEmails: {
+    email: string;
+    role: string;
+    created_at: string;
+    expires_at: string;
+    status: string;
+  }[];
+
+  isInviteEmailsLoading: boolean;
   onSearchChange: (value: string) => void;
   onInviteClick: () => void;
 }
@@ -36,7 +45,9 @@ export function TeamManagementPresenter({
   isMembersLoading,
   totalMembers,
   inviteCodes,
+  inviteEmails,
   isInviteCodesLoading,
+  isInviteEmailsLoading,
   searchTerm,
   onSearchChange,
   onInviteClick,
@@ -76,11 +87,10 @@ export function TeamManagementPresenter({
       <div className="flex items-center gap-6 border-b border-[#e2e6f0]">
         <button
           onClick={() => setActiveTab("members")}
-          className={`relative flex h-11 items-center gap-2 border-b-2 px-1 text-sm font-medium transition-all ${
-            activeTab === "members"
-              ? "border-black text-black"
-              : "border-transparent text-gray-500 hover:text-black"
-          }`}
+          className={`relative flex h-11 items-center gap-2 border-b-2 px-1 text-sm font-medium transition-all ${activeTab === "members"
+            ? "border-black text-black"
+            : "border-transparent text-gray-500 hover:text-black"
+            }`}
         >
           <Users className="h-4 w-4" />
           Members
@@ -93,11 +103,10 @@ export function TeamManagementPresenter({
 
         <button
           onClick={() => setActiveTab("invitations")}
-          className={`relative flex h-11 items-center gap-2 border-b-2 px-1 text-sm font-medium transition-all ${
-            activeTab === "invitations"
-              ? "border-black text-black"
-              : "border-transparent text-gray-500 hover:text-black"
-          }`}
+          className={`relative flex h-11 items-center gap-2 border-b-2 px-1 text-sm font-medium transition-all ${activeTab === "invitations"
+            ? "border-black text-black"
+            : "border-transparent text-gray-500 hover:text-black"
+            }`}
         >
           <Mail className="h-4 w-4" />
           Invite Codes
@@ -106,6 +115,17 @@ export function TeamManagementPresenter({
               {inviteCodes.length}
             </span>
           )}
+        </button>
+
+        <button
+          onClick={() => setActiveTab("inviteEmails")}
+          className={`relative flex h-11 items-center gap-2 border-b-2 px-1 text-sm font-medium transition-all ${activeTab === "inviteEmails"
+            ? "border-black text-black"
+            : "border-transparent text-gray-500 hover:text-black"
+            }`}
+        >
+          <Mail className="h-4 w-4" />
+          Invite Emails
         </button>
       </div>
 
@@ -219,6 +239,71 @@ export function TeamManagementPresenter({
           </div>
         </div>
       )}
+
+      {activeTab === "inviteEmails" && (
+        <div className="bg-white border border-[#e2e6f0] overflow-hidden shadow-sm w-full">
+          <div className="overflow-x-auto">
+            <Table className="w-full">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Email</TableHead>
+                  <TableHead>Role</TableHead>
+                  <TableHead>Created</TableHead>
+                  <TableHead>Expires</TableHead>
+                  <TableHead>Status</TableHead>
+                </TableRow>
+              </TableHeader>
+
+              <TableBody>
+                {isInviteEmailsLoading ? (
+                  <InviteEmailsTableSkeleton />
+                ) : inviteEmails.length === 0 ? (
+                  <TableRow>
+                    <TableCell
+                      colSpan={5}
+                      className="h-24 text-center text-muted-foreground"
+                    >
+                      No invite emails found.
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  inviteEmails.map((item, index) => (
+                    <TableRow key={index}>
+                      <TableCell>{item.email}</TableCell>
+
+                      <TableCell>
+                        <Badge variant="blue">
+                          {item.role}
+                        </Badge>
+                      </TableCell>
+
+                      <TableCell>
+                        {formatDate(item.created_at)}
+                      </TableCell>
+
+                      <TableCell>
+                        {formatDate(item.expires_at)}
+                      </TableCell>
+
+                      <TableCell>
+                        <Badge
+                          variant={
+                            item.status === "Active"
+                              ? "active"
+                              : "inactive"
+                          }
+                        >
+                          {item.status}
+                        </Badge>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -255,6 +340,23 @@ function InviteCodesTableSkeleton() {
           <TableCell><Skeleton className="h-6 w-24 rounded" /></TableCell>
           <TableCell><Skeleton className="h-6 w-16 rounded" /></TableCell>
           <TableCell><Skeleton className="h-4 w-10" /></TableCell>
+          <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+          <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+          <TableCell><Skeleton className="h-6 w-16 rounded" /></TableCell>
+        </TableRow>
+      ))}
+    </>
+  );
+}
+
+
+function InviteEmailsTableSkeleton() {
+  return (
+    <>
+      {Array.from({ length: 3 }).map((_, i) => (
+        <TableRow key={i}>
+          <TableCell><Skeleton className="h-4 w-48" /></TableCell>
+          <TableCell><Skeleton className="h-6 w-16 rounded" /></TableCell>
           <TableCell><Skeleton className="h-4 w-24" /></TableCell>
           <TableCell><Skeleton className="h-4 w-24" /></TableCell>
           <TableCell><Skeleton className="h-6 w-16 rounded" /></TableCell>

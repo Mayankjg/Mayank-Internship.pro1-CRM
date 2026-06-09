@@ -25,7 +25,8 @@ export type {
 ========================= */
 
 export const inviteKeys = {
-  codes: (orgId: string) => ["invite", orgId, "codes"] as const,
+  codes:  (orgId: string) => ["invite", orgId, "codes"] as const,
+  emails: (orgId: string) => ["invite", orgId, "emails"] as const,
 };
 
 /* =========================
@@ -40,7 +41,24 @@ export function useInviteCodes(orgId: string) {
     enabled:  !!orgId,
     select:   (response) => {
       if (!response.success || !response.data?.codes) return [];
-      return response.data.codes;   // InviteCodeItem[] — no normalisation needed
+      return response.data.codes;   // InviteCodeItem[]
+    },
+  });
+}
+
+/* =========================
+   useEmailInvites
+   GET /v1/organizations/:orgId/invite/email
+========================= */
+
+export function useEmailInvites(orgId: string) {
+  return useQuery({
+    queryKey: inviteKeys.emails(orgId),
+    queryFn:  () => inviteService.listEmails(orgId).then((res) => res.data),
+    enabled:  !!orgId,
+    select:   (response) => {
+      if (!response.success || !response.data?.invites) return [];
+      return response.data.invites; // InviteEmailItem[]
     },
   });
 }
@@ -51,14 +69,14 @@ export function useInviteCodes(orgId: string) {
 ========================= */
 
 export function useSendEmailInvite(orgId: string) {
+  const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: async (payload: SendEmailInvitePayload) => {
       const res = await inviteService.sendEmailInvite(orgId, payload);
 
       if (!res.data.success) {
-        const error: any = new Error(
-          res.data.message ?? "Failed to send invite"
-        );
+        const error: any = new Error(res.data.message ?? "Failed to send invite");
         error.response = { status: 400, data: res.data };
         throw error;
       }
@@ -67,6 +85,8 @@ export function useSendEmailInvite(orgId: string) {
     },
 
     onSuccess: (response) => {
+      // Refetch email invites list so new invite appears immediately
+      queryClient.invalidateQueries({ queryKey: inviteKeys.emails(orgId) });
       toast.success(response.message ?? "Invite email sent successfully.");
     },
 
@@ -89,9 +109,7 @@ export function useCreateInviteCode(orgId: string) {
       const res = await inviteService.createCode(orgId, payload);
 
       if (!res.data.success) {
-        const error: any = new Error(
-          res.data.message ?? "Failed to create invite code"
-        );
+        const error: any = new Error(res.data.message ?? "Failed to create invite code");
         error.response = { status: 400, data: res.data };
         throw error;
       }
@@ -100,7 +118,6 @@ export function useCreateInviteCode(orgId: string) {
     },
 
     onSuccess: (response) => {
-      // Refetch codes list so new code appears immediately
       queryClient.invalidateQueries({ queryKey: inviteKeys.codes(orgId) });
       toast.success(response.message ?? "Invite code created successfully.");
     },
@@ -127,18 +144,12 @@ export function useJoinByCode() {
     },
 
     onSuccess: (response) => {
-      // Check success in onSuccess callback instead of mutationFn
       if (!response?.success) {
         toast.error(response?.message ?? "Failed to join organization");
         return;
       }
 
-      // Join response has no role — user joined as whatever the invite specified
-      // Default to "member" until /me or org detail is fetched
-      const activeOrg = toActiveOrgFromData(
-        response.data.organization,
-        "member"
-      );
+      const activeOrg = toActiveOrgFromData(response.data.organization, "member");
       setOrg(activeOrg);
       toast.success(response.message ?? `Welcome to ${activeOrg.name}!`);
       router.replace("/dashboard");
@@ -157,10 +168,9 @@ export function useJoinByCode() {
 ========================= */
 
 export function useJoinByEmail() {
-  const router = useRouter();
-  const setOrg = useOrgStore((state) => state.setOrg);
-  const setUser = useAuthStore((state) => state.setUser);
-  const setUserRole = useAuthStore((state) => state.setUserRole);
+  const router      = useRouter();
+  const setOrg      = useOrgStore((state) => state.setOrg);
+  const setUserRole   = useAuthStore((state) => state.setUserRole);
   const setAuthStatus = useAuthStore((state) => state.setAuthStatus);
 
   return useMutation({
@@ -170,22 +180,16 @@ export function useJoinByEmail() {
     },
 
     onSuccess: (response) => {
-      // Check success in onSuccess callback instead of mutationFn
       if (!response?.success) {
         toast.error(response?.message ?? "Failed to join organization");
         return;
       }
 
-      const activeOrg = toActiveOrgFromData(
-        response.data.organization,
-        "member"
-      );
+      const activeOrg = toActiveOrgFromData(response.data.organization, "member");
       setOrg(activeOrg);
 
-      // If user provided registration details, store basic user info
-      // The actual user data will be populated after they login
-      // For now, just set them as authenticated for the success flow
-      setUserRole(null);  // Will be populated from token after login
+      // Role and full user data will be populated from token after login
+      setUserRole(null);
       setAuthStatus("authenticated");
 
       toast.success(response.message ?? `Welcome to ${activeOrg.name}!`);

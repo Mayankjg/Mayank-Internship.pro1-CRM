@@ -4,6 +4,7 @@ export type {
   ReminderData,
   ListRemindersData,
   GetReminderData,
+  CreateReminderData,
   UpdateReminderData,
   MarkReminderDoneData,
   ReopenReminderData,
@@ -11,6 +12,7 @@ export type {
 } from "./reminder.api";
 
 export type {
-  ListRemindersParams,
+  CreateReminderPayload,
   UpdateReminderPayload,
+  ListRemindersParams,
 } from "./reminder.payload";

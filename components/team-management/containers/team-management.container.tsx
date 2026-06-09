@@ -5,7 +5,7 @@ import { TeamManagementPresenter } from "../presenters/team-management.presenter
 import { InviteMemberModalContainer } from "./invite-member-modal.container";
 import { useOrgStore } from "@/stores/org-store";
 import { useMembers } from "@/hooks/use-member";
-import { useSendEmailInvite, useInviteCodes } from "@/hooks/use-invite";
+import { useSendEmailInvite, useInviteCodes, useEmailInvites } from "@/hooks/use-invite";
 import type { OrgRole, UIMember } from "@/types";
 
 export function TeamManagementContainer() {
@@ -20,7 +20,12 @@ export function TeamManagementContainer() {
   const inviteCodesQuery = useInviteCodes(orgId);
   const inviteCodes = inviteCodesQuery.data || [];
 
-  const [activeTab, setActiveTab] = useState<"members" | "invitations">("members");
+  const inviteEmailsQuery = useEmailInvites(orgId);
+
+  const inviteEmails =
+    inviteEmailsQuery.data || [];
+
+  const [activeTab, setActiveTab] = useState<"members" | "invitations" | "inviteEmails">("members");
   const [isInviteOpen, setIsInviteOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
 
@@ -52,6 +57,8 @@ export function TeamManagementContainer() {
         totalMembers={membersQuery.data?.total_members ?? 0}
         inviteCodes={inviteCodes}
         isInviteCodesLoading={inviteCodesQuery.isLoading}
+        inviteEmails={inviteEmails}
+        isInviteEmailsLoading={inviteEmailsQuery.isLoading}   
         searchTerm={searchTerm}
         onSearchChange={setSearchTerm}
         onInviteClick={() => setIsInviteOpen(true)}

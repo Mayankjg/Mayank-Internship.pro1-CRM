@@ -21,6 +21,7 @@ export const API_ENDPOINTS = {
     LIST_CODES:  (orgId: string) => `/api/v1/organizations/${orgId}/invite/codes`,
     SEND_EMAIL:  (orgId: string) => `/api/v1/organizations/${orgId}/invite/email`,
     CREATE_CODE: (orgId: string) => `/api/v1/organizations/${orgId}/invite/code`,
+    LIST_EMAILS: (orgId: string) => `/api/v1/organizations/${orgId}/invite/email`,
     // global — NO :orgId
     JOIN_BY_CODE:  "/api/v1/organizations/join/code",
     JOIN_BY_EMAIL: "/api/v1/organizations/join/email",

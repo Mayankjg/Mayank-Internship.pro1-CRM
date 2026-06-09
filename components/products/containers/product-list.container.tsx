@@ -14,6 +14,13 @@ import {
 } from "@/hooks/use-product";
 import { useOrgStore } from "@/stores/org-store";
 
+const generateSku = (name: string) =>
+  name
+    .toUpperCase()
+    .trim()
+    .replace(/[^A-Z0-9\s]/g, "")
+    .replace(/\s+/g, "-");
+
 export function ProductListContainer() {
   // Get organization ID from store
   const activeOrg = useOrgStore((state) => state.activeOrg);
@@ -101,6 +108,14 @@ export function ProductListContainer() {
     setFormStockQty("");
     setFormImageUrl("");
     setFormIsActive(true);
+  };
+
+  // Handle name change with auto-SKU generation (create mode only)
+  const handleFormNameChange = (value: string) => {
+    setFormName(value);
+    if (!currentProduct) {
+      setFormSku(generateSku(value));
+    }
   };
 
   // Open add modal
@@ -217,7 +232,7 @@ export function ProductListContainer() {
         formStockQty={formStockQty}
         formImageUrl={formImageUrl}
         formIsActive={formIsActive}
-        onFormNameChange={setFormName}
+        onFormNameChange={handleFormNameChange}
         onFormSkuChange={setFormSku}
         onFormPriceChange={setFormPrice}
         onFormCurrencyChange={setFormCurrency}

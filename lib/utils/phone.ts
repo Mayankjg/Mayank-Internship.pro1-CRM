@@ -31,7 +31,7 @@ export interface ParsedPhone {
  */
 export function parsePhoneNumber(fullPhone: string | null | undefined): ParsedPhone {
   if (!fullPhone) {
-    return { countryCode: "US", dialCode: "+1", phoneNumber: "" };
+    return { countryCode: "IN", dialCode: "+91", phoneNumber: "" };
   }
 
   try {
@@ -66,8 +66,8 @@ export function parsePhoneNumber(fullPhone: string | null | undefined): ParsedPh
     };
   }
 
-  // Default to US if no match found
-  return { countryCode: "US", dialCode: "+1", phoneNumber: fullPhone };
+  // Default to India if no match found
+  return { countryCode: "IN", dialCode: "+91", phoneNumber: fullPhone };
 }
 
 /**
@@ -100,12 +100,12 @@ export function formatPhoneForStorage(
  * @param countryCode - The country code (e.g., "US", "IN")
  * @returns Phone configuration object
  */
-export function getDefaultPhoneConfig(countryCode: string = "US"): PhoneConfig {
+export function getDefaultPhoneConfig(countryCode: string = "IN"): PhoneConfig {
   const country = COUNTRY_CODES.find((c) => c.id === countryCode);
   
   return {
     countryCode,
-    dialCode: country?.code || "+1",
+    dialCode: country?.code || "+91",
     placeholder: getPhonePlaceholder(countryCode),
     maxLength: getPhoneMaxLength(countryCode),
   };

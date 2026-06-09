@@ -13,9 +13,5 @@ interface JoinPageProps {
 export default async function JoinPage({ searchParams }: JoinPageProps) {
   const { token } = await searchParams;
 
-  return (
-    <div className="min-h-screen flex items-center justify-center p-4">
-      <JoinHandler token={token ?? null} />
-    </div>
-  );
+  return <JoinHandler token={token ?? null} />;
 }

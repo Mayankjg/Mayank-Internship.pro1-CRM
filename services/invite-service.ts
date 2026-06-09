@@ -7,6 +7,7 @@ import type {
   JoinByCodePayload,
   JoinByEmailPayload,
   ListInviteCodesData,
+  ListEmailInvitesData,
   SendEmailInviteData,
   CreateInviteCodeData,
   JoinByCodeData,
@@ -23,6 +24,7 @@ export type {
 
 // Typed response aliases
 export type ListInviteCodesResponse  = ApiResponse<ListInviteCodesData>;
+export type ListEmailInvitesResponse = ApiResponse<ListEmailInvitesData>;
 export type SendEmailInviteResponse  = ApiResponse<SendEmailInviteData>;
 export type CreateInviteCodeResponse = ApiResponse<CreateInviteCodeData>;
 export type JoinByCodeResponse       = ApiResponse<JoinByCodeData>;
@@ -34,8 +36,13 @@ export const inviteService = {
   listCodes: (orgId: string) =>
     api.get<ListInviteCodesResponse>(API_ENDPOINTS.INVITE.LIST_CODES(orgId)),
 
+  // GET /v1/organizations/:orgId/invite/email
+  // res.data → { success, data: { invites[] } }
+  listEmails: (orgId: string) =>
+    api.get<ListEmailInvitesResponse>(API_ENDPOINTS.INVITE.LIST_EMAILS(orgId)),
+
   // POST /v1/organizations/:orgId/invite/email
-  // res.data → { success, message, data: { email, expires_at, token } }
+  // res.data → { success, message, data: { email, expires_at } }
   sendEmailInvite: (orgId: string, payload: SendEmailInvitePayload) =>
     api.post<SendEmailInviteResponse>(API_ENDPOINTS.INVITE.SEND_EMAIL(orgId), payload),
 

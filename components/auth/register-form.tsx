@@ -22,9 +22,9 @@ export function RegisterForm() {
 
   // Phone configuration state
   const [phoneConfig, setPhoneConfig] = useState({
-    countryCode: "US",
-    placeholder: getPhonePlaceholder("US"),
-    maxLength: getPhoneMaxLength("US"),
+    countryCode: "IN",
+    placeholder: getPhonePlaceholder("IN"),
+    maxLength: getPhoneMaxLength("IN"),
   });
 
   const form = useForm<RegisterFormData>({
@@ -34,7 +34,7 @@ export function RegisterForm() {
       email: "",
       password: "",
       phone: "",
-      country_code: "+1",
+      country_code: "+91",
     },
   });
 

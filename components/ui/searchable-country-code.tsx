@@ -49,17 +49,22 @@ export function SearchableCountryCode({
     );
   }, [options, searchTerm]);
 
-  // Reset highlighted index when filtered options change
+  // When dropdown opens, highlight the selected option and scroll to it
   React.useEffect(() => {
-    setHighlightedIndex(-1);
-  }, [filteredOptions]);
+    if (isOpen && value) {
+      const selectedIndex = filteredOptions.findIndex((o) => o.id === value);
+      setHighlightedIndex(selectedIndex >= 0 ? selectedIndex : -1);
+    } else {
+      setHighlightedIndex(-1);
+    }
+  }, [filteredOptions, isOpen]);
 
   // Scroll highlighted item into view
   React.useEffect(() => {
     if (isOpen && listRef.current && highlightedIndex >= 0) {
       const highlightedElement = listRef.current.children[highlightedIndex] as HTMLElement;
       if (highlightedElement) {
-        highlightedElement.scrollIntoView({ block: "nearest" });
+        highlightedElement.scrollIntoView({ block: "center" });
       }
     }
   }, [highlightedIndex, isOpen]);

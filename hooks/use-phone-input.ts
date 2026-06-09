@@ -28,7 +28,7 @@ export interface UsePhoneInputReturn {
 /**
  * Hook for managing phone input with country code
  * 
- * @param initialCountryCode - Initial country code (default: "US")
+ * @param initialCountryCode - Initial country code (default: "IN")
  * @returns Phone input state and helpers
  * 
  * @example
@@ -40,7 +40,7 @@ export interface UsePhoneInputReturn {
  * // Get formatted phone for saving
  * const formatted = phoneInput.getFormattedPhone(); // "+919876543210"
  */
-export function usePhoneInput(initialCountryCode: string = "US"): UsePhoneInputReturn {
+export function usePhoneInput(initialCountryCode: string = "IN"): UsePhoneInputReturn {
   const [phone, setPhone] = useState("");
   const [phoneConfig, setPhoneConfig] = useState<PhoneConfig>(() => 
     getDefaultPhoneConfig(initialCountryCode)
@@ -49,7 +49,7 @@ export function usePhoneInput(initialCountryCode: string = "US"): UsePhoneInputR
   /**
    * Reset phone input to default country
    */
-  const reset = (countryCode: string = "US") => {
+  const reset = (countryCode: string = "IN") => {
     setPhone("");
     setPhoneConfig(getDefaultPhoneConfig(countryCode));
   };

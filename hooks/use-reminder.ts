@@ -3,12 +3,13 @@ import { toast } from "sonner";
 import {
   reminderService,
   type ListRemindersParams,
+  type CreateReminderPayload,
   type UpdateReminderPayload,
 } from "@/services/reminder-service";
 import { getUserFriendlyError } from "@/lib/errors";
 import { leadKeys } from "@/hooks/use-lead";
 
-export { type ListRemindersParams, type UpdateReminderPayload };
+export { type ListRemindersParams, type CreateReminderPayload, type UpdateReminderPayload };
 
 /* =========================
    Query Keys
@@ -35,7 +36,7 @@ export function useReminders(orgId: string, params?: ListRemindersParams) {
       if (!response.success || !response.data?.reminders) {
         return { reminders: [] };
       }
-      return { reminders: response.data.reminders }; // ReminderData[] — no normalisation needed
+      return { reminders: response.data.reminders };
     },
   });
 }
@@ -52,9 +53,54 @@ export function useReminder(orgId: string, reminderId: string) {
     enabled:  !!orgId && !!reminderId,
     select:   (response) => {
       if (!response.success || !response.data?.reminder) return null;
-      return response.data.reminder;    // ReminderData — no normalisation needed
+      return response.data.reminder;
     },
   });
+}
+
+/* =========================
+   useCreateReminder
+   POST /v1/organizations/:orgId/reminders
+   Pass leadId to also invalidate the lead detail cache.
+========================= */
+
+export function useCreateReminder(orgId: string) {
+  const queryClient = useQueryClient();
+
+  const mutation = useMutation({
+    mutationFn: async ({
+      leadId,
+      payload,
+    }: {
+      leadId:  string;
+      payload: CreateReminderPayload;
+    }) => {
+      const res = await reminderService.create(orgId, payload);
+
+      if (!res.data.success) {
+        const error: any = new Error(res.data.message ?? "Failed to create reminder");
+        error.response = { status: 400, data: { success: false, message: res.data.message } };
+        throw error;
+      }
+
+      return { data: res.data, leadId };
+    },
+
+    onSuccess: ({ data, leadId }) => {
+      queryClient.invalidateQueries({ queryKey: reminderKeys.lists(orgId) });
+      queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, leadId) });
+      toast.success(data.message ?? "Reminder created successfully.");
+    },
+
+    onError: (error) => {
+      toast.error(getUserFriendlyError(error, "createReminder"));
+    },
+  });
+
+  return {
+    ...mutation,
+    isCreating: mutation.isPending,
+  };
 }
 
 /* =========================
@@ -109,7 +155,6 @@ export function useUpdateReminder(orgId: string) {
    useMarkReminderDone
    PATCH /v1/organizations/:orgId/reminders/:reminderId/done
    No request body.
-   Pass leadId to invalidate the correct lead detail cache.
 ========================= */
 
 export function useMarkReminderDone(orgId: string) {
@@ -156,7 +201,6 @@ export function useMarkReminderDone(orgId: string) {
    useReopenReminder
    PATCH /v1/organizations/:orgId/reminders/:reminderId/reopen
    No request body.
-   Pass leadId to invalidate the correct lead detail cache.
 ========================= */
 
 export function useReopenReminder(orgId: string) {
@@ -201,7 +245,6 @@ export function useReopenReminder(orgId: string) {
 /* =========================
    useDeleteReminder
    DELETE /v1/organizations/:orgId/reminders/:reminderId
-   Pass leadId to invalidate the correct lead detail cache.
 ========================= */
 
 export function useDeleteReminder(orgId: string) {

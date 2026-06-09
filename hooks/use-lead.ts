@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   leadService,
@@ -55,9 +55,11 @@ export const leadKeys = {
 
 export function useLeads(orgId: string, params?: ListLeadsParams) {
   return useQuery({
-    queryKey: [...leadKeys.lists(orgId), params] as const,
-    queryFn:  () => leadService.list(orgId, params).then((res) => res.data),
-    enabled:  !!orgId,
+    queryKey:        [...leadKeys.lists(orgId), params] as const,
+    queryFn:         () => leadService.list(orgId, params).then((res) => res.data),
+    enabled:         !!orgId,
+    placeholderData: keepPreviousData,  // prevents zero-flash on tab/filter switch
+    staleTime:       30 * 1000,   
     select:   (response) => {
       if (!response.success || !response.data?.leads) {
         return { leads: [], pagination: null, tab_counts: null, scope: null };

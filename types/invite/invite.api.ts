@@ -10,10 +10,20 @@ import type { OrgRole } from "@/types/org/org.constants";
 export interface InviteCodeItem {
   code:       string;
   role:       OrgRole;
-  expires_at: string;           // snake_case in list response
+  expires_at: string;           // ISO date string
   use_count:  number;
   max_uses:   number | null;
-  created_at: string;
+  created_at: string;           // ISO date string
+}
+
+// ─── Email invite item — GET /invite/email ───────────────────────────────────
+
+export interface InviteEmailItem {
+  email:      string;
+  role:       OrgRole;
+  status:     string;           // e.g. "pending" | "accepted"
+  created_at: string;           // ISO date string
+  expires_at: string;           // ISO date string
 }
 
 // ─── GET /v1/organizations/:orgId/invite/codes → data ────────────────────────
@@ -22,12 +32,18 @@ export interface ListInviteCodesData {
   codes: InviteCodeItem[];
 }
 
+// ─── GET /v1/organizations/:orgId/invite/email → data ────────────────────────
+
+export interface ListEmailInvitesData {
+  invites: InviteEmailItem[];   // adjust key if backend returns a different field name
+}
+
 // ─── POST /v1/organizations/:orgId/invite/email → data ───────────────────────
+// Confirmed response: { email, expires_at } — no token returned
 
 export interface SendEmailInviteData {
   email:      string;
-  expires_at: string;
-  token:      string;
+  expires_at: string;           // ISO date string
 }
 
 // ─── POST /v1/organizations/:orgId/invite/code → data ────────────────────────
@@ -41,7 +57,6 @@ export interface CreateInviteCodeData {
 
 // ─── POST /v1/organizations/join/code → data ─────────────────────────────────
 // No orgId in URL — global join endpoint
-// Returns full organization; no membership in response
 
 export interface JoinByCodeData {
   organization: OrganizationData;
@@ -49,7 +64,6 @@ export interface JoinByCodeData {
 
 // ─── POST /v1/organizations/join/email → data ────────────────────────────────
 // No orgId in URL — global join endpoint
-// Only failure case shown in API; success likely returns organization too
 
 export interface JoinByEmailData {
   organization: OrganizationData;

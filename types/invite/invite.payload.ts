@@ -30,9 +30,8 @@ export interface JoinByCodePayload {
 // Also accepts optional user registration details when creating new account
 
 export interface JoinByEmailPayload {
-  token: string;
-  firstName?: string;
-  lastName?: string;
+  token:     string;
+  fullName?: string;  // was firstName + lastName — API uses a single fullName field
   password?: string;
-  phone?: string;
+  phone?:    string;
 }

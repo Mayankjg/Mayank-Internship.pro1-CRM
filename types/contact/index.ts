@@ -12,6 +12,7 @@ export type {
 // ─── Request payload types ────────────────────────────────────────────────────
 
 export type {
+  ListContactsParams,
   CreateContactPayload,
   UpdateContactPayload,
 } from "./contact.payload";

@@ -45,17 +45,19 @@ export function LeadTabsPresenter({
 }: LeadTabsPresenterProps) {
   return (
     <div className="flex items-center justify-between gap-4 ">
-      <div className="flex flex-wrap gap-2 bg-[#0a9a8f14] p-2 rounded-md">
+      <div className="flex flex-wrap gap-2 bg-[#f4f6fb] p-2 rounded-md">
         {LEAD_TABS.map((tab) => {
           const count = counts[tab];
           const isActive = activeTab === tab;
           const countColorClass = TAB_COUNT_COLORS[tab];
           
+          const displayCount = count > 99 ? '99+' : count;
+          
           return (
             <button
               key={tab}
               onClick={() => onTabChange(tab)}
-              className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-2.5 px-4 py-2 rounded-md text-sm font-medium transition-colors cursor-pointer ${
                 isActive
                   ? "bg-[#00b87a] text-white"
                   : "text-[#0000000] hover:text-gray-700"
@@ -63,9 +65,9 @@ export function LeadTabsPresenter({
             >
               <span>{tab}</span>
               <span
-                className={`inline-flex items-center justify-center w-5 h-5 rounded-full text-[10px] font-bold ${countColorClass}`}
+                className={`inline-flex items-center justify-center w-7 h-7 rounded-full text-xs font-bold ${countColorClass}`}
               >
-                {count}
+                {displayCount}
               </span>
             </button>
           );

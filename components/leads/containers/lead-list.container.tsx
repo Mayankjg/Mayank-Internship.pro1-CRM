@@ -112,8 +112,8 @@ export function LeadListContainer({}: LeadListContainerProps = {}) {
   const [formProducts, setFormProducts] = useState<ProductRowValue[]>([]);
 
   // Phone input hooks - manages phone number and country code separately
-  const phoneInput = usePhoneInput("US");
-  const mobileInput = usePhoneInput("US");
+  const phoneInput = usePhoneInput("IN");
+  const mobileInput = usePhoneInput("IN");
 
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
@@ -342,11 +342,11 @@ export function LeadListContainer({}: LeadListContainerProps = {}) {
 
   // Action handlers
   const handleEditLead = (lead: UILeadListItem) => {
-    console.log("Edit lead:", lead);
+    // TODO: Implement edit lead logic
   };
 
   const handleDeleteLead = (lead: UILeadListItem) => {
-    console.log("Delete lead:", lead);
+    // TODO: Implement delete lead logic
   };
 
   const handleRowClick = (lead: UILeadListItem) => {
@@ -404,7 +404,7 @@ export function LeadListContainer({}: LeadListContainerProps = {}) {
   };
 
   const handleFilterClick = (filter: string) => {
-    console.log("Filter clicked:", filter);
+    // TODO: Implement filter click logic
   };
 
   const handleAddLeadClick = () => {
@@ -426,8 +426,8 @@ export function LeadListContainer({}: LeadListContainerProps = {}) {
     setFormContactSource("");
     setFormProducts([]);
     // Reset phone inputs
-    phoneInput.reset("US");
-    mobileInput.reset("US");
+    phoneInput.reset("IN");
+    mobileInput.reset("IN");
     setIsFormOpen(true);
   };
 

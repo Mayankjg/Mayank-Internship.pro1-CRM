@@ -1,14 +1,15 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   contactService,
   type CreateContactPayload,
   type UpdateContactPayload,
 } from "@/services/contact-service";
+import type { ListContactsParams } from "@/types";
 import { toUIContact } from "@/types";
 import { getUserFriendlyError } from "@/lib/errors";
 
-export { type CreateContactPayload, type UpdateContactPayload };
+export { type ListContactsParams, type CreateContactPayload, type UpdateContactPayload };
 
 /* =========================
    Query Keys
@@ -40,12 +41,14 @@ function toApiError(message: string | undefined, fallback: string): Error {
    GET /v1/organizations/:orgId/contacts
 ========================= */
 
-export function useContacts(orgId: string) {
+export function useContacts(orgId: string, params?: ListContactsParams) {
   return useQuery({
-    queryKey: contactKeys.lists(orgId),
-    queryFn:  () => contactService.list(orgId).then((res) => res.data),
-    enabled:  !!orgId,
-    select:   (response) => {
+    queryKey:        [...contactKeys.lists(orgId), params] as const,
+    queryFn:         () => contactService.list(orgId, params).then((res) => res.data),
+    enabled:         !!orgId,
+    placeholderData: keepPreviousData,  // prevents flash on filter/search change
+    staleTime:       30 * 1000,
+    select:          (response) => {
       if (!response.success || !response.data?.contacts) {
         return { contacts: [], pagination: null };
       }
@@ -104,7 +107,8 @@ export function useCreateContact(orgId: string) {
 
 /* =========================
    useUpdateContact
-   PUT /v1/organizations/:orgId/contacts/:id
+   PATCH /v1/organizations/:orgId/contacts/:id
+   id passed at hook level — use when editing a specific known contact.
 ========================= */
 
 export function useUpdateContact(orgId: string, id: string) {
@@ -147,7 +151,6 @@ export function useDeleteContact(orgId: string) {
     },
 
     onSuccess: (response) => {
-      // Invalidate all contact queries for this org (list + any cached details)
       queryClient.invalidateQueries({ queryKey: contactKeys.all(orgId) });
       toast.success(response.message ?? "Contact deleted successfully.");
     },
