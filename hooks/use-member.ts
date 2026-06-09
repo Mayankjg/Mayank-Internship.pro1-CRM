@@ -23,12 +23,12 @@ export function useMembers(orgId: string) {
     queryFn:  () => memberService.list(orgId).then((res) => res.data),
     enabled:  !!orgId,
     select:   (response) => {
-      if (!response.success || !response.data?.members) {
+      if (!response.success || !response.data?.team) {
         return { members: [], total_members: 0 };
       }
       return {
-        members:       response.data.members.map(toUIMember),
-        total_members: response.data.total_members,
+        members:       response.data.team.map(toUIMember),
+        total_members: response.data.total_team,
       };
     },
   });

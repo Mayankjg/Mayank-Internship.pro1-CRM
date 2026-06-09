@@ -425,15 +425,15 @@ export function ProfileSectionContainer() {
       onToggleReminder={handleToggleReminder}
       onAddNote={handleAddNote}
       onBack={() => router.back()}
-      onDelete={() => console.log('Delete clicked')}
-      onContactSave={(data) => console.log('Contact saved:', data)}
+      onDelete={() => {/* TODO: Implement delete */}}
+      onContactSave={(data) => {/* TODO: Implement contact save */}}
       onProductAdd={handleAddProduct}
       onAddTag={handleAddTag}
       onAddTask={handleAddTask}
       onChangePipeline={handleChangePipeline}
-      onQuickAction={(label) => console.log('Quick action:', label)}
+      onQuickAction={(label) => {/* TODO: Implement quick action */}}
       onEditReminder={handleAddReminder}
-      onMarkReminderComplete={() => console.log('Mark Reminder Complete clicked')}
+      onMarkReminderComplete={() => {/* TODO: Implement mark reminder complete */}}
     />
   );
 }

@@ -22,8 +22,8 @@ export function TeamRowPresenter({ member }: TeamRowPresenterProps) {
     .join("")
     .toUpperCase();
 
-  const statusVariant = member.membership_is_active ? "active" : "inactive";
-  const statusLabel = member.membership_is_active ? "Active" : "Inactive";
+  const statusVariant = member.team_is_active ? "active" : "inactive";
+  const statusLabel   = member.team_is_active ? "Active" : "Inactive";
 
   const formatDate = (dateString: string) =>
     new Date(dateString).toLocaleDateString("en-US", {

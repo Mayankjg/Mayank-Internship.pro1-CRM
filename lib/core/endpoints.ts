@@ -17,18 +17,17 @@ export const API_ENDPOINTS = {
   },
 
   INVITE: {
-    // org-scoped — require :orgId
-    LIST_CODES:  (orgId: string) => `/api/v1/organizations/${orgId}/invite/codes`,
-    SEND_EMAIL:  (orgId: string) => `/api/v1/organizations/${orgId}/invite/email`,
-    CREATE_CODE: (orgId: string) => `/api/v1/organizations/${orgId}/invite/code`,
-    LIST_EMAILS: (orgId: string) => `/api/v1/organizations/${orgId}/invite/email`,
-    // global — NO :orgId
+    LIST_CODES:  (orgId: string) => `/api/v1/organizations/${orgId}/teams/invite/codes`,
+    SEND_EMAIL:  (orgId: string) => `/api/v1/organizations/${orgId}/teams/invite/email`,
+    CREATE_CODE: (orgId: string) => `/api/v1/organizations/${orgId}/teams/invite/code`,
+    LIST_EMAILS: (orgId: string) => `/api/v1/organizations/${orgId}/teams/invite/email`,
+    // global — unchanged
     JOIN_BY_CODE:  "/api/v1/organizations/join/code",
     JOIN_BY_EMAIL: "/api/v1/organizations/join/email",
   },
- 
+
   MEMBERS: {
-    LIST: (orgId: string) => `/api/v1/organizations/${orgId}/members`,
+    LIST: (orgId: string) => `/api/v1/organizations/${orgId}/teams`,
   },
  
   ROLES: {

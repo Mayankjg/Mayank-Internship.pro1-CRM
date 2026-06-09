@@ -31,17 +31,17 @@ export interface MemberUserData {
 // ─── Member item ──────────────────────────────────────────────────────────────
 
 export interface MemberData {
-  membership_id:        string;
-  membership_is_active: boolean;
-  joined_at:            string;
-  user:                 MemberUserData;
-  role:                 MemberRoleData;
-  permissions:          MemberPermissionData[];  // ← updated
+  team_id:        string;       // was membership_id
+  team_is_active: boolean;      // was membership_is_active
+  joined_at:      string;
+  user:           MemberUserData;
+  role:           MemberRoleData;
+  permissions:    MemberPermissionData[];
 }
 
 // ─── GET /v1/organizations/:orgId/members → data ─────────────────────────────
 
 export interface ListMembersData {
-  total_members: number;
-  members:       MemberData[];
+  total_team: number;   // was total_members
+  team:       MemberData[];  // was members
 }

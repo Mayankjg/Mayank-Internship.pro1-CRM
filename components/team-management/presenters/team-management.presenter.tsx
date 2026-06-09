@@ -14,28 +14,21 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { TeamRowPresenter } from "./team-row.presenter";
-import type { UIMember, InviteCodeItem } from "@/types";
+import type { UIMember, InviteCodeItem, InviteEmailItem } from "@/types";
 
 interface Props {
-  activeTab: "members" | "invitations" | "inviteEmails";
-  setActiveTab: (tab: "members" | "invitations" | "inviteEmails") => void;
-  members: UIMember[];
-  isMembersLoading: boolean;
-  totalMembers: number;
-  inviteCodes: InviteCodeItem[];
-  isInviteCodesLoading: boolean;
-  searchTerm: string;
-  inviteEmails: {
-    email: string;
-    role: string;
-    created_at: string;
-    expires_at: string;
-    status: string;
-  }[];
-
+  activeTab:             "members" | "invitations" | "inviteEmails";
+  setActiveTab:          (tab: "members" | "invitations" | "inviteEmails") => void;
+  members:               UIMember[];
+  isMembersLoading:      boolean;
+  totalMembers:          number;
+  inviteCodes:           InviteCodeItem[];
+  isInviteCodesLoading:  boolean;
+  inviteEmails:          InviteEmailItem[];
   isInviteEmailsLoading: boolean;
-  onSearchChange: (value: string) => void;
-  onInviteClick: () => void;
+  searchTerm:            string;
+  onSearchChange:        (value: string) => void;
+  onInviteClick:         () => void;
 }
 
 export function TeamManagementPresenter({
@@ -55,11 +48,17 @@ export function TeamManagementPresenter({
   const formatDate = (dateString: string) =>
     new Date(dateString).toLocaleDateString("en-US", {
       month: "short",
-      day: "numeric",
-      year: "numeric",
+      day:   "numeric",
+      year:  "numeric",
     });
 
   const isExpired = (dateString: string) => new Date(dateString) < new Date();
+
+  const statusVariant = (status: InviteEmailItem["status"]) => {
+    if (status === "accepted") return "active";
+    if (status === "expired")  return "inactive";
+    return "gray";   // pending
+  };
 
   return (
     <div className="flex flex-col gap-6 w-full">
@@ -87,10 +86,11 @@ export function TeamManagementPresenter({
       <div className="flex items-center gap-6 border-b border-[#e2e6f0]">
         <button
           onClick={() => setActiveTab("members")}
-          className={`relative flex h-11 items-center gap-2 border-b-2 px-1 text-sm font-medium transition-all ${activeTab === "members"
-            ? "border-black text-black"
-            : "border-transparent text-gray-500 hover:text-black"
-            }`}
+          className={`relative flex h-11 items-center gap-2 border-b-2 px-1 text-sm font-medium transition-all ${
+            activeTab === "members"
+              ? "border-black text-black"
+              : "border-transparent text-gray-500 hover:text-black"
+          }`}
         >
           <Users className="h-4 w-4" />
           Members
@@ -103,10 +103,11 @@ export function TeamManagementPresenter({
 
         <button
           onClick={() => setActiveTab("invitations")}
-          className={`relative flex h-11 items-center gap-2 border-b-2 px-1 text-sm font-medium transition-all ${activeTab === "invitations"
-            ? "border-black text-black"
-            : "border-transparent text-gray-500 hover:text-black"
-            }`}
+          className={`relative flex h-11 items-center gap-2 border-b-2 px-1 text-sm font-medium transition-all ${
+            activeTab === "invitations"
+              ? "border-black text-black"
+              : "border-transparent text-gray-500 hover:text-black"
+          }`}
         >
           <Mail className="h-4 w-4" />
           Invite Codes
@@ -119,13 +120,19 @@ export function TeamManagementPresenter({
 
         <button
           onClick={() => setActiveTab("inviteEmails")}
-          className={`relative flex h-11 items-center gap-2 border-b-2 px-1 text-sm font-medium transition-all ${activeTab === "inviteEmails"
-            ? "border-black text-black"
-            : "border-transparent text-gray-500 hover:text-black"
-            }`}
+          className={`relative flex h-11 items-center gap-2 border-b-2 px-1 text-sm font-medium transition-all ${
+            activeTab === "inviteEmails"
+              ? "border-black text-black"
+              : "border-transparent text-gray-500 hover:text-black"
+          }`}
         >
           <Mail className="h-4 w-4" />
           Invite Emails
+          {inviteEmails.length > 0 && (
+            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-gray-100 px-1.5 text-[11px] font-semibold text-gray-600">
+              {inviteEmails.length}
+            </span>
+          )}
         </button>
       </div>
 
@@ -161,17 +168,12 @@ export function TeamManagementPresenter({
                   ) : members.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
-                        {searchTerm
-                          ? `No members match "${searchTerm}".`
-                          : "No members found."}
+                        {searchTerm ? `No members match "${searchTerm}".` : "No members found."}
                       </TableCell>
                     </TableRow>
                   ) : (
                     members.map((member) => (
-                      <TeamRowPresenter
-                        key={member.membership_id}
-                        member={member}
-                      />
+                      <TeamRowPresenter key={member.team_id} member={member} />
                     ))
                   )}
                 </TableBody>
@@ -217,8 +219,7 @@ export function TeamManagementPresenter({
                         <Badge variant="blue">{code.role}</Badge>
                       </TableCell>
                       <TableCell className="text-muted-foreground text-sm">
-                        {code.use_count}
-                        {code.max_uses !== null ? ` / ${code.max_uses}` : ""}
+                        {code.use_count}{code.max_uses !== null ? ` / ${code.max_uses}` : ""}
                       </TableCell>
                       <TableCell className="text-muted-foreground text-sm">
                         {formatDate(code.created_at)}
@@ -240,6 +241,7 @@ export function TeamManagementPresenter({
         </div>
       )}
 
+      {/* Invite Emails tab */}
       {activeTab === "inviteEmails" && (
         <div className="bg-white border border-[#e2e6f0] overflow-hidden shadow-sm w-full">
           <div className="overflow-x-auto">
@@ -248,52 +250,50 @@ export function TeamManagementPresenter({
                 <TableRow>
                   <TableHead>Email</TableHead>
                   <TableHead>Role</TableHead>
+                  <TableHead>Invited By</TableHead>
                   <TableHead>Created</TableHead>
                   <TableHead>Expires</TableHead>
+                  <TableHead>Accepted</TableHead>
                   <TableHead>Status</TableHead>
                 </TableRow>
               </TableHeader>
-
               <TableBody>
                 {isInviteEmailsLoading ? (
                   <InviteEmailsTableSkeleton />
                 ) : inviteEmails.length === 0 ? (
                   <TableRow>
-                    <TableCell
-                      colSpan={5}
-                      className="h-24 text-center text-muted-foreground"
-                    >
+                    <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
                       No invite emails found.
                     </TableCell>
                   </TableRow>
                 ) : (
-                  inviteEmails.map((item, index) => (
-                    <TableRow key={index}>
-                      <TableCell>{item.email}</TableCell>
+                  inviteEmails.map((item) => (
+                    <TableRow key={item.id}>
+                      <TableCell className="text-sm">{item.email}</TableCell>
 
                       <TableCell>
-                        <Badge variant="blue">
-                          {item.role}
-                        </Badge>
+                        <Badge variant="blue">{item.role.name}</Badge>
                       </TableCell>
 
-                      <TableCell>
+                      <TableCell className="text-sm text-muted-foreground">
+                        {item.invited_by.name}
+                      </TableCell>
+
+                      <TableCell className="text-sm text-muted-foreground">
                         {formatDate(item.created_at)}
                       </TableCell>
 
-                      <TableCell>
+                      <TableCell className="text-sm text-muted-foreground">
                         {formatDate(item.expires_at)}
                       </TableCell>
 
+                      <TableCell className="text-sm text-muted-foreground">
+                        {item.accepted_at ? formatDate(item.accepted_at) : "—"}
+                      </TableCell>
+
                       <TableCell>
-                        <Badge
-                          variant={
-                            item.status === "Active"
-                              ? "active"
-                              : "inactive"
-                          }
-                        >
-                          {item.status}
+                        <Badge variant={statusVariant(item.status)}>
+                          {item.status.charAt(0).toUpperCase() + item.status.slice(1)}
                         </Badge>
                       </TableCell>
                     </TableRow>
@@ -349,7 +349,6 @@ function InviteCodesTableSkeleton() {
   );
 }
 
-
 function InviteEmailsTableSkeleton() {
   return (
     <>
@@ -357,6 +356,8 @@ function InviteEmailsTableSkeleton() {
         <TableRow key={i}>
           <TableCell><Skeleton className="h-4 w-48" /></TableCell>
           <TableCell><Skeleton className="h-6 w-16 rounded" /></TableCell>
+          <TableCell><Skeleton className="h-4 w-28" /></TableCell>
+          <TableCell><Skeleton className="h-4 w-24" /></TableCell>
           <TableCell><Skeleton className="h-4 w-24" /></TableCell>
           <TableCell><Skeleton className="h-4 w-24" /></TableCell>
           <TableCell><Skeleton className="h-6 w-16 rounded" /></TableCell>

@@ -5,30 +5,33 @@ import type { MemberData, MemberRoleData, MemberPermissionData } from "./member.
  * No normalisation needed — server already returns booleans.
  */
 export interface UIMember {
-  membership_id:        string;
-  membership_is_active: boolean;
-  joined_at:            string;
+  team_id:        string;
+  team_is_active: boolean;
+  joined_at:      string;
   user: {
     id:         string;
     name:       string;
     email:      string;
-    phone:      string | null;
+    phone:      string | null
     avatar_url: string | null;
     is_active:  boolean;
   };
   role:        MemberRoleData;
-  permissions: MemberPermissionData[];  // ← updated
+  permissions: MemberPermissionData[];
 }
+
+
+
 
 /** Map MemberData → UIMember */
 export function toUIMember(member: MemberData): UIMember {
   return {
-    membership_id:        member.membership_id,
-    membership_is_active: member.membership_is_active,
-    joined_at:            member.joined_at,
-    user:                 member.user,
-    role:                 member.role,
-    permissions:          member.permissions,
+    team_id:        member.team_id,
+    team_is_active: member.team_is_active,
+    joined_at:      member.joined_at,
+    user:           member.user,
+    role:           member.role,
+    permissions:    member.permissions,
   };
 }
 

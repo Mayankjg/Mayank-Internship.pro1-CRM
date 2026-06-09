@@ -1,5 +1,9 @@
 export type {
   InviteCodeItem,
+  InviteRoleItem,
+  InviteByUser,
+  InviteUser,
+  InviteMembership,
   InviteEmailItem,
   ListInviteCodesData,
   ListEmailInvitesData,

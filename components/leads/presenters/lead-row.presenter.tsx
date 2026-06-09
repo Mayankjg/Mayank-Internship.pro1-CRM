@@ -125,8 +125,8 @@ export function LeadRowPresenter({
       </TableCell>
 
       {/* Lead */}
-      <TableCell className="w-[300px]">
-        <div className="flex items-center gap-3">
+      <TableCell className="w-[300px] max-w-[300px]">
+        <div className="flex items-center gap-3 overflow-hidden">
           <div
             className={cn(
               "w-9 h-9 min-w-9 min-h-9 rounded-full text-white flex items-center justify-center text-sm font-bold leading-none shrink-0 overflow-hidden",

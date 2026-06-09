@@ -16,14 +16,45 @@ export interface InviteCodeItem {
   created_at: string;           // ISO date string
 }
 
+// ─── Email invite sub-shapes ──────────────────────────────────────────────────
+
+export interface InviteRoleItem {
+  id:   string;
+  name: OrgRole;                // "manager" | "sales" etc.
+}
+
+export interface InviteByUser {
+  id:    string;
+  name:  string;
+  email: string;
+}
+
+export interface InviteUser {
+  id:    string;
+  name:  string;
+  email: string;
+  phone: string;
+}
+
+export interface InviteMembership {
+  id:        string;
+  is_active: boolean;
+  joined_at: string;            // ISO date string
+}
+
 // ─── Email invite item — GET /invite/email ───────────────────────────────────
 
 export interface InviteEmailItem {
-  email:      string;
-  role:       OrgRole;
-  status:     string;           // e.g. "pending" | "accepted"
-  created_at: string;           // ISO date string
-  expires_at: string;           // ISO date string
+  id:          string;
+  email:        string;
+  status:       "pending" | "accepted" | "expired";
+  created_at:   string;         // ISO date string
+  expires_at:   string;         // ISO date string
+  accepted_at:  string | null;  // ISO date string — null if not accepted
+  role:         InviteRoleItem;
+  invited_by:   InviteByUser;
+  user:         InviteUser | null;       // null if user hasn't joined yet
+  membership:   InviteMembership | null; // null if user hasn't joined yet
 }
 
 // ─── GET /v1/organizations/:orgId/invite/codes → data ────────────────────────
@@ -35,7 +66,8 @@ export interface ListInviteCodesData {
 // ─── GET /v1/organizations/:orgId/invite/email → data ────────────────────────
 
 export interface ListEmailInvitesData {
-  invites: InviteEmailItem[];   // adjust key if backend returns a different field name
+  total:   number;              // total count — no pagination envelope
+  invites: InviteEmailItem[];
 }
 
 // ─── POST /v1/organizations/:orgId/invite/email → data ───────────────────────
