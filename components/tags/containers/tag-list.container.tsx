@@ -25,15 +25,24 @@ export function TagListContainer() {
   const activeOrg = useOrgStore((state) => state.activeOrg);
   const orgId = activeOrg?.id || "";
 
-  const tagsQuery  = useTags(orgId);
-  const tags       = tagsQuery.data || [];
   const createTag  = useCreateTag(orgId);
   const updateTag  = useUpdateTag(orgId);
   const deleteTag  = useDeleteTag(orgId);
 
   const [searchQuery, setSearchQuery] = useState("");
 
-  // Form dialog state
+  // Build API params for server-side search
+  const apiParams = useMemo(() => {
+    const params: any = {};
+    if (searchQuery.trim()) {
+      params.search = searchQuery.trim();
+    }
+    return params;
+  }, [searchQuery]);
+
+  const tagsQuery  = useTags(orgId, apiParams);
+  const tags       = tagsQuery.data || [];
+
   const [isFormOpen, setIsFormOpen]           = useState(false);
   const [currentTag, setCurrentTag]           = useState<UITag | null>(null);
   const [formName, setFormName]               = useState("");
@@ -44,13 +53,8 @@ export function TagListContainer() {
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<UITag | null>(null);
 
-  // Filtered tags
-  const filteredTags = useMemo(
-    () => tags.filter((tag) =>
-      tag.name.toLowerCase().includes(searchQuery.toLowerCase())
-    ),
-    [tags, searchQuery]
-  );
+  // Server already filters, so use tags directly
+  const filteredTags = tags;
 
   // ─── Handlers ───────────────────────────────────────────────────────────────
 

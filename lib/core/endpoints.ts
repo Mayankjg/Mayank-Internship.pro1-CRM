@@ -1,19 +1,19 @@
 export const API_ENDPOINTS = {
   AUTH: {
-    LOGIN:           "/api/v1/auth/login",
-    LOGOUT:          "/api/v1/auth/logout",
-    REGISTER:        "/api/v1/auth/register",
-    REFRESH:         "/api/v1/auth/refresh",
-    ME:              "/api/v1/auth/me",
-    FORGOT_PASSWORD: "/api/v1/auth/forgot-password",
-    VERIFY_OTP:      "/api/v1/auth/verify-otp",
-    RESET_PASSWORD:  "/api/v1/auth/reset-password",
+    LOGIN:          "/api/v1/auth/login",
+    LOGOUT:         "/api/v1/auth/logout",
+    REGISTER:       "/api/v1/auth/register",
+    REFRESH:        "/api/v1/auth/refresh",
+    ME:             "/api/v1/auth/me",
+    FORGOT_PASSWORD:"/api/v1/auth/forgot-password",
+    VERIFY_OTP:     "/api/v1/auth/verify-otp",
+    RESET_PASSWORD: "/api/v1/auth/reset-password",
   },
 
   ORGANIZATIONS: {
-    CREATE: "/api/v1/organizations/",
-    MINE:   "/api/v1/organizations/mine",
-    BY_ID:  (id: string) => `/api/v1/organizations/${id}`,
+    CREATE: "/api/v1/organizations/",        
+    MINE:   "/api/v1/organizations/mine",       
+    BY_ID:  (id: string) => `/api/v1/organizations/${id}`, 
   },
 
   INVITE: {
@@ -29,14 +29,14 @@ export const API_ENDPOINTS = {
   MEMBERS: {
     LIST: (orgId: string) => `/api/v1/organizations/${orgId}/teams`,
   },
- 
+
   ROLES: {
     LIST:        (orgId: string) => `/api/v1/organizations/${orgId}/roles`,
     CREATE:      (orgId: string) => `/api/v1/organizations/${orgId}/roles`,
     BY_ID:       (orgId: string, roleId: string) => `/api/v1/organizations/${orgId}/roles/${roleId}`,
     PERMISSIONS: (orgId: string) => `/api/v1/organizations/${orgId}/roles/permissions`,
   },
- 
+
   LEADS: {
     LIST:       (orgId: string) => `/api/v1/organizations/${orgId}/leads`,
     CREATE:     (orgId: string) => `/api/v1/organizations/${orgId}/leads`,
@@ -47,8 +47,6 @@ export const API_ENDPOINTS = {
     DELETE:     (orgId: string, leadId: string) => `/api/v1/organizations/${orgId}/leads/${leadId}`,
     ACTIVITIES: (orgId: string, id: string) => `/api/v1/organizations/${orgId}/leads/${id}/activities`,
     NOTES:      (orgId: string, leadId: string) => `/api/v1/organizations/${orgId}/leads/${leadId}/notes`,
-    // removed REMINDERS — use REMINDERS.BY_LEAD for both list and create
-    // removed TASKS     — use TASKS.BY_LEAD for both list and create
     PRODUCTS:   (orgId: string, leadId: string) => `/api/v1/organizations/${orgId}/leads/${leadId}/products`,
     TAGS:       (orgId: string, leadId: string) => `/api/v1/organizations/${orgId}/lead/${leadId}/tags`,
   },
@@ -72,18 +70,19 @@ export const API_ENDPOINTS = {
   PRODUCTS: {
     LIST:   (orgId: string) => `/api/v1/organizations/${orgId}/products`,
     CREATE: (orgId: string) => `/api/v1/organizations/${orgId}/products`,
-    UPDATE:  (orgId: string, id: string) => `/api/v1/organizations/${orgId}/products/${id}`,
-    DELETE:  (orgId: string, id: string) => `/api/v1/organizations/${orgId}/products/${id}`,
+    BY_ID:  (orgId: string, id: string) => `/api/v1/organizations/${orgId}/products/${id}`,
+    UPDATE: (orgId: string, id: string) => `/api/v1/organizations/${orgId}/products/${id}`,
+    DELETE: (orgId: string, id: string) => `/api/v1/organizations/${orgId}/products/${id}`,
   },
 
-TAGS: {
-    LIST:    (orgId: string) => `/api/v1/organizations/${orgId}/tags`,           // fix: removed trailing slash
-    CREATE:  (orgId: string) => `/api/v1/organizations/${orgId}/tags`,           // fix: removed trailing slash
-    BY_ID:   (orgId: string, tagId: string) => `/api/v1/organizations/${orgId}/tags/${tagId}`, // fix: removed trailing slash
-    UPDATE:  (orgId: string, tagId: string) => `/api/v1/organizations/${orgId}/tags/${tagId}`, // fix: removed trailing slash
-    DELETE:  (orgId: string, tagId: string) => `/api/v1/organizations/${orgId}/tags/${tagId}`, // fix: removed trailing slash
+  TAGS: {
+    LIST:      (orgId: string) => `/api/v1/organizations/${orgId}/tags/`,
+    CREATE:    (orgId: string) => `/api/v1/organizations/${orgId}/tags/`,
+    GET_BY_ID: (orgId: string, tagId: string) => `/api/v1/organizations/${orgId}/tags/${tagId}/`,
+    UPDATE:    (orgId: string, tagId: string) => `/api/v1/organizations/${orgId}/tags/${tagId}/`,
+    DELETE:    (orgId: string, tagId: string) => `/api/v1/organizations/${orgId}/tags/${tagId}/`,
   },
- 
+
   REMINDERS: {
     LIST:      (orgId: string) => `/api/v1/organizations/${orgId}/reminders`,
     CREATE:    (orgId: string) => `/api/v1/organizations/${orgId}/reminders`,                                           // added

@@ -79,7 +79,7 @@ export function useCreateOrg() {
       toast.success(
         response.message ?? `${activeOrg.name} has been created successfully.`
       );
-      router.replace("/dashboard");
+      router.replace("/leads");
     },
 
     onError: (error) => {

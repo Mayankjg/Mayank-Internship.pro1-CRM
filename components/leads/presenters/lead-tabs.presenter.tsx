@@ -12,7 +12,7 @@ export const LEAD_TABS = [
   "Hot",
   "Won",
   "Lost",
-  "Voided",
+  "Void",
 ] as const;
 
 export type LeadTab = (typeof LEAD_TABS)[number];
@@ -28,15 +28,15 @@ export interface LeadTabsPresenterProps {
 
 // Define colors for each tab's count badge (soft pastel colors)
 const TAB_COUNT_COLORS: Record<LeadTab, string> = {
-  "All":        "bg-[#60a5fa] text-white",   // Soft blue
-  "New":        "bg-[#4ade80] text-white",   // Soft green
-  "Unassigned": "bg-[#fb923c] text-white",   // Soft orange
-  "Today":      "bg-[#a78bfa] text-white",   // Soft purple
-  "Missed":     "bg-[#f87171] text-white",   // Soft red
-  "Hot":        "bg-[#ef4444] text-white",   // Red
-  "Won":        "bg-[#34d399] text-white",   // Soft emerald
-  "Lost":       "bg-[#64748b] text-white",   // Soft gray
-  "Voided":     "bg-[#9ca3af] text-white",   // Mid gray
+  "All": "bg-[#60a5fa] text-white",        // Soft blue
+  "New": "bg-[#4ade80] text-white",        // Soft green
+  "Unassigned": "bg-[#fb923c] text-white", // Soft orange
+  "Today": "bg-[#a78bfa] text-white",      // Soft purple
+  "Missed": "bg-[#f87171] text-white",     // Soft red
+  "Hot": "bg-[#ef4444] text-white",        // Soft red (darker)
+  "Won": "bg-[#34d399] text-white",        // Soft emerald
+  "Lost": "bg-[#64748b] text-white",       // Soft gray
+  "Void": "bg-[#94a3b8] text-white",     // Soft slate
 };
 
 export function LeadTabsPresenter({

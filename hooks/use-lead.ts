@@ -6,12 +6,15 @@ import {
   type CreateLeadPayload,
   type UpdateLeadPayload,
   type ChangeLeadStatusPayload,
+  type VoidLeadPayload,
   type CreateLeadNotePayload,
   type CreateLeadReminderPayload,
   type CreateLeadTaskPayload,
   type AttachLeadProductPayload,
   type AttachLeadTagPayload,
 } from "@/services/lead-service";
+import { reminderService } from "@/services/reminder-service";
+import { taskService } from "@/services/task-service";
 import {
   toUILeadListItem,
   toUILeadWithProducts,
@@ -30,6 +33,7 @@ export {
   type CreateLeadPayload,
   type UpdateLeadPayload,
   type ChangeLeadStatusPayload,
+  type VoidLeadPayload,
   type CreateLeadNotePayload,
   type CreateLeadReminderPayload,
   type CreateLeadTaskPayload,
@@ -58,9 +62,9 @@ export function useLeads(orgId: string, params?: ListLeadsParams) {
     queryKey:        [...leadKeys.lists(orgId), params] as const,
     queryFn:         () => leadService.list(orgId, params).then((res) => res.data),
     enabled:         !!orgId,
-    placeholderData: keepPreviousData,  // prevents zero-flash on tab/filter switch
-    staleTime:       30 * 1000,   
-    select:   (response) => {
+    placeholderData: keepPreviousData,
+    staleTime:       30 * 1000,
+    select: (response) => {
       if (!response.success || !response.data?.leads) {
         return { leads: [], pagination: null, tab_counts: null, scope: null };
       }
@@ -84,7 +88,7 @@ export function useLead(orgId: string, id: string) {
     queryKey: leadKeys.detail(orgId, id),
     queryFn:  () => leadService.getById(orgId, id).then((res) => res.data),
     enabled:  !!orgId && !!id,
-    select:   (response) => {
+    select: (response) => {
       if (!response.success || !response.data?.lead) return null;
       return toUILeadDetail(response.data.lead);
     },
@@ -101,7 +105,7 @@ export function useLeadActivities(orgId: string, id: string) {
     queryKey: leadKeys.activities(orgId, id),
     queryFn:  () => leadService.getActivities(orgId, id).then((res) => res.data),
     enabled:  !!orgId && !!id,
-    select:   (response) => {
+    select: (response) => {
       if (!response.success || !response.data?.activities) {
         return { activities: [], pagination: null };
       }
@@ -146,7 +150,7 @@ export function useCreateLead(orgId: string) {
 
   return {
     ...mutation,
-    createdLead: mutation.data
+    createdLead: mutation.data?.data?.lead
       ? toUILeadWithProducts(mutation.data.data.lead)
       : null,
     isCreating: mutation.isPending,
@@ -187,7 +191,7 @@ export function useUpdateLead(orgId: string) {
 
   return {
     ...mutation,
-    updatedLead: mutation.data
+    updatedLead: mutation.data?.data?.lead
       ? toUILeadWithProducts(mutation.data.data.lead)
       : null,
     isUpdating: mutation.isPending,
@@ -234,7 +238,7 @@ export function useUpdateLeadStatus(orgId: string) {
 
   return {
     ...mutation,
-    updatedLead: mutation.data
+    updatedLead: mutation.data?.data?.lead
       ? toUILeadWithProducts(mutation.data.data.lead)
       : null,
     isUpdating: mutation.isPending,
@@ -250,8 +254,14 @@ export function useVoidLead(orgId: string) {
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
-    mutationFn: async (leadId: string) => {
-      const res = await leadService.voidLead(orgId, leadId);
+    mutationFn: async ({
+      leadId,
+      payload,
+    }: {
+      leadId:   string;
+      payload?: VoidLeadPayload;
+    }) => {
+      const res = await leadService.void(orgId, leadId, payload);
 
       if (!res.data.success) {
         const error: any = new Error(res.data.message ?? "Failed to void lead");
@@ -262,10 +272,10 @@ export function useVoidLead(orgId: string) {
       return res.data;
     },
 
-    onSuccess: (response, leadId) => {
+    onSuccess: (response, variables) => {
+      queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, variables.leadId) });
       queryClient.invalidateQueries({ queryKey: leadKeys.lists(orgId) });
-      queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, leadId) });
-      toast.success(response.message ?? "Lead voided successfully.");
+      toast.success(response.message ?? "Lead marked as void.");
     },
 
     onError: (error) => {
@@ -275,6 +285,9 @@ export function useVoidLead(orgId: string) {
 
   return {
     ...mutation,
+    voidedLead: mutation.data?.data?.lead
+      ? toUILeadWithProducts(mutation.data.data.lead)
+      : null,
     isVoiding: mutation.isPending,
   };
 }
@@ -289,7 +302,7 @@ export function useRestoreLead(orgId: string) {
 
   const mutation = useMutation({
     mutationFn: async (leadId: string) => {
-      const res = await leadService.restoreLead(orgId, leadId);
+      const res = await leadService.restore(orgId, leadId);
 
       if (!res.data.success) {
         const error: any = new Error(res.data.message ?? "Failed to restore lead");
@@ -301,8 +314,8 @@ export function useRestoreLead(orgId: string) {
     },
 
     onSuccess: (response, leadId) => {
-      queryClient.invalidateQueries({ queryKey: leadKeys.lists(orgId) });
       queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, leadId) });
+      queryClient.invalidateQueries({ queryKey: leadKeys.lists(orgId) });
       toast.success(response.message ?? "Lead restored successfully.");
     },
 
@@ -313,6 +326,9 @@ export function useRestoreLead(orgId: string) {
 
   return {
     ...mutation,
+    restoredLead: mutation.data?.data?.lead
+      ? toUILeadWithProducts(mutation.data.data.lead)
+      : null,
     isRestoring: mutation.isPending,
   };
 }
@@ -327,7 +343,7 @@ export function useDeleteLead(orgId: string) {
 
   const mutation = useMutation({
     mutationFn: async (leadId: string) => {
-      const res = await leadService.deleteLead(orgId, leadId);
+      const res = await leadService.delete(orgId, leadId);
 
       if (!res.data.success) {
         const error: any = new Error(res.data.message ?? "Failed to delete lead");
@@ -338,9 +354,10 @@ export function useDeleteLead(orgId: string) {
       return res.data;
     },
 
-    onSuccess: (response) => {
+    onSuccess: (response, leadId) => {
+      queryClient.removeQueries({ queryKey: leadKeys.detail(orgId, leadId) });
       queryClient.invalidateQueries({ queryKey: leadKeys.lists(orgId) });
-      toast.success(response.message ?? "Lead permanently deleted.");
+      toast.success(response.message ?? "Lead deleted successfully.");
     },
 
     onError: (error) => {
@@ -387,7 +404,7 @@ export function useCreateLeadNote(orgId: string, leadId: string) {
 
   return {
     ...mutation,
-    createdNote: mutation.data
+    createdNote: mutation.data?.data?.note
       ? toUILeadNote(mutation.data.data.note)
       : null,
     isCreating: mutation.isPending,
@@ -404,7 +421,7 @@ export function useCreateLeadReminder(orgId: string, leadId: string) {
 
   const mutation = useMutation({
     mutationFn: async (payload: CreateLeadReminderPayload) => {
-      const res = await leadService.createReminder(orgId, leadId, payload);
+      const res = await reminderService.createForLead(orgId, leadId, payload as any);
 
       if (!res.data.success) {
         const error: any = new Error(res.data.message ?? "Failed to create reminder");
@@ -427,7 +444,7 @@ export function useCreateLeadReminder(orgId: string, leadId: string) {
 
   return {
     ...mutation,
-    createdReminder: mutation.data
+    createdReminder: mutation.data?.data?.reminder
       ? toUILeadReminder(mutation.data.data.reminder)
       : null,
     isCreating: mutation.isPending,
@@ -444,7 +461,7 @@ export function useCreateLeadTask(orgId: string, leadId: string) {
 
   const mutation = useMutation({
     mutationFn: async (payload: CreateLeadTaskPayload) => {
-      const res = await leadService.createTask(orgId, leadId, payload);
+      const res = await taskService.createForLead(orgId, leadId, payload as any);
 
       if (!res.data.success) {
         const error: any = new Error(res.data.message ?? "Failed to create task");
@@ -467,7 +484,7 @@ export function useCreateLeadTask(orgId: string, leadId: string) {
 
   return {
     ...mutation,
-    createdTask: mutation.data
+    createdTask: mutation.data?.data?.task
       ? toUILeadTask(mutation.data.data.task)
       : null,
     isCreating: mutation.isPending,
@@ -508,7 +525,7 @@ export function useAttachLeadProduct(orgId: string, leadId: string) {
 
   return {
     ...mutation,
-    attachedProduct: mutation.data
+    attachedProduct: mutation.data?.data?.product
       ? toUILeadProduct(mutation.data.data.product)
       : null,
     isAttaching: mutation.isPending,
@@ -549,9 +566,10 @@ export function useAttachLeadTag(orgId: string, leadId: string) {
 
   return {
     ...mutation,
-    attachedTags: mutation.data
+    // Returns [] when no mutation data yet — tags are a list, never null
+    attachedTags: mutation.data?.data?.tags
       ? mutation.data.data.tags.map(toUILeadTag)
-      : null,
+      : [],
     isAttaching: mutation.isPending,
   };
 }

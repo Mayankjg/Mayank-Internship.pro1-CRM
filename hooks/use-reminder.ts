@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   reminderService,
@@ -29,14 +29,24 @@ export const reminderKeys = {
 
 export function useReminders(orgId: string, params?: ListRemindersParams) {
   return useQuery({
-    queryKey: [...reminderKeys.lists(orgId), params] as const,
-    queryFn:  () => reminderService.list(orgId, params).then((res) => res.data),
-    enabled:  !!orgId,
-    select:   (response) => {
+    queryKey:        [...reminderKeys.lists(orgId), params] as const,
+    queryFn:         () => reminderService.list(orgId, params).then((res) => res.data),
+    enabled:         !!orgId,
+    placeholderData: keepPreviousData,
+    staleTime:       30 * 1000,
+    select:          (response) => {
       if (!response.success || !response.data?.reminders) {
-        return { reminders: [] };
+        return { reminders: [], pagination: null };
       }
-      return { reminders: response.data.reminders };
+      return {
+        reminders:  response.data.reminders,
+        pagination: {
+          total:       response.data.total,
+          page:        response.data.page,
+          limit:       response.data.limit,
+          total_pages: response.data.total_pages,
+        },
+      };
     },
   });
 }
@@ -68,13 +78,7 @@ export function useCreateReminder(orgId: string) {
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
-    mutationFn: async ({
-      leadId,
-      payload,
-    }: {
-      leadId:  string;
-      payload: CreateReminderPayload;
-    }) => {
+    mutationFn: async (payload: CreateReminderPayload) => {
       const res = await reminderService.create(orgId, payload);
 
       if (!res.data.success) {
@@ -83,7 +87,7 @@ export function useCreateReminder(orgId: string) {
         throw error;
       }
 
-      return { data: res.data, leadId };
+      return { data: res.data, leadId: payload.lead_id };
     },
 
     onSuccess: ({ data, leadId }) => {

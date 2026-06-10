@@ -19,7 +19,7 @@ export interface BulkTagDialogPresenterProps {
   onOpenChange: (open: boolean) => void;
   selectedCount: number;
   onAddTag: (tagIds: string[]) => void;
-  tagOptions?: { id: string; name: string; color?: string | null }[];
+  tagOptions: { id: string; name: string; color: string }[];
   isAdding?: boolean;
 }
 
@@ -28,11 +28,11 @@ export function BulkTagDialogPresenter({
   onOpenChange,
   selectedCount,
   onAddTag,
-  tagOptions = [],
+  tagOptions,
   isAdding = false,
 }: BulkTagDialogPresenterProps) {
   const [selectedTags, setSelectedTags] = useState<Set<string>>(new Set());
-  const [searchValue,  setSearchValue]  = useState("");
+  const [searchValue, setSearchValue] = useState("");
 
   const filteredTags = tagOptions.filter((tag) =>
     tag.name.toLowerCase().includes(searchValue.toLowerCase())

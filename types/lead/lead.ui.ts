@@ -37,6 +37,9 @@ export interface UILead {
   expected_close:   string | null;
   notes:            string | null;
   meta:             Record<string, string> | null;
+  voided_at:        string | null;
+  voided_by:        string | null;
+  void_reason:      string | null;
   created_at:       string;
   updated_at:       string;
 }
@@ -202,6 +205,9 @@ export function toUILead(lead: LeadData): UILead {
     expected_close:   lead.expected_close,
     notes:            lead.notes,
     meta:             lead.meta,
+    voided_at:        lead.voided_at,
+    voided_by:        lead.voided_by,
+    void_reason:      lead.void_reason,
     created_at:       lead.created_at,
     updated_at:       lead.updated_at,
   };
@@ -263,7 +269,7 @@ export function toUILeadProduct(p: LeadProductData): UILeadProduct {
 export function toUILeadWithProducts(lead: LeadWithProductsData): UILeadWithProducts {
   return {
     ...toUILead(lead),
-    products: lead.products.map(toUILeadProduct),
+    products: (lead.products || []).map(toUILeadProduct),
   };
 }
 

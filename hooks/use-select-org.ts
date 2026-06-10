@@ -21,7 +21,7 @@ export function useSelectOrg() {
     try {
       setOrg(org);
       toast.success(`Welcome to ${org.name}!`);
-      router.replace("/dashboard");
+      router.replace("/leads");
       return { success: true };
     } catch (error) {
       toast.error("Failed to select organization. Please try again.");

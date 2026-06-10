@@ -18,8 +18,6 @@ const STAGES = [
   { value: "new", label: "New", variant: "green" as const },
   { value: "contacted", label: "Contacted", variant: "blue" as const },
   { value: "qualified", label: "Qualified", variant: "purple" as const },
-  { value: "proposal", label: "Proposal", variant: "orange" as const },
-  { value: "negotiation", label: "Negotiation", variant: "yellow" as const },
   { value: "won", label: "Won", variant: "green" as const },
   { value: "lost", label: "Lost", variant: "red" as const },
 ];

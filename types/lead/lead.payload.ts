@@ -72,6 +72,18 @@ export interface UpdateLeadPayload {
   meta?:           Record<string, unknown>;
 }
 
+// ─── PATCH /v1/organizations/:orgId/leads/:leadId/status ─────────────────────
+
+export interface ChangeLeadStatusPayload {
+  status: LeadStatus;
+}
+
+// ─── PATCH /v1/organizations/:orgId/leads/:leadId/void ───────────────────────
+
+export interface VoidLeadPayload {
+  void_reason?: string;
+}
+
 // ─── POST /v1/organizations/:orgId/leads/:leadId/notes ───────────────────────
 
 export interface CreateLeadNotePayload {
@@ -111,10 +123,4 @@ export interface AttachLeadProductPayload {
 
 export interface AttachLeadTagPayload {
   tag_id: string;  // Tag UUID
-}
-
-// ─── PATCH /v1/organizations/:orgId/leads/:leadId/status ─────────────────────
-
-export interface ChangeLeadStatusPayload {
-  status: LeadStatus;
 }

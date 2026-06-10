@@ -10,16 +10,12 @@ import type { UIProduct } from "@/types";
 import {
   useProducts,
   useCreateProduct,
+  useUpdateProduct,
+  useDeleteProduct,
   type CreateProductPayload,
+  type UpdateProductPayload,
 } from "@/hooks/use-product";
 import { useOrgStore } from "@/stores/org-store";
-
-const generateSku = (name: string) =>
-  name
-    .toUpperCase()
-    .trim()
-    .replace(/[^A-Z0-9\s]/g, "")
-    .replace(/\s+/g, "-");
 
 export function ProductListContainer() {
   // Get organization ID from store
@@ -31,6 +27,23 @@ export function ProductListContainer() {
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(25);
+
+  // Build API params
+  const apiParams = useMemo(() => {
+    const params: any = {
+      page: currentPage,
+      limit: itemsPerPage,
+    };
+    if (searchQuery.trim()) {
+      params.search = searchQuery.trim();
+    }
+    return params;
+  }, [currentPage, itemsPerPage, searchQuery]);
+
+  // Fetch products from API
+  const productsQuery = useProducts(orgId, apiParams);
+  const products = productsQuery.data?.products || [];
+  const pagination = productsQuery.data?.pagination;
 
   // Modal states
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -54,35 +67,25 @@ export function ProductListContainer() {
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [deleteProduct, setDeleteProduct] = useState<UIProduct | null>(null);
 
-  // Fetch products from API
-  const productsQuery = useProducts(orgId);
-  const products = productsQuery.data?.products || [];
-  const pagination = productsQuery.data?.pagination;
   const createProduct = useCreateProduct(orgId);
+  const updateProduct = useUpdateProduct(orgId, currentProduct?.id || "");
+  const deleteProductMutation = useDeleteProduct(orgId);
 
   // Fetch categories for dropdown
   const { useCategories } = require("@/hooks/use-category");
   const categoriesQuery = useCategories(orgId);
   const categories = categoriesQuery.data || [];
 
-  // Filtered products
-  const filteredProducts = useMemo(() => {
-    return products.filter((product) =>
-      product.name.toLowerCase().includes(searchQuery.toLowerCase())
-    );
-  }, [products, searchQuery]);
+  // Use server-provided pagination
+  const totalItems = pagination?.total || products.length;
+  const totalPages = pagination?.total_pages || Math.ceil(totalItems / itemsPerPage);
 
-  // Paginated products
-  const paginatedProducts = useMemo(() => {
-    const startIndex = (currentPage - 1) * itemsPerPage;
-    const endIndex = startIndex + itemsPerPage;
-    return filteredProducts.slice(startIndex, endIndex);
-  }, [filteredProducts, currentPage, itemsPerPage]);
+  // Pagination handlers - reset to page 1 when search changes
+  const handleSearchChange = (value: string) => {
+    setSearchQuery(value);
+    setCurrentPage(1);
+  };
 
-  const totalItems = filteredProducts.length;
-  const totalPages = Math.ceil(totalItems / itemsPerPage);
-
-  // Pagination handlers
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
   };
@@ -108,14 +111,6 @@ export function ProductListContainer() {
     setFormStockQty("");
     setFormImageUrl("");
     setFormIsActive(true);
-  };
-
-  // Handle name change with auto-SKU generation (create mode only)
-  const handleFormNameChange = (value: string) => {
-    setFormName(value);
-    if (!currentProduct) {
-      setFormSku(generateSku(value));
-    }
   };
 
   // Open add modal
@@ -152,8 +147,24 @@ export function ProductListContainer() {
     }
 
     if (currentProduct) {
-      // TODO: Update existing product when API endpoint is available
-      console.log("Update not yet implemented");
+      // Update existing product
+      const payload: UpdateProductPayload = {
+        name: formName,
+        sku: formSku,
+        price: parseFloat(formPrice),
+        currency: formCurrency,
+        unit: formUnit || undefined,
+        tax_rate: formTaxRate ? parseFloat(formTaxRate) : undefined,
+        description: formDescription || undefined,
+        category_id: formCategoryId,
+        is_recurring: formIsRecurring,
+        billing_cycle: formBillingCycle || undefined,
+        trial_days: formTrialDays ? parseInt(formTrialDays) : undefined,
+        stock_qty: formStockQty ? parseInt(formStockQty) : undefined,
+        image_url: formImageUrl || undefined,
+        is_active: formIsActive,
+      };
+      await updateProduct.mutateAsync(payload);
     } else {
       // Create new product
       const payload: CreateProductPayload = {
@@ -186,8 +197,7 @@ export function ProductListContainer() {
 
   const handleConfirmDelete = async () => {
     if (deleteProduct) {
-      // TODO: Delete product when API endpoint is available
-      console.log("Delete not yet implemented");
+      await deleteProductMutation.mutateAsync(deleteProduct.id);
     }
     setIsDeleteOpen(false);
     setDeleteProduct(null);
@@ -197,10 +207,10 @@ export function ProductListContainer() {
     <div className="flex flex-col gap-6">
       <ProductHeaderPresenter onAddClick={handleAddClick} />
 
-      <ProductSearchPresenter value={searchQuery} onChange={setSearchQuery} />
+      <ProductSearchPresenter value={searchQuery} onChange={handleSearchChange} />
 
       <ProductTablePresenter
-        products={paginatedProducts}
+        products={products}
         searchQuery={searchQuery}
         isLoading={productsQuery.isLoading}
         onEdit={handleEditClick}
@@ -232,7 +242,7 @@ export function ProductListContainer() {
         formStockQty={formStockQty}
         formImageUrl={formImageUrl}
         formIsActive={formIsActive}
-        onFormNameChange={handleFormNameChange}
+        onFormNameChange={setFormName}
         onFormSkuChange={setFormSku}
         onFormPriceChange={setFormPrice}
         onFormCurrencyChange={setFormCurrency}
@@ -247,7 +257,7 @@ export function ProductListContainer() {
         onFormImageUrlChange={setFormImageUrl}
         onFormIsActiveChange={setFormIsActive}
         onSubmit={handleSaveProduct}
-        isSubmitting={createProduct.isPending}
+        isSubmitting={currentProduct ? updateProduct.isPending : createProduct.isPending}
       />
 
       <ProductDeleteDialogPresenter

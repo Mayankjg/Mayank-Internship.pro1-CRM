@@ -2,6 +2,7 @@ import api from "@/lib/core/api";
 import { API_ENDPOINTS } from "@/lib/core/endpoints";
 import type { ApiResponse } from "@/types/api";
 import type {
+  ListCategoriesParams,
   CreateCategoryPayload,
   UpdateCategoryPayload,
   ListCategoriesData,
@@ -12,7 +13,7 @@ import type {
 } from "@/types";
 
 // Re-export payloads so hooks import from the service layer only
-export type { CreateCategoryPayload, UpdateCategoryPayload };
+export type { ListCategoriesParams, CreateCategoryPayload, UpdateCategoryPayload };
 
 // Typed response aliases
 export type ListCategoriesResponse  = ApiResponse<ListCategoriesData>;
@@ -23,8 +24,8 @@ export type DeleteCategoryResponse  = ApiResponse<DeleteCategoryData>;   // ✅ 
 
 export const categoryService = {
   // GET /v1/organizations/:orgId/categories
-  list: (orgId: string) =>
-    api.get<ListCategoriesResponse>(API_ENDPOINTS.CATEGORIES.LIST(orgId)),
+  list: (orgId: string, params?: ListCategoriesParams) =>
+    api.get<ListCategoriesResponse>(API_ENDPOINTS.CATEGORIES.LIST(orgId), { params }),
 
   // POST /v1/organizations/:orgId/categories
   create: (orgId: string, payload: CreateCategoryPayload) =>

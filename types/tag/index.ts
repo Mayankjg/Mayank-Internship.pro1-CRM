@@ -8,7 +8,11 @@ export type {
   DeleteTagData,
 } from "./tag.api";
 
-export type { CreateTagPayload, UpdateTagPayload } from "./tag.payload";
+export type {
+  ListTagsParams,
+  CreateTagPayload,
+  UpdateTagPayload,
+} from "./tag.payload";
 
 export type { UITag } from "./tag.ui";
 export { toUITag, toUITagFromEntity } from "./tag.ui";

@@ -46,6 +46,11 @@ export const taskService = {
   create: (orgId: string, payload: CreateTaskPayload) =>
     api.post<CreateTaskResponse>(API_ENDPOINTS.TASKS.CREATE(orgId), payload),
 
+  // POST /v1/organizations/:orgId/leads/:leadId/tasks
+  // res.data → { success, message, data: { task } }
+  createForLead: (orgId: string, leadId: string, payload: Omit<CreateTaskPayload, 'lead_id'>) =>
+    api.post<CreateTaskResponse>(API_ENDPOINTS.TASKS.BY_LEAD(orgId, leadId), payload),
+
   // PATCH /v1/organizations/:orgId/tasks/:taskId
   // res.data → { success, message, data: { task } }
   // Note: status changes go through markDone / reopen — not this method

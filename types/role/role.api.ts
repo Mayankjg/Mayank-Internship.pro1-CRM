@@ -80,3 +80,11 @@ export interface CreateRoleData {
 export interface UpdateRoleData {
   role: RoleData;
 }
+
+// ─── Role comparison data ─────────────────────────────────────────────────────
+
+export interface RoleComparisonData {
+  onlyInA: string[];
+  onlyInB: string[];
+  shared:  string[];
+}

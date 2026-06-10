@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 export interface TeamMember {
   id: string;
   name: string;
+  role?: string;
 }
 
 export interface BulkAssignDialogPresenterProps {
@@ -107,13 +108,15 @@ export function BulkAssignDialogPresenter({
                     : "border-gray-200 hover:border-gray-300 hover:bg-gray-50"
                 )}
               >
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-primary text-white text-sm font-bold flex items-center justify-center">
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <div className="w-10 h-10 rounded-full bg-primary text-white text-sm font-bold flex items-center justify-center shrink-0">
                     {initials}
                   </div>
-                  <div className="text-left">
-                    <p className="font-medium text-sm">{member.name}</p>
-                    <p className="text-xs text-muted-foreground">Team Member</p>
+                  <div className="text-left min-w-0 flex-1">
+                    <p className="font-medium text-sm truncate">{member.name}</p>
+                    <p className="text-xs text-muted-foreground truncate capitalize">
+                      {member.role || "Team Member"}
+                    </p>
                   </div>
                 </div>
                 {isSelected && <Check className="w-5 h-5 text-primary" />}

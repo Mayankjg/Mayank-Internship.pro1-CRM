@@ -17,6 +17,7 @@ export type {
 // ─── Request payload types ────────────────────────────────────────────────────
 
 export type {
+  ListCategoriesParams,
   CreateCategoryPayload,
   UpdateCategoryPayload,
 } from "./category.payload";

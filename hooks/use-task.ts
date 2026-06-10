@@ -68,13 +68,7 @@ export function useCreateTask(orgId: string) {
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
-    mutationFn: async ({
-      leadId,
-      payload,
-    }: {
-      leadId:  string;
-      payload: CreateTaskPayload;
-    }) => {
+    mutationFn: async (payload: CreateTaskPayload) => {
       const res = await taskService.create(orgId, payload);
 
       if (!res.data.success) {
@@ -83,7 +77,7 @@ export function useCreateTask(orgId: string) {
         throw error;
       }
 
-      return { data: res.data, leadId };
+      return { data: res.data, leadId: payload.lead_id };
     },
 
     onSuccess: ({ data, leadId }) => {

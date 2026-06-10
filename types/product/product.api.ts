@@ -43,3 +43,21 @@ export interface ListProductsData {
 export interface CreateProductData {
   product: ProductData;
 }
+
+// ─── GET /v1/organizations/:orgId/products/:id → data ────────────────────────
+
+export interface GetProductData {
+  product: ProductData;
+}
+
+// ─── PUT /v1/organizations/:orgId/products/:id → data ────────────────────────
+
+export interface UpdateProductData {
+  product: ProductData;
+}
+
+// ─── DELETE /v1/organizations/:orgId/products/:id → data ─────────────────────
+
+export interface DeleteProductData {
+  message: string;
+}

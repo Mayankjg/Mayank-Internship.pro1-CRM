@@ -48,7 +48,7 @@ export const reminderService = {
 
   // POST /v1/organizations/:orgId/leads/:leadId/reminders
   // res.data → { success, message, data: { reminder } }
-  createForLead: (orgId: string, leadId: string, payload: CreateReminderPayload) =>
+  createForLead: (orgId: string, leadId: string, payload: Omit<CreateReminderPayload, 'lead_id'>) =>
     api.post<CreateReminderResponse>(API_ENDPOINTS.REMINDERS.BY_LEAD(orgId, leadId), payload),
 
   // PATCH /v1/organizations/:orgId/reminders/:reminderId

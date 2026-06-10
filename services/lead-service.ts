@@ -11,11 +11,15 @@ import type {
   AttachLeadProductPayload,
   AttachLeadTagPayload,
   ChangeLeadStatusPayload,
+  VoidLeadPayload,
   ListLeadsData,
   GetLeadData,
   CreateLeadData,
   UpdateLeadData,
   ChangeLeadStatusData,
+  VoidLeadData,
+  RestoreLeadData,
+  DeleteLeadData,
   ListLeadActivitiesData,
   CreateLeadNoteData,
   CreateLeadReminderData,
@@ -29,6 +33,7 @@ export type {
   CreateLeadPayload,
   UpdateLeadPayload,
   ChangeLeadStatusPayload,
+  VoidLeadPayload,
   CreateLeadNotePayload,
   CreateLeadReminderPayload,
   CreateLeadTaskPayload,
@@ -42,6 +47,9 @@ export type GetLeadResponse            = ApiResponse<GetLeadData>;
 export type CreateLeadResponse         = ApiResponse<CreateLeadData>;
 export type UpdateLeadResponse         = ApiResponse<UpdateLeadData>;
 export type ChangeLeadStatusResponse   = ApiResponse<ChangeLeadStatusData>;
+export type VoidLeadResponse           = ApiResponse<VoidLeadData>;
+export type RestoreLeadResponse        = ApiResponse<RestoreLeadData>;
+export type DeleteLeadResponse         = ApiResponse<DeleteLeadData>;
 export type ListLeadActivitiesResponse = ApiResponse<ListLeadActivitiesData>;
 export type CreateLeadNoteResponse     = ApiResponse<CreateLeadNoteData>;
 export type CreateLeadReminderResponse = ApiResponse<CreateLeadReminderData>;
@@ -71,16 +79,16 @@ export const leadService = {
     api.patch<ChangeLeadStatusResponse>(API_ENDPOINTS.LEADS.STATUS(orgId, leadId), payload),
 
   // PATCH /v1/organizations/:orgId/leads/:leadId/void
-  voidLead: (orgId: string, leadId: string) =>
-    api.patch<ApiResponse<{ message: string }>>(API_ENDPOINTS.LEADS.VOID(orgId, leadId), {}),
+  void: (orgId: string, leadId: string, payload?: VoidLeadPayload) =>
+    api.patch<VoidLeadResponse>(API_ENDPOINTS.LEADS.VOID(orgId, leadId), payload ?? {}),
 
   // PATCH /v1/organizations/:orgId/leads/:leadId/restore
-  restoreLead: (orgId: string, leadId: string) =>
-    api.patch<ApiResponse<{ message: string }>>(API_ENDPOINTS.LEADS.RESTORE(orgId, leadId), {}),
+  restore: (orgId: string, leadId: string) =>
+    api.patch<RestoreLeadResponse>(API_ENDPOINTS.LEADS.RESTORE(orgId, leadId), {}),
 
   // DELETE /v1/organizations/:orgId/leads/:leadId
-  deleteLead: (orgId: string, leadId: string) =>
-    api.delete<ApiResponse<{ message: string }>>(API_ENDPOINTS.LEADS.DELETE(orgId, leadId)),
+  delete: (orgId: string, leadId: string) =>
+    api.delete<DeleteLeadResponse>(API_ENDPOINTS.LEADS.DELETE(orgId, leadId)),
 
   // GET /v1/organizations/:orgId/leads/:id/activities
   getActivities: (orgId: string, id: string) =>
@@ -89,14 +97,6 @@ export const leadService = {
   // POST /v1/organizations/:orgId/leads/:leadId/notes
   createNote: (orgId: string, leadId: string, payload: CreateLeadNotePayload) =>
     api.post<CreateLeadNoteResponse>(API_ENDPOINTS.LEADS.NOTES(orgId, leadId), payload),
-
-  // POST /v1/organizations/:orgId/leads/:leadId/reminders
-  createReminder: (orgId: string, leadId: string, payload: CreateLeadReminderPayload) =>
-    api.post<CreateLeadReminderResponse>(API_ENDPOINTS.LEADS.REMINDERS(orgId, leadId), payload),
-
-  // POST /v1/organizations/:orgId/leads/:leadId/tasks
-  createTask: (orgId: string, leadId: string, payload: CreateLeadTaskPayload) =>
-    api.post<CreateLeadTaskResponse>(API_ENDPOINTS.LEADS.TASKS(orgId, leadId), payload),
 
   // POST /v1/organizations/:orgId/leads/:leadId/products
   attachProduct: (orgId: string, leadId: string, payload: AttachLeadProductPayload) =>

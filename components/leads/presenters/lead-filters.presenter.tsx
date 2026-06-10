@@ -43,7 +43,7 @@ export function LeadFiltersPresenter({
   onFilterChange,
   onClearFilters,
   sourceOptions = ["Website", "Facebook", "Referral", "Cold Call"],
-  stageOptions = ["new", "contacted", "qualified", "proposal", "negotiation", "won", "lost"],
+  stageOptions = ["new", "contacted", "qualified","won", "lost"],
   priorityOptions = ["Hot", "Warm", "Cold"],
   productOptions = [],
   assignedToOptions = [],

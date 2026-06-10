@@ -1,3 +1,15 @@
+// ─── Query params for GET /categories ─────────────────────────────────────────
+
+export interface ListCategoriesParams {
+  page?:       number;
+  limit?:      number;
+  search?:     string;
+  parent_id?:  string;
+  is_active?:  boolean;
+  sort_by?:    string;        // e.g. "name" | "sort_order" | "created_at"
+  sort_order?: "asc" | "desc";
+}
+
 // ─── POST /v1/organizations/:orgId/categories ─────────────────────────────────
 
 export interface CreateCategoryPayload {

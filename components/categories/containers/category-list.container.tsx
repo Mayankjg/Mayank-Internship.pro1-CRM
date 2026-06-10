@@ -25,6 +25,19 @@ export function CategoryListContainer() {
 
   const [searchQuery, setSearchQuery] = useState("");
 
+  // Build API params for server-side search
+  const apiParams = useMemo(() => {
+    const params: any = {};
+    if (searchQuery.trim()) {
+      params.search = searchQuery.trim();
+    }
+    return params;
+  }, [searchQuery]);
+
+  // Fetch categories from API
+  const categoriesQuery = useCategories(orgId, apiParams);
+  const categories = categoriesQuery.data || [];
+
   // Modal states
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [currentCategory, setCurrentCategory] = useState<Category | null>(null);
@@ -41,16 +54,12 @@ export function CategoryListContainer() {
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [deleteTargetCategory, setDeleteTargetCategory] = useState<Category | null>(null);
 
-  // Fetch categories from API
-  const categoriesQuery = useCategories(orgId);
-  const categories = categoriesQuery.data || [];
   const createCategory = useCreateCategory(orgId);
   const updateCategory = useUpdateCategory(orgId, currentCategory?.id || "");
   const deleteCategory = useDeleteCategory(orgId);
 
-  // Filtered categories
+  // Flatten categories for display (server already filters)
   const filteredCategories = useMemo(() => {
-    // Flatten nested categories for search
     const flattenCategories = (cats: UICategoryWithChildren[]): Category[] => {
       return cats.reduce((acc, cat) => {
         acc.push(cat);
@@ -60,12 +69,8 @@ export function CategoryListContainer() {
         return acc;
       }, [] as Category[]);
     };
-
-    const allCategories = flattenCategories(categories);
-    return allCategories.filter((category) =>
-      category.name.toLowerCase().includes(searchQuery.toLowerCase())
-    );
-  }, [categories, searchQuery]);
+    return flattenCategories(categories);
+  }, [categories]);
 
   // Reset form
   const resetForm = () => {

@@ -2,6 +2,7 @@ import api from "@/lib/core/api";
 import { API_ENDPOINTS } from "@/lib/core/endpoints";
 import type { ApiResponse } from "@/types/api";
 import type {
+  ListTagsParams,
   CreateTagPayload,
   UpdateTagPayload,
   ListTagsData,
@@ -11,7 +12,7 @@ import type {
   DeleteTagData,
 } from "@/types";
 
-export type { CreateTagPayload, UpdateTagPayload };
+export type { ListTagsParams, CreateTagPayload, UpdateTagPayload };
 
 // Typed response aliases
 export type ListTagsResponse   = ApiResponse<ListTagsData>;
@@ -22,8 +23,8 @@ export type DeleteTagResponse  = ApiResponse<DeleteTagData>;
 
 export const tagService = {
   // GET /v1/organizations/:orgId/tags/
-  list: (orgId: string) =>
-    api.get<ListTagsResponse>(API_ENDPOINTS.TAGS.LIST(orgId)),
+  list: (orgId: string, params?: ListTagsParams) =>
+    api.get<ListTagsResponse>(API_ENDPOINTS.TAGS.LIST(orgId), { params }),
 
   // POST /v1/organizations/:orgId/tags/
   create: (orgId: string, payload: CreateTagPayload) =>

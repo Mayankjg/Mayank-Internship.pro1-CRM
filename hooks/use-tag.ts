@@ -1,14 +1,15 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   tagService,
+  type ListTagsParams,
   type CreateTagPayload,
   type UpdateTagPayload,
 } from "@/services/tag-service";
 import { toUITag, toUITagFromEntity } from "@/types";
 import { getUserFriendlyError } from "@/lib/errors";
 
-export type { CreateTagPayload, UpdateTagPayload };
+export type { ListTagsParams, CreateTagPayload, UpdateTagPayload };
 
 /* =========================
    Query Keys
@@ -25,12 +26,14 @@ export const tagKeys = {
    GET /v1/organizations/:orgId/tags/
 ========================= */
 
-export function useTags(orgId: string) {
+export function useTags(orgId: string, params?: ListTagsParams) {
   return useQuery({
-    queryKey: tagKeys.lists(orgId),
-    queryFn:  () => tagService.list(orgId).then((res) => res.data),
-    enabled:  !!orgId,
-    select:   (response) => {
+    queryKey:        [...tagKeys.lists(orgId), params] as const,
+    queryFn:         () => tagService.list(orgId, params).then((res) => res.data),
+    enabled:         !!orgId,
+    placeholderData: keepPreviousData,
+    staleTime:       30 * 1000,
+    select:          (response) => {
       if (!response.success || !response.data?.tags) return [];
       return response.data.tags.map(toUITag);
     },

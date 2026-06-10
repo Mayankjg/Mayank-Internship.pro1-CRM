@@ -1,24 +1,25 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   categoryService,
+  type ListCategoriesParams,
   type CreateCategoryPayload,
   type UpdateCategoryPayload,
 } from "@/services/category-service";
 import {
   toUICategoryWithChildren,
-  toUICategoryWithChildrenSlim, // ✅ correct mapper for get-by-id
+  toUICategoryWithChildrenSlim, 
 } from "@/types";
 import { getUserFriendlyError } from "@/lib/errors";
 
-export { type CreateCategoryPayload, type UpdateCategoryPayload };
+export { type ListCategoriesParams, type CreateCategoryPayload, type UpdateCategoryPayload };
 
 /* =========================
    Query Keys
 ========================= */
 
 export const categoryKeys = {
-  // ✅ `all` is used as the invalidation root — covers list + all details
+
   all:    (orgId: string) => ["categories", orgId] as const,
   lists:  (orgId: string) => ["categories", orgId, "list"] as const,
   detail: (orgId: string, id: string) => ["categories", orgId, id] as const,
@@ -45,12 +46,14 @@ function toApiError(message: string | undefined, fallback: string): Error {
    GET /v1/organizations/:orgId/categories
 ========================= */
 
-export function useCategories(orgId: string) {
+export function useCategories(orgId: string, params?: ListCategoriesParams) {
   return useQuery({
-    queryKey: categoryKeys.lists(orgId),
-    queryFn:  () => categoryService.list(orgId).then((res) => res.data),
-    enabled:  !!orgId,
-    select:   (response) => {
+    queryKey:        [...categoryKeys.lists(orgId), params] as const,
+    queryFn:         () => categoryService.list(orgId, params).then((res) => res.data),
+    enabled:         !!orgId,
+    placeholderData: keepPreviousData,
+    staleTime:       30 * 1000,
+    select:          (response) => {
       if (!response.success || !response.data?.categories) return [];
       return response.data.categories.map(toUICategoryWithChildren);
     },
@@ -69,7 +72,7 @@ export function useCategory(orgId: string, id: string) {
     enabled:  !!orgId && !!id,
     select:   (response) => {
       if (!response.success || !response.data?.category) return null;
-      // ✅ get-by-id returns slim children — use the correct mapper
+      
       return toUICategoryWithChildrenSlim(response.data.category);
     },
   });
@@ -119,7 +122,7 @@ export function useUpdateCategory(orgId: string, id: string) {
     },
 
     onSuccess: (response) => {
-      // ✅ invalidate both list and detail
+      
       queryClient.invalidateQueries({ queryKey: categoryKeys.lists(orgId) });
       queryClient.invalidateQueries({ queryKey: categoryKeys.detail(orgId, id) });
       toast.success(response.message ?? "Category updated successfully.");
@@ -149,7 +152,7 @@ export function useDeleteCategory(orgId: string) {
     },
 
     onSuccess: (response) => {
-      // ✅ use `all` key to wipe list + any cached detail for this org at once
+     
       queryClient.invalidateQueries({ queryKey: categoryKeys.all(orgId) });
       toast.success(response.message ?? "Category deleted successfully.");
     },

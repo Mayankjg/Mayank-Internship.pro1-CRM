@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, ChevronDown, User } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 export interface TeamMember {
   id: string;
   name: string;
+  role?: string;
 }
 
 export interface LeadAssignDropdownPresenterProps {
@@ -56,10 +57,10 @@ export function LeadAssignDropdownPresenter({
           >
             {initials}
           </div>
-          <span className="text-xs-plus font-medium text-foreground">
+          <span className="text-xs-plus font-medium text-foreground truncate">
             {currentAssigneeName || "Assign Member"}
           </span>
-          <ChevronDown className="w-3.5 h-3.5 text-muted-foreground transition-opacity" />
+          <ChevronDown className="w-3.5 h-3.5 text-muted-foreground transition-opacity shrink-0" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-48">
@@ -92,13 +93,18 @@ export function LeadAssignDropdownPresenter({
               onClick={() => handleSelect(member.id)}
               className="flex items-center justify-between"
             >
-              <div className="flex items-center gap-2">
-                <div className={`w-6 h-6 rounded-full text-white text-xs font-bold flex items-center justify-center ${memberAvatarColor}`}>
+              <div className="flex items-center gap-2 min-w-0 flex-1">
+                <div className={`w-6 h-6 rounded-full text-white text-xs font-bold flex items-center justify-center shrink-0 ${memberAvatarColor}`}>
                   {memberInitials}
                 </div>
-                <span className="text-sm">{member.name}</span>
+                <div className="flex flex-col min-w-0 flex-1">
+                  <span className="text-sm truncate">{member.name}</span>
+                  {member.role && (
+                    <span className="text-xs text-muted-foreground truncate capitalize">{member.role}</span>
+                  )}
+                </div>
               </div>
-              {isSelected && <Check className="w-4 h-4 text-primary" />}
+              {isSelected && <Check className="w-4 h-4 text-primary shrink-0" />}
             </DropdownMenuItem>
           );
         })}

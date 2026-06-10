@@ -1,37 +1,39 @@
 "use client";
 
 import { useState } from "react";
-import { Phone, MessageCircle, Mail, Ban, RotateCcw, Trash2, MoreVertical } from "lucide-react";
+import { /* Phone, MessageCircle, Mail, */ Ban, RotateCcw, Trash2 /* , MoreVertical */ } from "lucide-react";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { UILeadListItem } from "@/types";
 import { LeadAssignDropdownPresenter, type TeamMember } from "./lead-assign-dropdown.presenter";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { VoidLeadDialogPresenter } from "./void-lead-dialog.presenter";
+// import {
+//   DropdownMenu,
+//   DropdownMenuContent,
+//   DropdownMenuItem,
+//   DropdownMenuSeparator,
+//   DropdownMenuTrigger,
+// } from "@/components/ui/dropdown-menu";
+
 
 export interface LeadRowPresenterProps {
   lead:             UILeadListItem;
   index:            number;
   isChecked:        boolean;
-  isVoided?:        boolean;
+  isVoided?:        boolean;  // kept for external override (e.g. voided tab forces dim), but per-row state takes precedence
   onCheckboxChange: (id: string, checked: boolean) => void;
   onEditClick?:     (lead: UILeadListItem) => void;
   onDeleteClick?:   (lead: UILeadListItem) => void;
   onRowClick?:      (lead: UILeadListItem) => void;
   onAssignLead?:    (leadId: string, memberId: string | null) => void;
-  onVoidLead?:      (leadId: string) => void;
-  onRestoreLead?:   (leadId: string) => void;
-  onDeleteForever?: (leadId: string) => void;
-  isVoiding?:       boolean;
-  isRestoring?:     boolean;
-  isDeleting?:      boolean;
+  onVoidLead?:      (leadId: string, reason?: string) => Promise<void>;
+  onRestoreLead?:   (leadId: string) => Promise<void>;
+  onDeleteForever?: (leadId: string) => Promise<void>;
+  isVoiding?:       boolean;  // unused — kept for API compat; per-row state used instead
+  isRestoring?:     boolean;  // unused — kept for API compat; per-row state used instead
+  isDeleting?:      boolean;  // unused — kept for API compat; per-row state used instead
   teamMembers?:     TeamMember[];
   isAssigning?:     boolean;
 }
@@ -73,13 +75,54 @@ export function LeadRowPresenter({
   onVoidLead,
   onRestoreLead,
   onDeleteForever,
-  isVoiding    = false,
-  isRestoring  = false,
-  isDeleting   = false,
   teamMembers  = [],
   isAssigning  = false,
 }: LeadRowPresenterProps) {
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  // Per-row pending states — prevents "Voiding..." showing on every row simultaneously
+  const [isVoiding,    setIsVoiding]    = useState(false);
+  const [isRestoring,  setIsRestoring]  = useState(false);
+  const [isDeleting,   setIsDeleting]   = useState(false);
+  const [isVoidDialogOpen, setIsVoidDialogOpen] = useState(false);
+
+  // Per-row voided check — uses the actual lead data, not the tab-level flag.
+  // isVoided prop (tab-level) is still respected for visual dimming when on the Void tab.
+  const isLeadVoided = !!lead.voided_at;
+
+  const handleVoidClick = () => {
+    setIsVoidDialogOpen(true);
+  };
+
+  const handleVoidConfirm = async (reason: string) => {
+    if (!onVoidLead) return;
+    setIsVoiding(true);
+    try {
+      await onVoidLead(lead.id, reason);
+      setIsVoidDialogOpen(false);
+    } finally {
+      setIsVoiding(false);
+    }
+  };
+
+  const handleRestore = async () => {
+    if (!onRestoreLead) return;
+    setIsRestoring(true);
+    try {
+      await onRestoreLead(lead.id);
+    } finally {
+      setIsRestoring(false);
+    }
+  };
+
+  const handleDeleteForever = async () => {
+    if (!onDeleteForever) return;
+    setIsDeleting(true);
+    try {
+      await onDeleteForever(lead.id);
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   const name     = lead.contact_name || "Unknown";
   const initials = name
     .split(" ")
@@ -149,12 +192,13 @@ export function LeadRowPresenter({
     : "";
 
   return (
-    <TableRow
-      onClick={() => !isVoided && onRowClick?.(lead)}
-      className={cn(
-        isVoided ? "opacity-60 bg-gray-50" : "cursor-pointer"
-      )}
-    >
+    <>
+      <TableRow
+        onClick={() => !isLeadVoided && !isVoided && onRowClick?.(lead)}
+        className={cn(
+          (isLeadVoided || isVoided) ? "opacity-60 bg-gray-50" : "cursor-pointer"
+        )}
+      >
       {/* Checkbox */}
       <TableCell onClick={(e) => e.stopPropagation()} className="text-center w-[50px]">
         <Checkbox
@@ -164,9 +208,17 @@ export function LeadRowPresenter({
         />
       </TableCell>
 
+      {/* Created At */}
+      <TableCell className="w-[130px]">
+        <p className="text-sm text-foreground">{createdAtDate}</p>
+        {createdAtTime && (
+          <p className="text-xs text-muted-foreground mt-px">{createdAtTime}</p>
+        )}
+      </TableCell>
+
       {/* Lead */}
-      <TableCell className="text-left w-[300px] max-w-[300px]">
-        <div className="flex items-center gap-3 overflow-hidden">
+      <TableCell className="w-[300px] max-w-[300px]">
+        <div className="flex items-center gap-3 overflow-hidden mx-auto" style={{ width: 'fit-content' }}>
           <div
             className={cn(
               "w-9 h-9 min-w-9 min-h-9 rounded-full text-white flex items-center justify-center text-sm font-bold leading-none shrink-0 overflow-hidden",
@@ -175,7 +227,7 @@ export function LeadRowPresenter({
           >
             {initials}
           </div>
-          <div className="min-w-0 flex-1 text-left">
+          <div className="min-w-0 text-left">
             <p className="text-sm font-semibold text-foreground truncate">{name}</p>
             <p className="text-sm text-muted-foreground truncate">{business}</p>
             <p className="text-xs text-muted-foreground truncate">{lead.contact_email || "—"}</p>
@@ -226,17 +278,42 @@ export function LeadRowPresenter({
         />
       </TableCell>
 
-      {/* Created At */}
-      <TableCell className="w-[130px]">
-        <p className="text-sm text-foreground">{createdAtDate}</p>
-        {createdAtTime && (
-          <p className="text-xs text-muted-foreground mt-px">{createdAtTime}</p>
-        )}
-      </TableCell>
-
-      {/* Actions — three-dot dropdown */}
+      {/* Actions — Void/Restore buttons */}
       <TableCell onClick={(e) => e.stopPropagation()} className="text-center w-[52px]">
-        <DropdownMenu>
+        {isLeadVoided ? (
+          /* ── Voided mode — show restore/delete options ── */
+          <div className="flex items-center justify-center gap-2">
+            <button
+              onClick={handleRestore}
+              disabled={isRestoring}
+              className="p-1.5 rounded-md hover:bg-emerald-50 transition-colors text-emerald-600 hover:text-emerald-700 disabled:opacity-50"
+              title="Restore Lead"
+            >
+              <RotateCcw size={16} />
+            </button>
+            <button
+              onClick={handleDeleteForever}
+              disabled={isDeleting}
+              className="p-1.5 rounded-md hover:bg-red-50 transition-colors text-red-500 hover:text-red-600 disabled:opacity-50"
+              title="Delete Forever"
+            >
+              <Trash2 size={16} />
+            </button>
+          </div>
+        ) : (
+          /* ── Normal mode — show void button only ── */
+          <button
+            onClick={handleVoidClick}
+            disabled={isVoiding}
+            className="p-1.5 rounded-md hover:bg-red-50 transition-colors text-red-500 hover:text-red-600 disabled:opacity-50"
+            title="Mark as Void"
+          >
+            <Ban size={16} />
+          </button>
+        )}
+
+        {/* ── DROPDOWN VERSION (COMMENTED FOR FUTURE USE) ── */}
+        {/* <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button className="p-1.5 rounded-md hover:bg-gray-100 transition-colors text-gray-400 hover:text-gray-700">
               <MoreVertical size={16} />
@@ -244,12 +321,11 @@ export function LeadRowPresenter({
           </DropdownMenuTrigger>
 
           <DropdownMenuContent align="end" className="w-48">
-            {isVoided ? (
-              /* ── Voided mode ── */
+            {isLeadVoided ? (
               <>
                 <DropdownMenuItem
                   disabled={isRestoring}
-                  onClick={() => onRestoreLead?.(lead.id)}
+                  onClick={handleRestore}
                   className="gap-2 text-emerald-600 focus:text-emerald-600"
                 >
                   <RotateCcw size={14} />
@@ -260,7 +336,7 @@ export function LeadRowPresenter({
 
                 <DropdownMenuItem
                   disabled={isDeleting}
-                  onClick={() => onDeleteForever?.(lead.id)}
+                  onClick={handleDeleteForever}
                   className="gap-2 text-red-500 focus:text-red-500"
                 >
                   <Trash2 size={14} />
@@ -268,7 +344,6 @@ export function LeadRowPresenter({
                 </DropdownMenuItem>
               </>
             ) : (
-              /* ── Normal mode ── */
               <>
                 <DropdownMenuItem className="gap-2">
                   <Phone size={14} className="text-green-500" />
@@ -289,17 +364,26 @@ export function LeadRowPresenter({
 
                 <DropdownMenuItem
                   disabled={isVoiding}
-                  onClick={() => onVoidLead?.(lead.id)}
+                  onClick={handleVoidClick}
                   className="gap-2 text-red-500 focus:text-red-500"
                 >
                   <Ban size={14} />
-                  {isVoiding ? "Voiding..." : "Mark as Void"}
+                  Mark as Void
                 </DropdownMenuItem>
               </>
             )}
           </DropdownMenuContent>
-        </DropdownMenu>
+        </DropdownMenu> */}
       </TableCell>
     </TableRow>
+
+      <VoidLeadDialogPresenter
+        isOpen={isVoidDialogOpen}
+        onOpenChange={setIsVoidDialogOpen}
+        onConfirm={handleVoidConfirm}
+        isVoiding={isVoiding}
+        leadName={lead.contact_name || "Unknown Lead"}
+      />
+    </>
   );
 }

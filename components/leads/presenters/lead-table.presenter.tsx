@@ -3,6 +3,7 @@
 import {
   Table,
   TableBody,
+  TableCell,
   TableHead,
   TableHeader,
   TableRow,
@@ -17,8 +18,9 @@ import type { TeamMember } from "./lead-assign-dropdown.presenter";
 
 export type { TeamMember };
 
-const COLUMN_HEADERS = [
-  { label: "Lead", width: "w-[300px]", align: "text-left" },
+const COLUMN_HEADERS: Array<{ label: string; width: string; align?: string }> = [
+  { label: "Created At", width: "w-[130px]" },
+  { label: "Lead", width: "w-[300px]" },
   { label: "Source", width: "w-[120px]" },
   { label: "Status", width: "w-[120px]" },
   { label: "Priority", width: "w-[100px]" },
@@ -27,7 +29,6 @@ const COLUMN_HEADERS = [
   { label: "Product", width: "w-[180px]" },
   { label: "Assigned To", width: "w-[150px]" },
   // "Last Activity",  // TODO: Uncomment when backend provides this data
-  { label: "Created At", width: "w-[130px]" },
   { label: "Actions", width: "w-[120px]" },
 ];
 
@@ -48,9 +49,9 @@ export interface LeadTablePresenterProps {
   onDeleteClick?: (lead: UILeadListItem) => void;
   onRowClick?: (lead: UILeadListItem) => void;
   onAssignLead?: (leadId: string, memberId: string | null) => void;
-  onVoidLead?: (leadId: string) => void;
-  onRestoreLead?: (leadId: string) => void;
-  onDeleteForever?: (leadId: string) => void;
+  onVoidLead?: (leadId: string, reason?: string) => Promise<void>;
+  onRestoreLead?: (leadId: string) => Promise<void>;
+  onDeleteForever?: (leadId: string) => Promise<void>;
   isVoidedTab?: boolean;
   isVoiding?: boolean;
   isRestoring?: boolean;
@@ -125,7 +126,7 @@ export function LeadTablePresenter({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[50px] text-center">
+              <TableHead className="w-12.5 text-center">
                 <Checkbox
                   checked={isIndeterminate ? "indeterminate" : isAllSelected}
                   onCheckedChange={(value) => onSelectAllChange(Boolean(value))}
@@ -145,9 +146,9 @@ export function LeadTablePresenter({
               <LeadTableSkeleton />
             ) : leads.length === 0 ? (
               <TableRow>
-                <TableHead colSpan={COLUMN_HEADERS.length + 1} className="h-24 text-center">
+                <TableCell colSpan={COLUMN_HEADERS.length + 1} className="h-24 text-center">
                   No leads found.
-                </TableHead>
+                </TableCell>
               </TableRow>
             ) : (
               leads.map((lead, index) => (
@@ -195,15 +196,15 @@ function LeadTableSkeleton() {
     <>
       {Array.from({ length: 5 }).map((_, i) => (
         <TableRow key={i}>
-          <TableHead className="w-[50px]"><Skeleton className="h-4 w-4" /></TableHead>
-          <TableHead className="w-[300px]"><Skeleton className="h-10 w-40" /></TableHead>
-          <TableHead className="w-[120px]"><Skeleton className="h-6 w-20" /></TableHead>
-          <TableHead className="w-[120px]"><Skeleton className="h-6 w-20" /></TableHead>
-          <TableHead className="w-[100px]"><Skeleton className="h-6 w-16" /></TableHead>
-          <TableHead className="w-[180px]"><Skeleton className="h-8 w-20" /></TableHead>
-          <TableHead className="w-[150px]"><Skeleton className="h-8 w-24" /></TableHead>
-          <TableHead className="w-[130px]"><Skeleton className="h-6 w-20" /></TableHead>
-          <TableHead className="w-[120px]"><Skeleton className="h-8 w-28" /></TableHead>
+          <TableCell className="w-12.5"><Skeleton className="h-4 w-4" /></TableCell>
+          <TableCell className="w-32.5"><Skeleton className="h-6 w-20" /></TableCell>
+          <TableCell className="w-75"><Skeleton className="h-10 w-40" /></TableCell>
+          <TableCell className="w-30"><Skeleton className="h-6 w-20" /></TableCell>
+          <TableCell className="w-30"><Skeleton className="h-6 w-20" /></TableCell>
+          <TableCell className="w-25"><Skeleton className="h-6 w-16" /></TableCell>
+          <TableCell className="w-45"><Skeleton className="h-8 w-20" /></TableCell>
+          <TableCell className="w-37.5"><Skeleton className="h-8 w-24" /></TableCell>
+          <TableCell className="w-30"><Skeleton className="h-8 w-28" /></TableCell>
         </TableRow>
       ))}
     </>
