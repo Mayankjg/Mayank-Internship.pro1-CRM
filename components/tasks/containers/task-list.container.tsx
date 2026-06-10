@@ -255,7 +255,7 @@ export function TaskListContainer() {
 
   const handleFormSubmit = async (payload: CreateTaskPayload, leadId: string) => {
     try {
-      await createTask.mutateAsync({ leadId, payload });
+      await createTask.mutateAsync(payload);
       setIsFormOpen(false);
     } catch (error) {
       console.error("Failed to create task:", error);

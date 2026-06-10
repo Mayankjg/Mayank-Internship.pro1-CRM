@@ -3,14 +3,13 @@
 import { useState, useMemo } from "react";
 import { toast } from "sonner";
 import { useOrgStore } from "@/stores/org-store";
-import { ReminderHeaderPresenter }      from "../presenters/reminder-header.presenter";
-import { ReminderSearchPresenter }      from "../presenters/reminder-search.presenter";
-import { ReminderFiltersPresenter,
-         DEFAULT_REMINDER_FILTERS }      from "../presenters/reminder-filters.presenter";
-import type { ReminderFilterValues }    from "../presenters/reminder-filters.presenter";
-import { ReminderTablePresenter }       from "../presenters/reminder-table.presenter";
-import { ReminderFormDialogPresenter }  from "../presenters/reminder-form-dialog.presenter";
-import { ReminderDeleteDialogPresenter } from "../presenters/reminder-delete-dialog.presenter";
+import { ReminderToolbarPresenter } from "@/components/reminder/presenters/reminder-toolbar.presenter";
+import type { ReminderTabCounts } from "@/components/reminder/presenters/reminder-tabs.presenter";
+import type { ReminderFilterValues } from "@/components/reminder/presenters/reminder-filters-compact.presenter";
+import { ReminderTablePresenter }       from "@/components/reminder/presenters/reminder-table.presenter";
+import { ReminderFormDialogPresenter }  from "@/components/reminder/presenters/reminder-form-dialog.presenter";
+import { ReminderDeleteDialogPresenter } from "@/components/reminder/presenters/reminder-delete-dialog.presenter";
+import { StatCardPresenter } from "@/components/reminder/presenters/stat-card.presenter";
 import {
   useReminders,
   useCreateReminder,
@@ -29,70 +28,90 @@ export function ReminderListContainer() {
 
   // ── Search, Filters & Pagination ────────────────────────────────────────
   const [searchQuery,  setSearchQuery]  = useState("");
-  const [filters,      setFilters]      = useState<ReminderFilterValues>(DEFAULT_REMINDER_FILTERS);
+  const [activeTab, setActiveTab] = useState("All");
+  const [filters,      setFilters]      = useState<ReminderFilterValues>({
+    assignedTo: [],
+    createdBy: [],
+    leadId: [],
+    timing: null,
+  });
   const [currentPage,  setCurrentPage]  = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(25);
 
   const apiParams = useMemo(() => {
     const p: Record<string, any> = { page: currentPage, limit: itemsPerPage };
-    if (filters.status     !== "all") p.status      = filters.status;
-    if (filters.assignedTo !== "all") p.assigned_to = filters.assignedTo;
-    if (filters.leadId     !== "all") p.lead_id     = filters.leadId;
+    
+    // Tab-based filtering
+    if (activeTab === "Pending") p.status = "pending";
+    if (activeTab === "Completed") p.status = "completed";
+    
+    // Array filters - take first element if any
+    if (filters.assignedTo.length > 0) p.assigned_to = filters.assignedTo[0];
+    if (filters.leadId.length > 0) p.lead_id = filters.leadId[0];
+    
     return p;
-  }, [currentPage, itemsPerPage, filters]);
+  }, [currentPage, itemsPerPage, activeTab, filters]);
 
   const remindersQuery = useReminders(orgId, apiParams);
-  const reminders: ReminderData[] = (remindersQuery.data?.reminders ?? []).filter((r) => {
-    // 1. Search Query
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      if (!r.title.toLowerCase().includes(q) && !r.lead_title?.toLowerCase().includes(q)) return false;
-    }
+  const allReminders: ReminderData[] = remindersQuery.data?.reminders ?? [];
+  
+  // Client-side filtering
+  const reminders = useMemo(() => {
+    return allReminders.filter((r) => {
+      // 1. Search Query
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase();
+        if (!r.title.toLowerCase().includes(q) && !r.lead_title?.toLowerCase().includes(q)) return false;
+      }
 
-    // 2. Created By Filter (client-side)
-    if (filters.createdBy !== "all" && r.created_by !== filters.createdBy) return false;
-
-    // 3. Timing and Overdue Filters (client-side)
-    const remindAt = new Date(r.remind_at);
-    const now = new Date();
-    
-    // Overdue check
-    if (filters.showOverdueOnly) {
-      if (r.status === "completed") return false;
-      if (remindAt >= now) return false; // not overdue
-    }
-
-    // Timing check
-    if (filters.timing !== "all") {
+      // 2. Tab filtering (Today, Overdue)
+      const remindAt = new Date(r.remind_at);
+      const now = new Date();
       const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       const remDay = new Date(remindAt.getFullYear(), remindAt.getMonth(), remindAt.getDate());
 
-      if (filters.timing === "today") {
+      if (activeTab === "Today") {
         if (remDay.getTime() !== today.getTime()) return false;
-      } else if (filters.timing === "tomorrow") {
-        const tomorrow = new Date(today);
-        tomorrow.setDate(tomorrow.getDate() + 1);
-        if (remDay.getTime() !== tomorrow.getTime()) return false;
-      } else if (filters.timing === "this-week") {
-        const nextWeek = new Date(today);
-        nextWeek.setDate(nextWeek.getDate() + 7);
-        if (remDay < today || remDay > nextWeek) return false;
-      } else if (filters.timing === "next-week") {
-        const nextWeek = new Date(today);
-        nextWeek.setDate(nextWeek.getDate() + 7);
-        const weekAfter = new Date(today);
-        weekAfter.setDate(weekAfter.getDate() + 14);
-        if (remDay < nextWeek || remDay > weekAfter) return false;
+      } else if (activeTab === "Overdue") {
+        if (r.status === "completed" || remindAt >= now) return false;
       }
-    }
 
-    return true;
-  });
+      // 3. Created By Filter (client-side)
+      if (filters.createdBy.length > 0 && !filters.createdBy.includes(r.created_by)) return false;
+
+      // 4. Timing Filter (client-side)
+      if (filters.timing) {
+        if (filters.timing === "today") {
+          if (remDay.getTime() !== today.getTime()) return false;
+        } else if (filters.timing === "tomorrow") {
+          const tomorrow = new Date(today);
+          tomorrow.setDate(tomorrow.getDate() + 1);
+          if (remDay.getTime() !== tomorrow.getTime()) return false;
+        } else if (filters.timing === "this-week") {
+          const nextWeek = new Date(today);
+          nextWeek.setDate(nextWeek.getDate() + 7);
+          if (remDay < today || remDay > nextWeek) return false;
+        } else if (filters.timing === "next-week") {
+          const nextWeek = new Date(today);
+          nextWeek.setDate(nextWeek.getDate() + 7);
+          const weekAfter = new Date(today);
+          weekAfter.setDate(weekAfter.getDate() + 14);
+          if (remDay < nextWeek || remDay > weekAfter) return false;
+        }
+      }
+
+      return true;
+    });
+  }, [allReminders, searchQuery, activeTab, filters]);
 
   // ── Members for Assigned To / Created By filters ───────────────────────────
   const membersQuery = useMembers(orgId);
   const members = useMemo(
-    () => (membersQuery.data?.members ?? []).map((m) => ({ id: m.user.id, name: m.user.name ?? m.user.email })),
+    () => (membersQuery.data?.members ?? []).map((m) => ({
+      id:   m.user.id,
+      name: m.user.name ?? m.user.email,
+      role: m.role.name,
+    })),
     [membersQuery.data]
   );
 
@@ -102,6 +121,36 @@ export function ReminderListContainer() {
     () => (leadsQuery.data?.leads ?? []).map((l) => ({ id: l.id, title: l.title })),
     [leadsQuery.data]
   );
+
+  // Transform leads for the form dialog with contact name if available
+  const leadOptionsForForm = useMemo(
+    () => (leadsQuery.data?.leads ?? []).map((l) => ({
+      id: l.id,
+      title: l.title,
+      contactName: l.contact_name ? l.contact_name.trim() : undefined,
+    })),
+    [leadsQuery.data]
+  );
+
+  // ── Tab Counts ──────────────────────────────────────────────────────────────
+  const tabCounts: ReminderTabCounts = useMemo(() => {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    
+    return {
+      All: allReminders.length,
+      Pending: allReminders.filter(r => r.status === "pending").length,
+      Today: allReminders.filter(r => {
+        const remDay = new Date(r.remind_at);
+        const remDate = new Date(remDay.getFullYear(), remDay.getMonth(), remDay.getDate());
+        return remDate.getTime() === today.getTime();
+      }).length,
+      Overdue: allReminders.filter(r => {
+        return r.status !== "completed" && new Date(r.remind_at) < now;
+      }).length,
+      Completed: allReminders.filter(r => r.status === "completed").length,
+    };
+  }, [allReminders]);
 
   // ── Mutations ────────────────────────────────────────────────────────────────
   const createReminder  = useCreateReminder(orgId);
@@ -138,11 +187,19 @@ export function ReminderListContainer() {
   const handlePageChange   = (p: number) => setCurrentPage(p);
   const handleIPPChange    = (n: number) => { setItemsPerPage(n); setCurrentPage(1); };
 
-  const handleFilterChange = (partial: Partial<ReminderFilterValues>) => {
-    setFilters((prev) => ({ ...prev, ...partial }));
+  const handleFilterChange = (key: keyof ReminderFilterValues, value: any) => {
+    setFilters((prev) => ({ ...prev, [key]: value }));
     setCurrentPage(1);
   };
-  const handleClearFilters = () => { setFilters(DEFAULT_REMINDER_FILTERS); setCurrentPage(1); };
+  const handleClearFilters = () => { 
+    setFilters({
+      assignedTo: [],
+      createdBy: [],
+      leadId: [],
+      timing: null,
+    }); 
+    setCurrentPage(1); 
+  };
 
   // ── Form helpers ─────────────────────────────────────────────────────────────
   const resetForm = () => {
@@ -240,17 +297,19 @@ export function ReminderListContainer() {
   };
 
   return (
-    <div className="flex flex-col gap-6">
-      <ReminderHeaderPresenter onAddClick={openCreate} />
-
-      <ReminderSearchPresenter value={searchQuery} onChange={handleSearchChange} />
-
-      <ReminderFiltersPresenter
+    <div className="flex flex-col gap-0">
+      <ReminderToolbarPresenter
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        tabCounts={tabCounts}
+        searchValue={searchQuery}
+        onSearchChange={handleSearchChange}
         filters={filters}
-        members={members}
-        leads={leads}
         onFilterChange={handleFilterChange}
         onClearFilters={handleClearFilters}
+        members={members}
+        leads={leads}
+        onAddReminderClick={openCreate}
       />
 
       <ReminderTablePresenter
@@ -283,6 +342,7 @@ export function ReminderListContainer() {
         formRemindDate={formRemindDate}
         formRemindTime={formRemindTime}
         formLeadId={formLeadId}
+        leadOptions={leadOptionsForForm}
         onTitleChange={setFormTitle}
         onDescriptionChange={setFormDescription}
         onRemindDateChange={setFormRemindDate}

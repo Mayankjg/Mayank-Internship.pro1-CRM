@@ -49,39 +49,35 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
-import type { Task, TaskStatus } from "@/types/task";
+import type { TaskData, TaskStatus } from "@/types/task";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface TaskKanbanPresenterProps {
-  tasks: Task[];
-  filteredTasks: Task[];
+  tasks: TaskData[];
+  filteredTasks: TaskData[];
   draggedTaskId: string | null;
   onDragStart: (event: DragStartEvent) => void;
   onDragEnd: (event: DragEndEvent) => void;
   /** Called once on drop when a card moves to a different column */
   onTaskMove: (taskId: string, newStatus: TaskStatus) => void;
   onDeleteClick: (id: string) => void;
-  onToggleStatus: (id: string, currentStatus: Task["status"]) => void;
+  onToggleStatus: (id: string, currentStatus: TaskData["status"]) => void;
   teamMembers?: { id: string; name: string }[];
   onAssignTask?: (taskId: string, assignedToId: string | undefined, assignedToName: string | undefined) => void;
-  onReorderTasks?: (newTasks: Task[]) => void;
+  onReorderTasks?: (newTasks: TaskData[]) => void;
   sections?: string[];
   onAddSection?: (name: string, index?: number) => void;
 }
 
-const COLUMNS: TaskStatus[] = ["Not Started", "In Progress", "Completed"];
+const COLUMNS: TaskStatus[] = ["pending", "completed"];
 
 const COLUMN_META: Record<TaskStatus, { bg: string; emptyBorder: string }> = {
-  "Not Started": {
+  "pending": {
     bg: "bg-slate-50/70",
     emptyBorder: "border-slate-300",
   },
-  "In Progress": {
-    bg: "bg-blue-50/50",
-    emptyBorder: "border-blue-300",
-  },
-  Completed: {
+  "completed": {
     bg: "bg-emerald-50/40",
     emptyBorder: "border-emerald-300",
   },
@@ -90,7 +86,7 @@ const COLUMN_META: Record<TaskStatus, { bg: string; emptyBorder: string }> = {
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 /** Returns which column a task id lives in, given current items list */
-function findColumnOfTask(items: Task[], id: UniqueIdentifier): TaskStatus | null {
+function findColumnOfTask(items: TaskData[], id: UniqueIdentifier): TaskStatus | null {
   const task = items.find((t) => t.id === id);
   return task ? task.status : null;
 }
@@ -156,7 +152,7 @@ export function TaskKanbanPresenter({
    * We update this on every dragOver so the UI reflects the live position
    * of the card being dragged. On dragEnd we call the parent's handler.
    */
-  const [items, setItems] = useState<Task[]>(filteredTasks);
+  const [items, setItems] = useState<TaskData[]>(filteredTasks);
 
   // Keep in sync when parent filters change (but not during an active drag)
   const isDraggingRef = useRef(false);
@@ -363,10 +359,10 @@ export function TaskKanbanPresenter({
 // ─── KanbanColumn ─────────────────────────────────────────────────────────────
 
 interface KanbanColumnProps {
-  status: TaskStatus;
-  tasks: Task[];
+  status: string;
+  tasks: TaskData[];
   onDeleteClick: (id: string) => void;
-  onToggleStatus: (id: string, currentStatus: Task["status"]) => void;
+  onToggleStatus: (id: string, currentStatus: TaskData["status"]) => void;
   teamMembers?: { id: string; name: string }[];
   onAssignTask?: (taskId: string, assignedToId: string | undefined, assignedToName: string | undefined) => void;
 }
@@ -380,7 +376,7 @@ function KanbanColumn({
   onAssignTask,
 }: KanbanColumnProps) {
   const { setNodeRef, isOver } = useDroppable({ id: status });
-  const meta = COLUMN_META[status] || {
+  const meta = COLUMN_META[status as TaskStatus] || {
     bg: "bg-slate-50/70",
     emptyBorder: "border-slate-300",
   };
@@ -449,9 +445,9 @@ function KanbanColumn({
 // ─── KanbanCard ───────────────────────────────────────────────────────────────
 
 interface KanbanCardProps {
-  task: Task;
+  task: TaskData;
   onDeleteClick: (id: string) => void;
-  onToggleStatus: (id: string, currentStatus: Task["status"]) => void;
+  onToggleStatus: (id: string, currentStatus: TaskData["status"]) => void;
   teamMembers?: { id: string; name: string }[];
   onAssignTask?: (taskId: string, assignedToId: string | undefined, assignedToName: string | undefined) => void;
 }
@@ -534,13 +530,13 @@ function KanbanCard({
           onClick={(e) => e.stopPropagation()}
         >
           <Checkbox
-            checked={task.isCompleted}
+            checked={task.status === "completed"}
             onCheckedChange={() => onToggleStatus(task.id, task.status)}
             className="mt-0.5 shrink-0"
           />
           <span
             className={`font-semibold text-slate-800 text-sm text-left break-words cursor-pointer leading-snug ${
-              task.isCompleted ? "line-through text-slate-400" : ""
+              task.status === "completed" ? "line-through text-slate-400" : ""
             }`}
           >
             {task.title}
@@ -566,10 +562,10 @@ function KanbanCard({
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button className="h-7 w-7 rounded-md flex items-center justify-center hover:bg-slate-100 transition-all cursor-pointer focus:outline-hidden active:scale-95 shrink-0 text-slate-400 hover:text-slate-600">
-                {task.assignedToName ? (
+                {task.assigned_to_name ? (
                   <Avatar className="h-6 w-6 text-[10px]">
                     <AvatarFallback className="bg-slate-100 text-slate-700 font-semibold text-[10px] select-none">
-                      {getInitials(task.assignedToName)}
+                      {getInitials(task.assigned_to_name)}
                     </AvatarFallback>
                   </Avatar>
                 ) : (
@@ -612,19 +608,19 @@ function KanbanCard({
       <div className="flex items-center text-xs text-slate-500 mt-2">
         <div className="flex items-center gap-1.5 font-medium">
           <Calendar size={12} className="text-slate-400" />
-          <span>{formatDateLikeImage(task.dueDate)}</span>
+          <span>{formatDateLikeImage(task.due_at || "")}</span>
         </div>
       </div>
 
-      {task.relatedToId && task.relatedToName && (
+      {task.lead_id && task.lead_title && (
         <div className="flex flex-col gap-1 text-xs text-slate-500 mt-2 border-t border-slate-100 pt-2" onPointerDown={(e) => e.stopPropagation()}>
           <div className="flex justify-between items-center">
             <span>Related To</span>
             <Link
-              href={task.relatedToType === "lead" ? `/leads/${task.relatedToId}` : `/contacts/${task.relatedToId}`}
+              href={`/leads/${task.lead_id}`}
               className="font-semibold text-primary hover:underline flex items-center gap-0.5"
             >
-              {task.relatedToName}
+              {task.lead_title}
               <ExternalLink size={10} className="text-slate-400" />
             </Link>
           </div>
@@ -636,7 +632,7 @@ function KanbanCard({
 
 // ─── DragOverlay card ─────────────────────────────────────────────────────────
 
-function KanbanCardOverlay({ task }: { task: Task }) {
+function KanbanCardOverlay({ task }: { task: TaskData }) {
 
   return (
     <div
@@ -648,19 +644,19 @@ function KanbanCardOverlay({ task }: { task: Task }) {
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-start gap-2 flex-1 min-w-0">
-          <Checkbox checked={task.isCompleted} className="mt-0.5 shrink-0" />
+          <Checkbox checked={task.status === "completed"} className="mt-0.5 shrink-0" />
           <span className={`font-semibold text-slate-800 text-sm break-words leading-snug ${
-            task.isCompleted ? "line-through text-slate-400" : ""
+            task.status === "completed" ? "line-through text-slate-400" : ""
           }`}>{task.title}</span>
         </div>
         
         <div className="flex items-center gap-1.5 shrink-0">
           {/* Assigned avatar / Unassigned default Todoist style */}
-          {task.assignedToName ? (
+          {task.assigned_to_name ? (
             <div className="h-7 w-7 flex items-center justify-center">
               <Avatar className="h-6 w-6 text-[10px]">
                 <AvatarFallback className="bg-slate-100 text-slate-700 font-semibold text-[10px] select-none">
-                  {getInitials(task.assignedToName)}
+                  {getInitials(task.assigned_to_name)}
                 </AvatarFallback>
               </Avatar>
             </div>
@@ -679,15 +675,15 @@ function KanbanCardOverlay({ task }: { task: Task }) {
       <div className="flex items-center text-xs text-slate-500 mt-2">
         <div className="flex items-center gap-1.5 font-medium">
           <Calendar size={12} className="text-slate-400" />
-          <span>{formatDateLikeImage(task.dueDate)}</span>
+          <span>{formatDateLikeImage(task.due_at || "")}</span>
         </div>
       </div>
 
-      {task.relatedToId && task.relatedToName && (
+      {task.lead_id && task.lead_title && (
         <div className="flex flex-col gap-1 text-xs text-slate-500 mt-2 border-t border-slate-100 pt-2">
           <div className="flex justify-between items-center">
             <span>Related To</span>
-            <span className="font-semibold text-primary">{task.relatedToName}</span>
+            <span className="font-semibold text-primary">{task.lead_title}</span>
           </div>
         </div>
       )}
