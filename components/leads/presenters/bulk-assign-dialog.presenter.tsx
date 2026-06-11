@@ -99,7 +99,7 @@ export function BulkAssignDialogPresenter({
 
             return (
               <button
-                key={member.id}
+                key={member.id} 
                 onClick={() => setSelectedMember(member.id)}
                 className={cn(
                   "w-full flex items-center justify-between p-3 rounded-lg border transition-colors",

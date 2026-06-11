@@ -26,7 +26,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Calendar as CalendarIcon } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
-import type { TaskPriority } from "@/types/task";
+import type { TaskPriority, TaskData } from "@/types/task";
 import type { CreateTaskPayload } from "@/types";
 
 export interface RelatedOption {
@@ -42,6 +42,7 @@ export interface TaskFormDialogPresenterProps {
   relatedOptions:  RelatedOption[];
   teamMembers:     { id: string; name: string }[];
   isSubmitting?:   boolean;
+  taskToEdit?:     TaskData | null;
 }
 
 export function TaskFormDialogPresenter({
@@ -51,6 +52,7 @@ export function TaskFormDialogPresenter({
   relatedOptions,
   teamMembers,
   isSubmitting = false,
+  taskToEdit = null,
 }: TaskFormDialogPresenterProps) {
   const [title,       setTitle]       = useState("");
   const [description, setDescription] = useState("");
@@ -59,17 +61,28 @@ export function TaskFormDialogPresenter({
   const [dueDate,     setDueDate]     = useState<Date | undefined>(undefined);
   const [assignTo,    setAssignTo]    = useState<string>("unassigned");
 
-  // Reset form on open
+  // Populate form when editing
   useEffect(() => {
     if (isOpen) {
-      setTitle("");
-      setDescription("");
-      setRelatedTo("none");
-      setPriority("medium");
-      setDueDate(undefined);
-      setAssignTo("unassigned");
+      if (taskToEdit) {
+        // Edit mode - populate with existing data
+        setTitle(taskToEdit.title);
+        setDescription(taskToEdit.description || "");
+        setRelatedTo(taskToEdit.lead_id ? `lead_${taskToEdit.lead_id}` : "none");
+        setPriority(taskToEdit.priority);
+        setDueDate(taskToEdit.due_at ? new Date(taskToEdit.due_at) : undefined);
+        setAssignTo(taskToEdit.assigned_to || "unassigned");
+      } else {
+        // Create mode - reset form
+        setTitle("");
+        setDescription("");
+        setRelatedTo("none");
+        setPriority("medium");
+        setDueDate(undefined);
+        setAssignTo("unassigned");
+      }
     }
-  }, [isOpen]);
+  }, [isOpen, taskToEdit]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -116,10 +129,12 @@ export function TaskFormDialogPresenter({
       <DialogContent className="bg-white border border-gray-200 p-6 rounded-2xl sm:max-w-2xl w-full shadow-lg max-h-[90vh]">
         <DialogHeader className="mb-4">
           <DialogTitle className="text-xl font-bold text-gray-900">
-            Create New Task
+            {taskToEdit ? "Edit Task" : "Create New Task"}
           </DialogTitle>
           <DialogDescription className="text-gray-500 text-sm">
-            Create a new task record. Fields marked with * are required.
+            {taskToEdit 
+              ? "Update the task details below." 
+              : "Create a new task record. Fields marked with * are required."}
           </DialogDescription>
         </DialogHeader>
 
@@ -261,7 +276,9 @@ export function TaskFormDialogPresenter({
                 disabled={isSubmitting || relatedTo === "none"}
                 className="bg-black hover:bg-zinc-800 text-white rounded-lg h-9 shadow-sm cursor-pointer border-none"
               >
-                {isSubmitting ? "Creating..." : "Create Task"}
+                {isSubmitting 
+                  ? (taskToEdit ? "Updating..." : "Creating...") 
+                  : (taskToEdit ? "Update Task" : "Create Task")}
               </Button>
             </DialogFooter>
           </form>

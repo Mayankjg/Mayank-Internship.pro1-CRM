@@ -39,7 +39,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Trash2, ExternalLink, Calendar, MoreHorizontal, User, Network, Plus } from "lucide-react";
+import { Trash2, ExternalLink, Calendar, MoreHorizontal, User, Network, Plus, Edit2 } from "lucide-react";
 import Link from "next/link";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -62,9 +62,10 @@ interface TaskKanbanPresenterProps {
   /** Called once on drop when a card moves to a different column */
   onTaskMove: (taskId: string, newStatus: TaskStatus) => void;
   onDeleteClick: (id: string) => void;
-  onToggleStatus: (id: string, currentStatus: TaskData["status"]) => void;
+  onEditClick: (task: TaskData) => void;
+  onToggleStatus: (id: string) => void;
   teamMembers?: { id: string; name: string }[];
-  onAssignTask?: (taskId: string, assignedToId: string | undefined, assignedToName: string | undefined) => void;
+  onAssignTask?: (taskId: string, assignedToId: string | undefined) => void;
   onReorderTasks?: (newTasks: TaskData[]) => void;
   sections?: string[];
   onAddSection?: (name: string, index?: number) => void;
@@ -137,6 +138,7 @@ export function TaskKanbanPresenter({
   onDragEnd,
   onTaskMove,
   onDeleteClick,
+  onEditClick,
   onToggleStatus,
   teamMembers,
   onAssignTask,
@@ -305,6 +307,7 @@ export function TaskKanbanPresenter({
                 status={status}
                 tasks={columnTasks}
                 onDeleteClick={onDeleteClick}
+                onEditClick={onEditClick}
                 onToggleStatus={onToggleStatus}
                 teamMembers={teamMembers}
                 onAssignTask={onAssignTask}
@@ -362,15 +365,17 @@ interface KanbanColumnProps {
   status: string;
   tasks: TaskData[];
   onDeleteClick: (id: string) => void;
-  onToggleStatus: (id: string, currentStatus: TaskData["status"]) => void;
+  onEditClick: (task: TaskData) => void;
+  onToggleStatus: (id: string) => void;
   teamMembers?: { id: string; name: string }[];
-  onAssignTask?: (taskId: string, assignedToId: string | undefined, assignedToName: string | undefined) => void;
+  onAssignTask?: (taskId: string, assignedToId: string | undefined) => void;
 }
 
 function KanbanColumn({
   status,
   tasks,
   onDeleteClick,
+  onEditClick,
   onToggleStatus,
   teamMembers,
   onAssignTask,
@@ -416,6 +421,7 @@ function KanbanColumn({
                 key={task.id}
                 task={task}
                 onDeleteClick={onDeleteClick}
+                onEditClick={onEditClick}
                 onToggleStatus={onToggleStatus}
                 teamMembers={teamMembers}
                 onAssignTask={onAssignTask}
@@ -447,14 +453,16 @@ function KanbanColumn({
 interface KanbanCardProps {
   task: TaskData;
   onDeleteClick: (id: string) => void;
-  onToggleStatus: (id: string, currentStatus: TaskData["status"]) => void;
+  onEditClick: (task: TaskData) => void;
+  onToggleStatus: (id: string) => void;
   teamMembers?: { id: string; name: string }[];
-  onAssignTask?: (taskId: string, assignedToId: string | undefined, assignedToName: string | undefined) => void;
+  onAssignTask?: (taskId: string, assignedToId: string | undefined) => void;
 }
 
 function KanbanCard({
   task,
   onDeleteClick,
+  onEditClick,
   onToggleStatus,
   teamMembers,
   onAssignTask,
@@ -531,7 +539,7 @@ function KanbanCard({
         >
           <Checkbox
             checked={task.status === "completed"}
-            onCheckedChange={() => onToggleStatus(task.id, task.status)}
+            onCheckedChange={() => onToggleStatus(task.id)}
             className="mt-0.5 shrink-0"
           />
           <span
@@ -548,6 +556,14 @@ function KanbanCard({
           onClick={(e) => e.stopPropagation()}
         >
           <div className="opacity-0 group-hover:opacity-100 flex gap-1 transition-opacity duration-100">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={(e) => { e.stopPropagation(); onEditClick(task); }}
+              className="text-blue-500 hover:text-blue-600 hover:bg-blue-50 h-7 w-7 rounded-md"
+            >
+              <Edit2 size={13} />
+            </Button>
             <Button
               variant="ghost"
               size="icon-sm"
@@ -576,13 +592,13 @@ function KanbanCard({
             <DropdownMenuContent align="center" className="w-48 bg-white border border-slate-200 shadow-md rounded-lg p-1 z-50">
               <DropdownMenuItem
                 className="cursor-pointer font-medium text-slate-500 hover:bg-slate-50"
-                onClick={() => onAssignTask?.(task.id, undefined, undefined)}
+                onClick={() => onAssignTask?.(task.id, undefined)}
               >
                 Unassigned
               </DropdownMenuItem>
               <DropdownMenuItem
                 className="cursor-pointer font-medium text-slate-900 hover:bg-slate-50"
-                onClick={() => onAssignTask?.(task.id, "myself", "Myself")}
+                onClick={() => onAssignTask?.(task.id, "myself")}
               >
                 Myself
               </DropdownMenuItem>
@@ -591,7 +607,7 @@ function KanbanCard({
                 <DropdownMenuItem
                   key={member.id}
                   className="cursor-pointer text-slate-700 hover:bg-slate-50"
-                  onClick={() => onAssignTask?.(task.id, member.id, member.name)}
+                  onClick={() => onAssignTask?.(task.id, member.id)}
                 >
                   {member.name}
                 </DropdownMenuItem>

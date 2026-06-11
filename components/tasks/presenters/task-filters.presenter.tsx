@@ -2,15 +2,14 @@
 
 import React, { useState, useEffect } from "react";
 import { Search, X, Calendar as CalendarIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { format } from "date-fns";
@@ -31,27 +30,64 @@ export interface TaskFiltersPresenterProps {
   filters: TaskFilterValues;
   onFilterChange: (newFilters: Partial<TaskFilterValues>) => void;
   teamMembers: { id: string; name: string }[];
-  onClose: () => void;
+  onClearFilters: () => void;
 }
 
 export function TaskFiltersPresenter({
   filters,
   onFilterChange,
   teamMembers,
-  onClose,
+  onClearFilters,
 }: TaskFiltersPresenterProps) {
   const [tempSearch, setTempSearch] = useState(filters.search);
+
+  const assignedColors = [
+    "bg-[#f87171]", // Soft red
+    "bg-[#60a5fa]", // Soft blue
+    "bg-[#a78bfa]", // Soft purple
+    "bg-[#4ade80]", // Soft green
+    "bg-[#fb923c]", // Soft orange
+    "bg-[#64748b]", // Soft gray
+  ];
+
+  const getInitials = (name?: string): string => {
+    if (!name) return "";
+    const parts = name.trim().split(/\s+/);
+    if (parts.length >= 2) {
+      return (parts[0][0] + parts[1][0]).toUpperCase();
+    }
+    return parts[0] ? parts[0][0].toUpperCase() : "";
+  };
 
   useEffect(() => {
     setTempSearch(filters.search);
   }, [filters.search]);
 
-  const handleApplySearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    onFilterChange({ search: tempSearch });
+  const activeFilterCount =
+    (filters.status !== "all" ? 1 : 0) +
+    (filters.priority !== "all" ? 1 : 0) +
+    (filters.assignedTo !== "all" ? 1 : 0) +
+    (filters.createdBy !== "all" ? 1 : 0) +
+    (filters.dueDateFrom ? 1 : 0) +
+    (filters.dueDateTo ? 1 : 0);
+
+  const getAssigneeName = (id: string) => {
+    if (id === "myself") return "Myself";
+    if (id === "unassigned") return "Unassigned";
+    const member = teamMembers.find((m) => m.id === id);
+    return member ? member.name : id;
   };
 
-  const handleDateChange = (key: "dueDateFrom" | "dueDateTo", date: Date | undefined) => {
+  const getCreatorName = (id: string) => {
+    if (id === "myself") return "Myself";
+    const member = teamMembers.find((m) => m.id === id);
+    return member ? member.name : id;
+  };
+
+  const handleDateChange = (
+    key: "dueDateFrom" | "dueDateTo",
+    date: Date | undefined
+  ) => {
     if (date) {
       const year = date.getFullYear();
       const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -63,197 +99,422 @@ export function TaskFiltersPresenter({
   };
 
   const formatDateString = (dateString: string) => {
-    if (!dateString) return "Pick a date";
+    if (!dateString) return "";
     try {
-      return format(new Date(dateString), "PPP");
+      return format(new Date(dateString), "dd/MM/yyyy");
     } catch {
-      return "Pick a date";
+      return dateString;
     }
   };
 
   return (
-    <aside className="w-full md:w-[280px] bg-white border border-[#e2e6f0] p-4 flex flex-col gap-4 shrink-0 shadow-sm">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b pb-3 border-slate-100">
-        <h3 className="font-bold text-foreground text-sm">Filter Tasks</h3>
-        <button
-          onClick={onClose}
-          className="p-1 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer"
-          aria-label="Close filters"
-        >
-          <X size={16} />
-        </button>
-      </div>
-
-      {/* Search Input */}
-      <form onSubmit={handleApplySearch} className="flex flex-col gap-2">
-        <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-          Search
-        </Label>
-        <div className="relative flex items-center border border-[#e2e6f0] bg-white rounded-lg px-2.5 h-9 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 transition-all">
-          <Search size={14} className="text-[#7a84a0] mr-2" />
+    <div className="space-y-2">
+      <div className="flex gap-2 flex-wrap items-center">
+        {/* Search */}
+        <div className="flex items-center gap-2 border border-[#e2e6f0] bg-white rounded-lg px-3 h-9 w-[280px]">
+          <Search size={16} className="text-[#7a84a0]" />
           <input
-            placeholder="Title, description..."
+            placeholder="Search by title, description..."
             value={tempSearch}
-            onChange={(e) => setTempSearch(e.target.value)}
-            className="bg-transparent outline-none text-sm w-full text-foreground"
+            onChange={(e) => {
+              setTempSearch(e.target.value);
+              onFilterChange({ search: e.target.value });
+            }}
+            className="bg-transparent outline-none text-sm w-full text-slate-800 placeholder:text-slate-400"
           />
+          {tempSearch && (
+            <button
+              onClick={() => {
+                setTempSearch("");
+                onFilterChange({ search: "" });
+              }}
+              className="text-slate-400 hover:text-slate-600 cursor-pointer"
+            >
+              <X size={14} />
+            </button>
+          )}
         </div>
-        <Button
-          type="submit"
-          variant="secondary"
-          size="sm"
-          className="w-full h-8 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border-none cursor-pointer rounded-lg transition-colors"
-        >
-          Apply
-        </Button>
-      </form>
 
-      {/* Status Filter */}
-      <div className="flex flex-col gap-1.5">
-        <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-          Status
-        </Label>
-        <Select
-          value={filters.status}
-          onValueChange={(val) => onFilterChange({ status: val as TaskStatus | "all" })}
-        >
-          <SelectTrigger className="h-9 border-[#e2e6f0] rounded-lg bg-white text-foreground w-full text-left text-sm">
-            <SelectValue placeholder="All Statuses" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Statuses</SelectItem>
-            <SelectItem value="Not Started">Not Started</SelectItem>
-            <SelectItem value="In Progress">In Progress</SelectItem>
-            <SelectItem value="Completed">Completed</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-
-      {/* Priority Filter */}
-      <div className="flex flex-col gap-1.5">
-        <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-          Priority
-        </Label>
-        <Select
-          value={filters.priority}
-          onValueChange={(val) => onFilterChange({ priority: val as TaskPriority | "all" })}
-        >
-          <SelectTrigger className="h-9 border-[#e2e6f0] rounded-lg bg-white text-foreground w-full text-left text-sm">
-            <SelectValue placeholder="All Priorities" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Priorities</SelectItem>
-            <SelectItem value="High">High</SelectItem>
-            <SelectItem value="Normal">Normal</SelectItem>
-            <SelectItem value="Low">Low</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-
-      {/* Assigned To Filter */}
-      <div className="flex flex-col gap-1.5">
-        <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-          Assigned To
-        </Label>
-        <Select
-          value={filters.assignedTo}
-          onValueChange={(val) => onFilterChange({ assignedTo: val })}
-        >
-          <SelectTrigger className="h-9 border-[#e2e6f0] rounded-lg bg-white text-foreground w-full text-left text-sm">
-            <SelectValue placeholder="All assignees" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All assignees</SelectItem>
-            {teamMembers.map((member) => (
-              <SelectItem key={member.id} value={member.id}>
-                {member.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
-      {/* Created By Filter */}
-      <div className="flex flex-col gap-1.5">
-        <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-          Created By
-        </Label>
-        <Select
-          value={filters.createdBy}
-          onValueChange={(val) => onFilterChange({ createdBy: val })}
-        >
-          <SelectTrigger className="h-9 border-[#e2e6f0] rounded-lg bg-white text-foreground w-full text-left text-sm">
-            <SelectValue placeholder="All creators" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All creators</SelectItem>
-            {teamMembers.map((member) => (
-              <SelectItem key={member.id} value={member.id}>
-                {member.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
-      {/* Due Date From */}
-      <div className="flex flex-col gap-1.5">
-        <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-          Due Date From
-        </Label>
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button
-              variant="outline"
+        {/* Status Filter */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
               className={cn(
-                "h-9 border-[#e2e6f0] rounded-lg bg-white text-left font-normal text-sm w-full flex items-center justify-between px-3 text-slate-700 hover:bg-slate-50 cursor-pointer shadow-none",
-                !filters.dueDateFrom && "text-slate-400"
+                "h-9 px-4 rounded-lg border text-sm transition-all cursor-pointer flex items-center gap-2 bg-white font-medium whitespace-nowrap",
+                filters.status !== "all"
+                  ? "border-primary bg-primary/5 text-primary"
+                  : "border-[#e2e6f0] text-slate-700 hover:bg-[#f4f6fb]"
               )}
             >
-              <span>{formatDateString(filters.dueDateFrom)}</span>
+              <span>Status</span>
+              <span className="text-[10px]">▼</span>
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="start"
+            className="w-48 bg-white border border-slate-200 shadow-md rounded-lg p-1 z-50"
+          >
+            <DropdownMenuItem
+              onClick={() => onFilterChange({ status: "all" })}
+              className="flex items-center justify-between cursor-pointer text-slate-700 hover:bg-slate-50"
+            >
+              <span>All Statuses</span>
+              {filters.status === "all" && (
+                <span className="text-primary text-xs">✓</span>
+              )}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => onFilterChange({ status: "pending" })}
+              className="flex items-center justify-between cursor-pointer text-slate-700 hover:bg-slate-50"
+            >
+              <span>Pending</span>
+              {filters.status === "pending" && (
+                <span className="text-primary text-xs">✓</span>
+              )}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => onFilterChange({ status: "completed" })}
+              className="flex items-center justify-between cursor-pointer text-slate-700 hover:bg-slate-50"
+            >
+              <span>Completed</span>
+              {filters.status === "completed" && (
+                <span className="text-primary text-xs">✓</span>
+              )}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        {/* Priority Filter */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              className={cn(
+                "h-9 px-4 rounded-lg border text-sm transition-all cursor-pointer flex items-center gap-2 bg-white font-medium whitespace-nowrap",
+                filters.priority !== "all"
+                  ? "border-primary bg-primary/5 text-primary"
+                  : "border-[#e2e6f0] text-slate-700 hover:bg-[#f4f6fb]"
+              )}
+            >
+              <span>Priority</span>
+              <span className="text-[10px]">▼</span>
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="start"
+            className="w-48 bg-white border border-slate-200 shadow-md rounded-lg p-1 z-50"
+          >
+            <DropdownMenuItem
+              onClick={() => onFilterChange({ priority: "all" })}
+              className="flex items-center justify-between cursor-pointer text-slate-700 hover:bg-slate-50"
+            >
+              <span>All Priorities</span>
+              {filters.priority === "all" && (
+                <span className="text-primary text-xs">✓</span>
+              )}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => onFilterChange({ priority: "high" })}
+              className="flex items-center justify-between cursor-pointer text-slate-700 hover:bg-slate-50"
+            >
+              <span>High</span>
+              {filters.priority === "high" && (
+                <span className="text-primary text-xs">✓</span>
+              )}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => onFilterChange({ priority: "medium" })}
+              className="flex items-center justify-between cursor-pointer text-slate-700 hover:bg-slate-50"
+            >
+              <span>Medium</span>
+              {filters.priority === "medium" && (
+                <span className="text-primary text-xs">✓</span>
+              )}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => onFilterChange({ priority: "low" })}
+              className="flex items-center justify-between cursor-pointer text-slate-700 hover:bg-slate-50"
+            >
+              <span>Low</span>
+              {filters.priority === "low" && (
+                <span className="text-primary text-xs">✓</span>
+              )}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        {/* Assigned To Filter */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              className={cn(
+                "h-9 px-4 rounded-lg border text-sm transition-all cursor-pointer flex items-center gap-2 bg-white font-medium whitespace-nowrap",
+                filters.assignedTo !== "all"
+                  ? "border-primary bg-primary/5 text-primary"
+                  : "border-[#e2e6f0] text-slate-700 hover:bg-[#f4f6fb]"
+              )}
+            >
+              <span>Assigned To</span>
+              <span className="text-[10px]">▼</span>
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="start"
+            className="w-52 bg-white border border-slate-200 shadow-md rounded-lg p-1 z-50 max-h-60 overflow-y-auto"
+          >
+            <DropdownMenuItem
+              onClick={() => onFilterChange({ assignedTo: "all" })}
+              className="flex items-center justify-between cursor-pointer text-slate-700 hover:bg-slate-50"
+            >
+              <span>All Assignees</span>
+              {filters.assignedTo === "all" && (
+                <span className="text-primary text-xs">✓</span>
+              )}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => onFilterChange({ assignedTo: "unassigned" })}
+              className="flex items-center justify-between cursor-pointer text-slate-700 hover:bg-slate-50"
+            >
+              <div className="flex items-center gap-2">
+                <div className="w-6 h-6 rounded-full bg-slate-200 text-slate-500 text-[10px] font-bold flex items-center justify-center">
+                  —
+                </div>
+                <span>Unassigned</span>
+              </div>
+              {filters.assignedTo === "unassigned" && (
+                <span className="text-primary text-xs">✓</span>
+              )}
+            </DropdownMenuItem>
+            {teamMembers.length > 0 && (
+              <DropdownMenuSeparator className="bg-slate-100 my-1 h-px" />
+            )}
+            {teamMembers.map((member, mIndex) => {
+              const memberInitials = getInitials(member.name);
+              const memberAvatarColor =
+                assignedColors[mIndex % assignedColors.length];
+              return (
+                <DropdownMenuItem
+                  key={member.id}
+                  onClick={() => onFilterChange({ assignedTo: member.id })}
+                  className="flex items-center justify-between cursor-pointer text-slate-700 hover:bg-slate-50"
+                >
+                  <div className="flex items-center gap-2">
+                    <div
+                      className={`w-6 h-6 rounded-full ${memberAvatarColor} text-white text-[10px] font-bold flex items-center justify-center`}
+                    >
+                      {memberInitials}
+                    </div>
+                    <span>{member.name}</span>
+                  </div>
+                  {filters.assignedTo === member.id && (
+                    <span className="text-primary text-xs">✓</span>
+                  )}
+                </DropdownMenuItem>
+              );
+            })}
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        {/* Created By Filter */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              className={cn(
+                "h-9 px-4 rounded-lg border text-sm transition-all cursor-pointer flex items-center gap-2 bg-white font-medium whitespace-nowrap",
+                filters.createdBy !== "all"
+                  ? "border-primary bg-primary/5 text-primary"
+                  : "border-[#e2e6f0] text-slate-700 hover:bg-[#f4f6fb]"
+              )}
+            >
+              <span>Created By</span>
+              <span className="text-[10px]">▼</span>
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="start"
+            className="w-52 bg-white border border-slate-200 shadow-md rounded-lg p-1 z-50 max-h-60 overflow-y-auto"
+          >
+            <DropdownMenuItem
+              onClick={() => onFilterChange({ createdBy: "all" })}
+              className="flex items-center justify-between cursor-pointer text-slate-700 hover:bg-slate-50"
+            >
+              <span>All Creators</span>
+              {filters.createdBy === "all" && (
+                <span className="text-primary text-xs">✓</span>
+              )}
+            </DropdownMenuItem>
+            {teamMembers.length > 0 && (
+              <DropdownMenuSeparator className="bg-slate-100 my-1 h-px" />
+            )}
+            {teamMembers.map((member, mIndex) => {
+              const memberInitials = getInitials(member.name);
+              const memberAvatarColor =
+                assignedColors[mIndex % assignedColors.length];
+              return (
+                <DropdownMenuItem
+                  key={member.id}
+                  onClick={() => onFilterChange({ createdBy: member.id })}
+                  className="flex items-center justify-between cursor-pointer text-slate-700 hover:bg-slate-50"
+                >
+                  <div className="flex items-center gap-2">
+                    <div
+                      className={`w-6 h-6 rounded-full ${memberAvatarColor} text-white text-[10px] font-bold flex items-center justify-center`}
+                    >
+                      {memberInitials}
+                    </div>
+                    <span>{member.name}</span>
+                  </div>
+                  {filters.createdBy === member.id && (
+                    <span className="text-primary text-xs">✓</span>
+                  )}
+                </DropdownMenuItem>
+              );
+            })}
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        {/* Due Date From Filter */}
+        <Popover>
+          <PopoverTrigger asChild>
+            <button
+              className={cn(
+                "h-9 px-4 rounded-lg border text-sm transition-all cursor-pointer flex items-center gap-2 bg-white font-medium whitespace-nowrap",
+                filters.dueDateFrom
+                  ? "border-primary bg-primary/5 text-primary"
+                  : "border-[#e2e6f0] text-slate-700 hover:bg-[#f4f6fb]"
+              )}
+            >
+              <span>Due From</span>
               <CalendarIcon size={14} className="text-slate-400" />
-            </Button>
+            </button>
           </PopoverTrigger>
-          <PopoverContent className="w-auto p-0 bg-white border border-[#e2e6f0]" align="start">
+          <PopoverContent
+            className="w-auto p-0 bg-white border border-[#e2e6f0] z-50 shadow-md rounded-lg"
+            align="start"
+          >
             <Calendar
               mode="single"
-              selected={filters.dueDateFrom ? new Date(filters.dueDateFrom) : undefined}
+              selected={
+                filters.dueDateFrom ? new Date(filters.dueDateFrom) : undefined
+              }
               onSelect={(date) => handleDateChange("dueDateFrom", date)}
               autoFocus
             />
           </PopoverContent>
         </Popover>
-      </div>
 
-      {/* Due Date To */}
-      <div className="flex flex-col gap-1.5">
-        <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-          Due Date To
-        </Label>
+        {/* Due Date To Filter */}
         <Popover>
           <PopoverTrigger asChild>
-            <Button
-              variant="outline"
+            <button
               className={cn(
-                "h-9 border-[#e2e6f0] rounded-lg bg-white text-left font-normal text-sm w-full flex items-center justify-between px-3 text-slate-700 hover:bg-slate-50 cursor-pointer shadow-none",
-                !filters.dueDateTo && "text-slate-400"
+                "h-9 px-4 rounded-lg border text-sm transition-all cursor-pointer flex items-center gap-2 bg-white font-medium whitespace-nowrap",
+                filters.dueDateTo
+                  ? "border-primary bg-primary/5 text-primary"
+                  : "border-[#e2e6f0] text-slate-700 hover:bg-[#f4f6fb]"
               )}
             >
-              <span>{formatDateString(filters.dueDateTo)}</span>
+              <span>Due To</span>
               <CalendarIcon size={14} className="text-slate-400" />
-            </Button>
+            </button>
           </PopoverTrigger>
-          <PopoverContent className="w-auto p-0 bg-white border border-[#e2e6f0]" align="start">
+          <PopoverContent
+            className="w-auto p-0 bg-white border border-[#e2e6f0] z-50 shadow-md rounded-lg"
+            align="start"
+          >
             <Calendar
               mode="single"
-              selected={filters.dueDateTo ? new Date(filters.dueDateTo) : undefined}
+              selected={
+                filters.dueDateTo ? new Date(filters.dueDateTo) : undefined
+              }
               onSelect={(date) => handleDateChange("dueDateTo", date)}
               autoFocus
             />
           </PopoverContent>
         </Popover>
       </div>
-    </aside>
+
+      {/* Active Badges Display */}
+      {activeFilterCount > 0 && (
+        <div className="flex items-center gap-2 flex-wrap mt-1">
+          <span className="text-xs text-slate-500 font-medium">
+            {activeFilterCount} active filter
+            {activeFilterCount !== 1 ? "s" : ""}:
+          </span>
+
+          {filters.status !== "all" && (
+            <Badge
+              variant="blue"
+              className="cursor-pointer hover:bg-red-50 hover:text-red-700 hover:border-red-200 transition-colors"
+              onClick={() => onFilterChange({ status: "all" })}
+            >
+              Status: {filters.status}{" "}
+              <X className="w-3 h-3 ml-1 shrink-0" />
+            </Badge>
+          )}
+
+          {filters.priority !== "all" && (
+            <Badge
+              variant="blue"
+              className="cursor-pointer hover:bg-red-50 hover:text-red-700 hover:border-red-200 transition-colors"
+              onClick={() => onFilterChange({ priority: "all" })}
+            >
+              Priority: {filters.priority}{" "}
+              <X className="w-3 h-3 ml-1 shrink-0" />
+            </Badge>
+          )}
+
+          {filters.assignedTo !== "all" && (
+            <Badge
+              variant="blue"
+              className="cursor-pointer hover:bg-red-50 hover:text-red-700 hover:border-red-200 transition-colors"
+              onClick={() => onFilterChange({ assignedTo: "all" })}
+            >
+              Assigned: {getAssigneeName(filters.assignedTo)}{" "}
+              <X className="w-3 h-3 ml-1 shrink-0" />
+            </Badge>
+          )}
+
+          {filters.createdBy !== "all" && (
+            <Badge
+              variant="blue"
+              className="cursor-pointer hover:bg-red-50 hover:text-red-700 hover:border-red-200 transition-colors"
+              onClick={() => onFilterChange({ createdBy: "all" })}
+            >
+              Creator: {getCreatorName(filters.createdBy)}{" "}
+              <X className="w-3 h-3 ml-1 shrink-0" />
+            </Badge>
+          )}
+
+          {filters.dueDateFrom && (
+            <Badge
+              variant="blue"
+              className="cursor-pointer hover:bg-red-50 hover:text-red-700 hover:border-red-200 transition-colors"
+              onClick={() => onFilterChange({ dueDateFrom: "" })}
+            >
+              From: {formatDateString(filters.dueDateFrom)}{" "}
+              <X className="w-3 h-3 ml-1 shrink-0" />
+            </Badge>
+          )}
+
+          {filters.dueDateTo && (
+            <Badge
+              variant="blue"
+              className="cursor-pointer hover:bg-red-50 hover:text-red-700 hover:border-red-200 transition-colors"
+              onClick={() => onFilterChange({ dueDateTo: "" })}
+            >
+              To: {formatDateString(filters.dueDateTo)}{" "}
+              <X className="w-3 h-3 ml-1 shrink-0" />
+            </Badge>
+          )}
+
+          <button
+            onClick={onClearFilters}
+            className="text-xs text-red-600 hover:text-red-700 font-semibold ml-2 cursor-pointer transition-colors"
+          >
+            Clear all
+          </button>
+        </div>
+      )}
+    </div>
   );
 }

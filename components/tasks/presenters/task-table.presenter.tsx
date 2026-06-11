@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Trash2, ExternalLink } from "lucide-react";
+import { Trash2, ExternalLink, Edit2 } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -21,7 +21,8 @@ export interface TaskTablePresenterProps {
   tasks:               TaskData[];
   isLoading:           boolean;
   onDeleteClick:       (id: string) => void;
-  onToggleStatus:      (id: string, currentStatus: TaskData["status"]) => void;
+  onEditClick:         (task: TaskData) => void;
+  onToggleStatus:      (id: string) => void;
   sortOrder:           "asc" | "desc";
   onToggleSort:        () => void;
   currentPage:         number;
@@ -30,12 +31,15 @@ export interface TaskTablePresenterProps {
   itemsPerPage:        number;
   onPageChange:        (page: number) => void;
   onItemsPerPageChange:(items: number) => void;
+  teamMembers?:        { id: string; name: string }[];
+  onAssignTask?:       (taskId: string, assignedToId: string | undefined) => void;
 }
 
 export function TaskTablePresenter({
   tasks,
   isLoading,
   onDeleteClick,
+  onEditClick,
   onToggleStatus,
   sortOrder,
   onToggleSort,
@@ -90,7 +94,7 @@ export function TaskTablePresenter({
                 <TableHead className="text-center">Status</TableHead>
                 <TableHead className="text-center">Assignee</TableHead>
                 <TableHead className="text-center">Lead</TableHead>
-                <TableHead className="w-[60px] text-center">Actions</TableHead>
+                <TableHead className="w-[80px] text-center">Actions</TableHead>
               </TableRow>
             </TableHeader>
 
@@ -119,7 +123,7 @@ export function TaskTablePresenter({
                         <div className="flex items-center justify-center">
                           <Checkbox
                             checked={isComplete}
-                            onCheckedChange={() => onToggleStatus(task.id, task.status)}
+                            onCheckedChange={() => onToggleStatus(task.id)}
                             aria-label="Toggle completed status"
                           />
                         </div>
@@ -186,12 +190,19 @@ export function TaskTablePresenter({
                         )}
                       </TableCell>
 
-                      {/* Delete */}
+                      {/* Actions (Edit + Delete) */}
                       <TableCell
-                        className="w-[60px] text-center"
+                        className="w-[80px] text-center"
                         onClick={(e) => e.stopPropagation()}
                       >
-                        <div className="flex items-center justify-center">
+                        <div className="flex items-center justify-center gap-1">
+                          <button
+                            onClick={() => onEditClick(task)}
+                            title="Edit Task"
+                            className="action-btn text-blue-500 hover:bg-blue-50"
+                          >
+                            <Edit2 size={15} />
+                          </button>
                           <button
                             onClick={() => onDeleteClick(task.id)}
                             title="Delete Task"

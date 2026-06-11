@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
-import { Filter, LayoutGrid, List, Plus } from "lucide-react";
+import { useState, useMemo } from "react";
+import { toast } from "sonner";
+import { LayoutGrid, List, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TaskFiltersPresenter, type TaskFilterValues } from "../presenters/task-filters.presenter";
 import { TaskFormDialogPresenter, type RelatedOption } from "../presenters/task-form-dialog.presenter";
@@ -16,6 +17,7 @@ import {
   useCreateTask,
   useUpdateTask,
   useMarkTaskDone,
+  useReopenTask,
   useDeleteTask,
   type ListTasksParams,
   type CreateTaskPayload,
@@ -47,11 +49,11 @@ export function TaskListContainer() {
   const [itemsPerPage, setItemsPerPage]   = useState(20);
   const [sortOrder, setSortOrder]         = useState<"asc" | "desc">("asc");
   const [viewMode, setViewMode]           = useState<"Table" | "Kanban">("Table");
-  const [isFilterOpen, setIsFilterOpen]   = useState(false);
   const [isFormOpen, setIsFormOpen]       = useState(false);
   const [isDeleteOpen, setIsDeleteOpen]   = useState(false);
   const [taskIdToDelete, setTaskIdToDelete] = useState<string | null>(null);
   const [draggedTaskId, setDraggedTaskId]   = useState<string | null>(null);
+  const [taskToEdit, setTaskToEdit]       = useState<TaskData | null>(null);
 
   // ── Local Kanban sections (UI only) ─────────────────────────────────────────
   const [sections, setSections] = useState<string[]>(DEFAULT_SECTIONS);
@@ -76,6 +78,7 @@ export function TaskListContainer() {
   const createTask = useCreateTask(orgId);
   const updateTask = useUpdateTask(orgId);
   const markDone   = useMarkTaskDone(orgId);
+  const reopenTask = useReopenTask(orgId);
   const deleteTask = useDeleteTask(orgId);
 
   const membersQuery = useMembers(orgId);
@@ -179,30 +182,57 @@ export function TaskListContainer() {
     setCurrentPage(1);
   };
 
+  const handleClearFilters = () => {
+    setFilters({
+      search: "",
+      status: "all",
+      priority: "all",
+      assignedTo: "all",
+      createdBy: "all",
+      dueDateFrom: "",
+      dueDateTo: "",
+    });
+    setCurrentPage(1);
+  };
+
   const handleToggleSort = () => {
     setSortOrder((prev) => (prev === "asc" ? "desc" : "asc"));
   };
 
-  const handleToggleStatus = async (id: string, currentStatus: TaskData["status"]) => {
+  const handleToggleStatus = async (id: string) => {
     const task = allTasks.find((t) => t.id === id);
     if (!task) return;
 
-    if (task.status !== "completed") {
-      try {
+    if (!task.lead_id) {
+      toast.error("Task has no associated lead");
+      return;
+    }
+
+    try {
+      if (task.status === "completed") {
+        // Reopen the task
+        await reopenTask.mutateAsync({ taskId: id, leadId: task.lead_id });
+      } else {
+        // Mark as done
         await markDone.mutateAsync({ taskId: id, leadId: task.lead_id });
-      } catch (error) {
-        console.error("Failed to mark task as done:", error);
       }
+    } catch (error) {
+      console.error("Failed to toggle task status:", error);
+      // Toast error is handled by the mutation
     }
   };
 
   const handleAssignTask = async (
     taskId:         string,
-    assignedToId:   string | undefined,
-    assignedToName: string | undefined
+    assignedToId:   string | undefined
   ) => {
     const task = allTasks.find((t) => t.id === taskId);
     if (!task) return;
+
+    if (!task.lead_id) {
+      toast.error("Task has no associated lead");
+      return;
+    }
 
     try {
       await updateTask.mutateAsync({
@@ -212,6 +242,7 @@ export function TaskListContainer() {
       });
     } catch (error) {
       console.error("Failed to assign task:", error);
+      // Toast error is handled by the mutation
     }
   };
 
@@ -219,14 +250,21 @@ export function TaskListContainer() {
     const task = allTasks.find((t) => t.id === taskId);
     if (!task) return;
 
-    if (newStatus === "completed" && task.status !== "completed") {
-      try {
-        await markDone.mutateAsync({ taskId, leadId: task.lead_id });
-      } catch (error) {
-        console.error("Failed to move task:", error);
-      }
+    if (!task.lead_id) {
+      toast.error("Task has no associated lead");
+      return;
     }
-    // TODO: handle reopen when drag-to-pending is needed
+
+    try {
+      if (newStatus === "completed" && task.status !== "completed") {
+        await markDone.mutateAsync({ taskId, leadId: task.lead_id });
+      } else if (newStatus === "pending" && task.status === "completed") {
+        await reopenTask.mutateAsync({ taskId, leadId: task.lead_id });
+      }
+    } catch (error) {
+      console.error("Failed to move task:", error);
+      // Toast error is handled by the mutation
+    }
   };
 
   // Reorder is UI-only — not persisted to API
@@ -243,10 +281,18 @@ export function TaskListContainer() {
     const task = allTasks.find((t) => t.id === taskIdToDelete);
     if (!task) return;
 
+    if (!task.lead_id) {
+      toast.error("Task has no associated lead");
+      setIsDeleteOpen(false);
+      setTaskIdToDelete(null);
+      return;
+    }
+
     try {
       await deleteTask.mutateAsync({ taskId: taskIdToDelete, leadId: task.lead_id });
     } catch (error) {
       console.error("Failed to delete task:", error);
+      // Toast error is handled by the mutation
     }
 
     setIsDeleteOpen(false);
@@ -254,11 +300,46 @@ export function TaskListContainer() {
   };
 
   const handleFormSubmit = async (payload: CreateTaskPayload, leadId: string) => {
+    if (!leadId) {
+      toast.error("Please select a lead to associate with this task");
+      return;
+    }
+
     try {
-      await createTask.mutateAsync(payload);
+      if (taskToEdit) {
+        // Update existing task
+        await updateTask.mutateAsync({
+          taskId: taskToEdit.id,
+          leadId: leadId,
+          payload: {
+            title: payload.title,
+            description: payload.description,
+            due_at: payload.due_at,
+            priority: payload.priority,
+            assigned_to: payload.assigned_to,
+          },
+        });
+      } else {
+        // Create new task
+        await createTask.mutateAsync(payload);
+      }
       setIsFormOpen(false);
+      setTaskToEdit(null);
     } catch (error) {
-      console.error("Failed to create task:", error);
+      console.error("Failed to save task:", error);
+      // Toast error is handled by the mutation
+    }
+  };
+
+  const handleEditTaskClick = (task: TaskData) => {
+    setTaskToEdit(task);
+    setIsFormOpen(true);
+  };
+
+  const handleFormOpenChange = (open: boolean) => {
+    setIsFormOpen(open);
+    if (!open) {
+      setTaskToEdit(null);
     }
   };
 
@@ -274,138 +355,128 @@ export function TaskListContainer() {
 
   return (
     <div className="flex flex-col gap-6 w-full">
-      {/* Title Row */}
-      <div className="w-full flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div className="flex-1">
-          <h1 className="text-3xl font-bold tracking-tight text-gray-900">Tasks</h1>
-          <p className="text-gray-500 mt-1">Tasks by status - Sort by column</p>
-        </div>
-        <Button
-          onClick={() => setIsFormOpen(true)}
-          className="bg-black hover:bg-zinc-800 text-white font-semibold text-sm h-9 rounded-lg flex items-center gap-1.5 cursor-pointer shadow-sm border-none shrink-0"
-        >
-          <Plus className="h-4 w-4" />
-          Create Task
-        </Button>
-      </div>
+      {/* Tasks Table/Kanban with Integrated Toolbar */}
+      <div className="bg-white border border-[#e2e6f0] overflow-hidden shadow-sm">
+        {/* Toolbar (Tabs + Filters + View Switcher) */}
+        <div className="p-5 border-b border-border bg-white space-y-4">
+          {/* Tabs + View Switcher + Create Button Row */}
+          <div className="flex items-center justify-between gap-4">
+            {/* Tabs */}
+            <div className="flex items-center gap-1 bg-slate-50 p-1 rounded-xl">
+              {(["All Tasks", "My Tasks", "Overdue", "Today"] as const).map((tab) => {
+                const isActive = activeTab === tab;
+                return (
+                  <button
+                    key={tab}
+                    onClick={() => {
+                      setActiveTab(tab);
+                      setCurrentPage(1);
+                    }}
+                    className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition-all cursor-pointer ${
+                      isActive
+                        ? "bg-white text-slate-900 shadow-sm"
+                        : "text-slate-500 hover:text-slate-800"
+                    }`}
+                  >
+                    {tab}
+                  </button>
+                );
+              })}
+            </div>
 
-      {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-[#e2e6f0] p-3 rounded-2xl shadow-sm">
-        {/* Tabs */}
-        <div className="flex items-center gap-1 bg-slate-50 p-1 rounded-xl">
-          {(["All Tasks", "My Tasks", "Overdue", "Today"] as const).map((tab) => {
-            const isActive = activeTab === tab;
-            return (
-              <button
-                key={tab}
-                onClick={() => { setActiveTab(tab); setCurrentPage(1); }}
-                className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition-all cursor-pointer ${
-                  isActive
-                    ? "bg-white text-slate-900 shadow-sm"
-                    : "text-slate-500 hover:text-slate-800"
-                }`}
+            {/* Right side: View Switcher + Create Button */}
+            <div className="flex items-center gap-3 shrink-0">
+              {/* View Switcher */}
+              <div className="border border-[#e2e6f0] rounded-lg p-0.5 flex items-center bg-slate-50/50 h-9">
+                <button
+                  onClick={() => setViewMode("Kanban")}
+                  className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer h-full border ${
+                    viewMode === "Kanban"
+                      ? "bg-white text-slate-900 shadow-sm border-slate-200/40"
+                      : "text-slate-600 hover:text-slate-900 border-transparent"
+                  }`}
+                  title="Kanban View"
+                >
+                  <LayoutGrid className="h-3.5 w-3.5" /> Kanban
+                </button>
+                <button
+                  onClick={() => setViewMode("Table")}
+                  className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer h-full border ${
+                    viewMode === "Table"
+                      ? "bg-white text-slate-900 shadow-sm border-slate-200/40"
+                      : "text-slate-600 hover:text-slate-900 border-transparent"
+                  }`}
+                  title="Table View"
+                >
+                  <List className="h-3.5 w-3.5" /> Table
+                </button>
+              </div>
+
+              {/* Create Task Button */}
+              <Button
+                onClick={() => setIsFormOpen(true)}
+                className="bg-black hover:bg-zinc-800 text-white font-semibold text-sm h-9 rounded-lg flex items-center gap-1.5 cursor-pointer shadow-sm border-none"
               >
-                {tab}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Right controls */}
-        <div className="flex items-center gap-3 shrink-0">
-          <button
-            onClick={() => setIsFilterOpen((prev) => !prev)}
-            className={`h-9 px-4 rounded-lg border text-sm font-semibold transition-all flex items-center gap-2 cursor-pointer ${
-              isFilterOpen
-                ? "border-primary bg-primary/5 text-primary"
-                : "border-[#e2e6f0] bg-white text-slate-500 hover:bg-slate-50"
-            }`}
-          >
-            <Filter className="h-4 w-4" />
-            Filter
-          </button>
-
-          <div className="h-6 w-[1px] bg-slate-200" />
-
-          <div className="border border-[#e2e6f0] rounded-lg p-0.5 flex items-center bg-slate-50/50 h-9">
-            <button
-              onClick={() => setViewMode("Kanban")}
-              className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer h-full border ${
-                viewMode === "Kanban"
-                  ? "bg-white text-slate-900 shadow-sm border-slate-200/40"
-                  : "text-slate-600 hover:text-slate-900 border-transparent"
-              }`}
-            >
-              <LayoutGrid className="h-3.5 w-3.5" /> Kanban
-            </button>
-            <button
-              onClick={() => setViewMode("Table")}
-              className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer h-full border ${
-                viewMode === "Table"
-                  ? "bg-white text-slate-900 shadow-sm border-slate-200/40"
-                  : "text-slate-600 hover:text-slate-900 border-transparent"
-              }`}
-            >
-              <List className="h-3.5 w-3.5" /> Table
-            </button>
+                <Plus className="h-4 w-4" />
+                Create Task
+              </Button>
+            </div>
           </div>
-        </div>
-      </div>
 
-      {/* Main workspace */}
-      <div className="flex flex-col md:flex-row gap-5 items-start">
-        {isFilterOpen && (
+          {/* Filters Row */}
           <TaskFiltersPresenter
             filters={filters}
             onFilterChange={handleFilterChange}
             teamMembers={teamMembers}
-            onClose={() => setIsFilterOpen(false)}
+            onClearFilters={handleClearFilters}
+          />
+        </div>
+
+        {/* Table or Kanban Content */}
+        {viewMode === "Table" ? (
+          <TaskTablePresenter
+            tasks={paginatedTasks}
+            isLoading={isLoading}
+            onDeleteClick={handleDeleteTaskClick}
+            onEditClick={handleEditTaskClick}
+            onToggleStatus={handleToggleStatus}
+            sortOrder={sortOrder}
+            onToggleSort={handleToggleSort}
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalItems={filteredTasks.length}
+            itemsPerPage={itemsPerPage}
+            onPageChange={setCurrentPage}
+            onItemsPerPageChange={setItemsPerPage}
+          />
+        ) : (
+          <TaskKanbanPresenter
+            tasks={allTasks}
+            filteredTasks={filteredTasks}
+            draggedTaskId={draggedTaskId}
+            onDragStart={handleDragStart}
+            onDragEnd={handleDragEnd}
+            onTaskMove={handleTaskMove}
+            onDeleteClick={handleDeleteTaskClick}
+            onEditClick={handleEditTaskClick}
+            onToggleStatus={handleToggleStatus}
+            teamMembers={teamMembers}
+            onAssignTask={handleAssignTask}
+            onReorderTasks={handleReorderTasks}
+            sections={sections}
+            onAddSection={addSection}
           />
         )}
-
-        <div className="flex-1 w-full min-w-0">
-          {viewMode === "Table" ? (
-            <TaskTablePresenter
-              tasks={paginatedTasks}
-              isLoading={isLoading}
-              onDeleteClick={handleDeleteTaskClick}
-              onToggleStatus={handleToggleStatus}
-              sortOrder={sortOrder}
-              onToggleSort={handleToggleSort}
-              currentPage={currentPage}
-              totalPages={totalPages}
-              totalItems={filteredTasks.length}
-              itemsPerPage={itemsPerPage}
-              onPageChange={setCurrentPage}
-              onItemsPerPageChange={setItemsPerPage}
-            />
-          ) : (
-            <TaskKanbanPresenter
-              tasks={allTasks}
-              filteredTasks={filteredTasks}
-              draggedTaskId={draggedTaskId}
-              onDragStart={handleDragStart}
-              onDragEnd={handleDragEnd}
-              onTaskMove={handleTaskMove}
-              onDeleteClick={handleDeleteTaskClick}
-              onToggleStatus={handleToggleStatus}
-              teamMembers={teamMembers}
-              onAssignTask={handleAssignTask}
-              onReorderTasks={handleReorderTasks}
-              sections={sections}
-              onAddSection={addSection}
-            />
-          )}
-        </div>
       </div>
 
       <TaskFormDialogPresenter
         isOpen={isFormOpen}
-        onOpenChange={setIsFormOpen}
+        onOpenChange={handleFormOpenChange}
         onSubmit={handleFormSubmit}
-        isSubmitting={createTask.isCreating}
+        isSubmitting={createTask.isCreating || updateTask.isUpdating}
         relatedOptions={relatedOptions}
         teamMembers={teamMembers}
+        taskToEdit={taskToEdit}
       />
 
       <TaskDeleteDialogPresenter
