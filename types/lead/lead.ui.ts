@@ -344,12 +344,15 @@ export function toUILeadTask(t: LeadTaskData): UILeadTask {
 export function toUILeadDetail(lead: LeadDetailData): UILeadDetail {
   const withNullNotes: LeadWithProductsData = { ...lead, notes: null };
   const base = toUILeadWithProducts(withNullNotes);
+  const reminders = Array.isArray(lead.reminders)
+    ? lead.reminders
+    : lead.reminders?.rows ?? [];
 
   return {
     ...base,
     notes:               (lead.notes || []).map(toUILeadNote),
     tags:                (lead.tags || []).map(toUILeadTag),
-    reminders:           (lead.reminders || []).map(toUILeadReminder),
+    reminders:           reminders.map(toUILeadReminder),
     tasks:               (lead.tasks?.rows || []).map(toUILeadTask),  // tasks is { rows: [], total: N }
     activities:          (lead.activities || []).map(toUILeadActivity),
     activity_pagination: lead.activity_pagination || { total: 0, page: 1, limit: 10, total_pages: 1, has_next: false, has_prev: false },

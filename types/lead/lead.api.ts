@@ -165,7 +165,7 @@ export interface LeadWithProductsData extends LeadData {
 export interface LeadDetailData extends Omit<LeadWithProductsData, "notes"> {
   notes:               LeadNoteData[];
   tags:                LeadTagData[];          // proper tag shape
-  reminders:           LeadReminderData[];
+  reminders:           LeadReminderData[] | { rows: LeadReminderData[]; total: number };
   tasks:               { rows: LeadTaskData[]; total: number }; // API returns paginated object, NOT a flat array
   activities:          LeadActivityData[];
   activity_pagination: PaginationData;
