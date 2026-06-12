@@ -3,10 +3,8 @@
 import React from "react";
 import { Plus, LayoutGrid, List } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DEAL_TABS, type DealTab } from "@/types";
 
-export const DEAL_TABS = ["All", "Open", "Won", "Lost"] as const;
-
-export type DealTab = (typeof DEAL_TABS)[number];
 export type DealTabCounts = Record<DealTab, number>;
 
 interface DealHeaderPresenterProps {
@@ -20,7 +18,9 @@ interface DealHeaderPresenterProps {
 
 const TAB_COUNT_COLORS: Record<DealTab, string> = {
   All: "bg-[#60a5fa] text-white",
-  Open: "bg-[#4ade80] text-white",
+  New: "bg-[#4ade80] text-white",
+  Proposal: "bg-[#f59e0b] text-white",
+  Negotiation: "bg-[#a78bfa] text-white",
   Won: "bg-[#34d399] text-white",
   Lost: "bg-[#64748b] text-white",
 };

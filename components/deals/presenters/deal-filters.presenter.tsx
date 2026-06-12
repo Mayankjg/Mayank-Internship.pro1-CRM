@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Search } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,133 +10,152 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import type { TeamMember } from "@/components/leads/presenters/lead-assign-dropdown.presenter";
+import { DEAL_STAGE_LABELS, type DealStage } from "@/types";
 
-interface PipelineOption {
+interface FilterOption {
   id: string;
   name: string;
-}
-
-interface StageOption {
-  id: string;
-  name: string;
+  meta?: string;
 }
 
 interface DealFiltersPresenterProps {
   searchQuery: string;
   onSearchChange: (val: string) => void;
-  pipelineFilter: string;
-  onPipelineChange: (val: string) => void;
   stageFilter: string;
   onStageChange: (val: string) => void;
-  showDeleted: boolean;
-  onShowDeletedChange: (val: boolean) => void;
-  stages: StageOption[];
-  pipelines: PipelineOption[];
+  assignedFilter: string;
+  onAssignedChange: (val: string) => void;
+  productFilter: string;
+  onProductChange: (val: string) => void;
+  onClearFilters: () => void;
+  stages: readonly DealStage[];
+  assignedToOptions: TeamMember[];
+  productOptions: FilterOption[];
 }
 
 export function DealFiltersPresenter({
   searchQuery,
   onSearchChange,
-  pipelineFilter,
-  onPipelineChange,
   stageFilter,
   onStageChange,
-  showDeleted,
-  onShowDeletedChange,
+  assignedFilter,
+  onAssignedChange,
+  productFilter,
+  onProductChange,
+  onClearFilters,
   stages,
-  pipelines,
+  assignedToOptions,
+  productOptions,
 }: DealFiltersPresenterProps) {
-  const selectedPipeline = pipelines.find((pipe) => pipe.id === pipelineFilter);
-  const selectedStage = stages.find((stage) => stage.id === stageFilter);
+  const selectedStageLabel = stageFilter !== "all"
+    ? DEAL_STAGE_LABELS[stageFilter as DealStage]
+    : undefined;
+  const selectedAssignee = assignedFilter === "unassigned"
+    ? { name: "Unassigned" }
+    : assignedToOptions.find((member) => member.id === assignedFilter);
+  const selectedProduct = productOptions.find((product) => product.id === productFilter);
+  const hasActiveFilters =
+    stageFilter !== "all" ||
+    assignedFilter !== "all" ||
+    productFilter !== "all";
 
   return (
     <div className="flex gap-2 flex-wrap items-center">
-      <div className="flex items-center gap-2 border border-[#e2e6f0] bg-white rounded-lg px-3 h-9 flex-1 min-w-[220px]">
+      <div className="flex items-center gap-2 border border-[#e2e6f0] bg-white rounded-lg px-3 h-9 flex-1 min-w-55">
         <Search size={16} className="text-[#000000]" />
         <input
-          placeholder="Search by title..."
+          placeholder="Search by title, contact..."
           value={searchQuery}
-          onChange={(e) => onSearchChange(e.target.value)}
+          onChange={(event) => onSearchChange(event.target.value)}
           className="bg-transparent outline-none text-sm w-full"
         />
       </div>
 
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <button
-            className={cn(
-              "h-9 px-4 rounded-lg border text-sm transition-all cursor-pointer flex items-center gap-2",
-              pipelineFilter
-                ? "border-primary bg-primary/5 text-primary font-medium"
-                : "border-[#e2e6f0] bg-white text-[#000000] hover:bg-[#f4f6fb]"
-            )}
-          >
-            {selectedPipeline?.name || "Pipeline"}
-            {pipelineFilter && (
-              <Badge variant="blue" className="ml-1 h-5 min-w-5 px-1.5">
-                1
-              </Badge>
-            )}
-            <span className="ml-1">▾</span>
-          </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="w-48">
-          {pipelines.length > 0 ? (
-            pipelines.map((pipe) => (
-              <DropdownMenuItem key={pipe.id} onClick={() => onPipelineChange(pipe.id)}>
-                {pipe.name}
-              </DropdownMenuItem>
-            ))
-          ) : (
-            <div className="px-2 py-3 text-xs text-muted-foreground text-center">
-              No pipelines available
-            </div>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
-
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <button
-            className={cn(
-              "h-9 px-4 rounded-lg border text-sm transition-all cursor-pointer flex items-center gap-2",
-              stageFilter !== "all"
-                ? "border-primary bg-primary/5 text-primary font-medium"
-                : "border-[#e2e6f0] bg-white text-[#000000] hover:bg-[#f4f6fb]"
-            )}
-          >
-            {selectedStage?.name || "Stage"}
-            {stageFilter !== "all" && (
-              <Badge variant="blue" className="ml-1 h-5 min-w-5 px-1.5">
-                1
-              </Badge>
-            )}
-            <span className="ml-1">▾</span>
-          </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="w-48">
-          <DropdownMenuItem onClick={() => onStageChange("all")}>
-            All Stages
+      <FilterDropdown label="Stage" selectedLabel={selectedStageLabel} isActive={stageFilter !== "all"}>
+        <DropdownMenuItem onClick={() => onStageChange("all")}>All Stages</DropdownMenuItem>
+        {stages.map((stage) => (
+          <DropdownMenuItem key={stage} onClick={() => onStageChange(stage)}>
+            {DEAL_STAGE_LABELS[stage]}
           </DropdownMenuItem>
-          {stages.map((stage) => (
-            <DropdownMenuItem key={stage.id} onClick={() => onStageChange(stage.id)}>
-              {stage.name}
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
+        ))}
+      </FilterDropdown>
 
-      <button
-        onClick={() => onShowDeletedChange(!showDeleted)}
-        className={cn(
-          "h-9 px-4 rounded-lg border text-sm transition-all cursor-pointer",
-          showDeleted
-            ? "border-primary bg-primary/5 text-primary font-medium"
-            : "border-[#e2e6f0] bg-white text-[#000000] hover:bg-[#f4f6fb]"
+      <FilterDropdown label="Assigned To" selectedLabel={selectedAssignee?.name} isActive={assignedFilter !== "all"}>
+        <DropdownMenuItem onClick={() => onAssignedChange("all")}>All Assignees</DropdownMenuItem>
+        <DropdownMenuItem onClick={() => onAssignedChange("unassigned")}>Unassigned</DropdownMenuItem>
+        {assignedToOptions.map((member) => (
+          <DropdownMenuItem key={member.id} onClick={() => onAssignedChange(member.id)}>
+            <span className="flex flex-col">
+              <span>{member.name}</span>
+              {member.role && <span className="text-xs text-muted-foreground">{member.role}</span>}
+            </span>
+          </DropdownMenuItem>
+        ))}
+      </FilterDropdown>
+
+      <FilterDropdown label="Product" selectedLabel={selectedProduct?.name} isActive={productFilter !== "all"}>
+        <DropdownMenuItem onClick={() => onProductChange("all")}>All Products</DropdownMenuItem>
+        {productOptions.length > 0 ? (
+          productOptions.map((product) => (
+            <DropdownMenuItem key={product.id} onClick={() => onProductChange(product.id)}>
+              <span className="flex flex-col">
+                <span>{product.name}</span>
+                {product.meta && <span className="text-xs text-muted-foreground">{product.meta}</span>}
+              </span>
+            </DropdownMenuItem>
+          ))
+        ) : (
+          <div className="px-2 py-3 text-xs text-muted-foreground text-center">
+            No products available
+          </div>
         )}
-      >
-        Deleted
-      </button>
+      </FilterDropdown>
+
+      {hasActiveFilters && (
+        <button
+          onClick={onClearFilters}
+          className="h-9 px-3 rounded-lg border border-[#e2e6f0] bg-white text-sm text-slate-600 hover:bg-[#f4f6fb] cursor-pointer"
+        >
+          Clear
+        </button>
+      )}
     </div>
+  );
+}
+
+function FilterDropdown({
+  label,
+  selectedLabel,
+  isActive,
+  children,
+}: {
+  label: string;
+  selectedLabel?: string;
+  isActive: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          className={cn(
+            "h-9 px-4 rounded-lg border text-sm transition-all cursor-pointer flex items-center gap-2",
+            isActive
+              ? "border-primary bg-primary/5 text-primary font-medium"
+              : "border-[#e2e6f0] bg-white text-[#000000] hover:bg-[#f4f6fb]",
+          )}
+        >
+          <span className="max-w-32 truncate">{selectedLabel ?? label}</span>
+          {isActive && (
+            <Badge variant="blue" className="ml-1 h-5 min-w-5 px-1.5">1</Badge>
+          )}
+          <ChevronDown size={14} className="ml-1" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="w-56">
+        {children}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

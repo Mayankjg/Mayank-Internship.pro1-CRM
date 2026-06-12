@@ -3,69 +3,149 @@
 import React, { useState, useMemo } from "react";
 import { toast } from "sonner";
 import { DragEndEvent, DragStartEvent } from "@dnd-kit/core";
-import { DEFAULT_DEAL_STAGES, type Deal } from "@/types/deal";
-import { DealHeaderPresenter, type DealTab } from "../presenters/deal-header.presenter";
+import type { UIDeal } from "@/types";
+import {
+  DEAL_STAGE,
+  DEAL_STAGES,
+  DEAL_TAB,
+  DEAL_TABS,
+  DEAL_TAB_STAGE,
+  type DealStage,
+  type DealTab,
+  type DealTabCounts as ApiDealTabCounts,
+} from "@/types";
+import { DealHeaderPresenter } from "../presenters/deal-header.presenter";
 import { DealFiltersPresenter } from "../presenters/deal-filters.presenter";
 import { DealTablePresenter } from "../presenters/deal-table.presenter";
 import { DealKanbanPresenter } from "../presenters/deal-kanban.presenter";
-import { DealFormDialogPresenter } from "../presenters/deal-form-dialog.presenter";
+import { StatCardPresenter } from "../presenters/stat-card.presenter";
+import {
+  DealFormDialogPresenter,
+  type DealProductRowValue,
+} from "../presenters/deal-form-dialog.presenter";
 import { DealDeleteDialogPresenter } from "../presenters/deal-delete-dialog.presenter";
 
 import { useOrgStore } from "@/stores/org-store";
+import { useMembers } from "@/hooks/use-member";
+import { useProducts } from "@/hooks/use-product";
+import type { TeamMember } from "@/components/leads/presenters/lead-assign-dropdown.presenter";
 import {
   useDeals,
   useCreateDeal,
   useUpdateDeal,
-  useUpdateDealStage,
+  useChangeDealStage,
   useDeleteDeal,
 } from "@/hooks/use-deal";
 
+const DEAL_TAB_META: Record<DealTab, { color: string; icon: string }> = {
+  [DEAL_TAB.ALL]:         { color: "bg-green-100",  icon: "handshake" },
+  [DEAL_TAB.NEW]:         { color: "bg-blue-100",   icon: "activity" },
+  [DEAL_TAB.PROPOSAL]:    { color: "bg-yellow-100", icon: "circle-dollar-sign" },
+  [DEAL_TAB.NEGOTIATION]: { color: "bg-purple-100", icon: "circle-dollar-sign" },
+  [DEAL_TAB.WON]:         { color: "bg-orange-100", icon: "trophy" },
+  [DEAL_TAB.LOST]:        { color: "bg-red-100",    icon: "x-circle" },
+};
+
+const getDealTabCount = (tab: DealTab, counts?: ApiDealTabCounts | null) => {
+  switch (tab) {
+    case DEAL_TAB.ALL:
+      return counts?.all ?? 0;
+    case DEAL_TAB.NEW:
+      return counts?.new ?? 0;
+    case DEAL_TAB.PROPOSAL:
+      return counts?.proposal ?? 0;
+    case DEAL_TAB.NEGOTIATION:
+      return counts?.negotiation ?? 0;
+    case DEAL_TAB.WON:
+      return counts?.won ?? 0;
+    case DEAL_TAB.LOST:
+      return counts?.lost ?? 0;
+  }
+
+  return 0;
+};
+
 export function DealListContainer() {
-  // Get active organization
   const activeOrg = useOrgStore((state) => state.activeOrg);
   const orgId = activeOrg?.id || "";
 
-  // View mode state
-  const [viewMode, setViewMode] = useState<"kanban" | "table">("table");
-  const [activeTab, setActiveTab] = useState<DealTab>("All");
+  const [viewMode, setViewMode]   = useState<"kanban" | "table">("table");
+  const [activeTab, setActiveTab] = useState<DealTab>(DEAL_TAB.ALL);
 
-  // Static stages (no API fetch)
-  const stages = DEFAULT_DEAL_STAGES;
+  const { data: dealsData, isLoading: isDealsLoading } = useDeals(orgId);
+  const baseDeals = useMemo(() => dealsData?.deals ?? [], [dealsData?.deals]);
+  const [optimisticStages, setOptimisticStages] = useState<Record<string, DealStage>>({});
+  const deals = useMemo(
+    () => baseDeals.map((deal) => ({
+      ...deal,
+      stage: optimisticStages[deal.id] ?? deal.stage,
+    })),
+    [baseDeals, optimisticStages],
+  );
 
-  // Fetch deals from API
-  const { data: dealsData = [], isLoading: isDealsLoading } = useDeals(orgId, undefined, stages);
+  const membersQuery = useMembers(orgId);
+  const teamMembers: TeamMember[] = useMemo(
+    () => (membersQuery.data?.members ?? []).map((member) => ({
+      id: member.user.id,
+      name: member.user.name,
+      role: member.role.name,
+    })),
+    [membersQuery.data?.members],
+  );
 
+  const productsQuery = useProducts(orgId);
+  const productOptions = useMemo(
+    () => (productsQuery.data?.products ?? []).map((product) => ({
+      id: product.id,
+      name: product.name,
+      price: product.price.toString(),
+      currency: product.currency,
+    })),
+    [productsQuery.data?.products],
+  );
 
-  // Extract contacts from deals data for Add/Edit Form
+  const dealProductOptions = useMemo(
+    () => productOptions.map((product) => ({
+      id: product.id,
+      name: product.name,
+      meta: `${product.currency} ${product.price}`,
+    })),
+    [productOptions],
+  );
+
   const contactsList = useMemo(() => {
-    const uniqueContactsMap = new Map<string, string>();
-    for (const deal of dealsData) {
-      if (deal.contactId) {
-        uniqueContactsMap.set(deal.contactId, deal.contact || "Unnamed Contact");
+    const map = new Map<string, string>();
+    for (const deal of deals) {
+      if (deal.contact_id) {
+        map.set(deal.contact_id, deal.contact_name ?? "Unnamed Contact");
       }
     }
-    return Array.from(uniqueContactsMap.entries()).map(([id, name]) => ({
-      id,
-      name,
+    return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
+  }, [deals]);
+
+  const tabCounts = useMemo(
+    () => Object.fromEntries(
+      DEAL_TABS.map((tab) => [tab, getDealTabCount(tab, dealsData?.tab_counts)]),
+    ) as Record<DealTab, number>,
+    [dealsData?.tab_counts],
+  );
+
+  const stats = useMemo(() => {
+    const counts = dealsData?.tab_counts;
+
+    return DEAL_TABS.map((tab) => ({
+      title:  tab,
+      value:  getDealTabCount(tab, counts).toString(),
+      change: "0",
+      ...DEAL_TAB_META[tab],
     }));
-  }, [dealsData]);
+  }, [dealsData?.tab_counts]);
 
-  const deals = dealsData;
+  const createDealMutation    = useCreateDeal(orgId);
+  const updateDealMutation    = useUpdateDeal(orgId);
+  const changeStageMutation   = useChangeDealStage(orgId);
+  const deleteDealMutation    = useDeleteDeal(orgId);
 
-  const tabCounts = useMemo(() => ({
-    All: deals.length,
-    Open: deals.filter((deal) => deal.status === "OPEN").length,
-    Won: deals.filter((deal) => deal.status === "WON").length,
-    Lost: deals.filter((deal) => deal.status === "LOST").length,
-  }), [deals]);
-
-  // CRUD Mutations
-  const createDealMutation = useCreateDeal(orgId);
-  const updateDealMutation = useUpdateDeal(orgId);
-  const updateDealStageMutation = useUpdateDealStage(orgId);
-  const deleteDealMutation = useDeleteDeal(orgId);
-
-  // Drag and Drop States
   const [draggedDealId, setDraggedDealId] = useState<string | null>(null);
 
   const handleDragStart = (event: DragStartEvent) => {
@@ -78,111 +158,124 @@ export function DealListContainer() {
     if (!over) return;
 
     const dealId = String(active.id);
-    const overId = String(over.id);
+    const overId  = String(over.id);
 
-    // Check if dropping directly onto a stage column
-    const isStage = stages.some((s) => String(s.id) === overId);
+    const isStage = DEAL_STAGES.includes(overId as DealStage);
 
     if (isStage) {
-      const matchedStage = stages.find((s) => String(s.id) === overId);
-      if (matchedStage) {
-        await moveDealStage(dealId, String(matchedStage.id));
-      }
+      await moveDealStage(dealId, overId as DealStage);
     } else {
-      // Dropped onto another deal card. Find that target deal's stage.
-      const targetDeal = deals.find((d) => String(d.id) === overId);
+      const targetDeal = deals.find((d) => d.id === overId);
       if (targetDeal) {
-        await moveDealStage(dealId, targetDeal.stageId || "");
+        await moveDealStage(dealId, targetDeal.stage);
       }
     }
   };
 
-  // Move stage handler via API
-  const moveDealStage = async (dealId: string, newStageId: string) => {
-    if (!newStageId) return;
-    const matchedStage = stages.find((s) => String(s.id) === String(newStageId));
-    const stageName = matchedStage ? matchedStage.name.toLowerCase() : "";
+  const moveDealStage = async (dealId: string, stage: DealStage) => {
+    const deal = deals.find((item) => item.id === dealId);
+
+    if (!deal || deal.stage === stage) return;
+
+    const previousStage = optimisticStages[dealId];
+    setOptimisticStages((currentStages) => ({ ...currentStages, [dealId]: stage }));
 
     try {
-      await updateDealStageMutation.mutateAsync({
-        id: dealId,
-        payload: { 
-          stage_id: newStageId,
-          stage: stageName,
-        },
-      });
+      await changeStageMutation.mutateAsync({ dealId, payload: { stage } });
     } catch (err) {
+      setOptimisticStages((currentStages) => {
+        const nextStages = { ...currentStages };
+        if (previousStage) {
+          nextStages[dealId] = previousStage;
+        } else {
+          delete nextStages[dealId];
+        }
+        return nextStages;
+      });
       console.error("Failed to update deal stage:", err);
     }
   };
 
-  // Filters State
   const [searchQuery, setSearchQuery] = useState("");
   const [stageFilter, setStageFilter] = useState("all");
-  const [showDeleted, setShowDeleted] = useState(false);
+  const [assignedFilter, setAssignedFilter] = useState("all");
+  const [productFilter, setProductFilter] = useState("all");
 
-  // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(20);
 
-  // Table Row Selection State
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
-  // Modal Dialogs States
   const [isAddEditOpen, setIsAddEditOpen] = useState(false);
-  const [currentDeal, setCurrentDeal] = useState<Deal | null>(null);
+  const [currentDeal, setCurrentDeal]     = useState<UIDeal | null>(null);
 
-  // Form Field States
-  const [formTitle, setFormTitle] = useState("");
-  const [formAmount, setFormAmount] = useState(0);
-  const [formContact, setFormContact] = useState("none");
-  const [formActivity, setFormActivity] = useState("");
-  const [formStage, setFormStage] = useState("");
+  const [formTitle,       setFormTitle]       = useState("");
+  const [formAmount,      setFormAmount]      = useState("");
+  const [formCurrency,    setFormCurrency]    = useState("INR");
+  const [formProbability, setFormProbability] = useState("");
+  const [formCloseDate,   setFormCloseDate]   = useState("");
+  const [formContact,     setFormContact]     = useState("none");
+  const [formAssignedTo,  setFormAssignedTo]  = useState("unassigned");
+  const [formNotes,       setFormNotes]       = useState("");
+  const [formStage,       setFormStage]       = useState<DealStage>(DEAL_STAGE.NEW);
+  const [formLostReason,  setFormLostReason]  = useState("");
+  const [formProducts,    setFormProducts]    = useState<DealProductRowValue[]>([]);
 
-  // Delete dialog State
-  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
-  const [deleteDealId, setDeleteDealId] = useState<string | null>(null);
+  const [isDeleteOpen,   setIsDeleteOpen]   = useState(false);
+  const [deleteDealId,   setDeleteDealId]   = useState<string | null>(null);
 
-  // Filtered Deals calculation
   const filteredDeals = useMemo(() => {
     return deals.filter((deal) => {
-      // Deleted filter
-      if (deal.deleted !== showDeleted) return false;
-
       const matchesTab =
-        activeTab === "All" ||
-        deal.status === activeTab.toUpperCase();
+        activeTab === DEAL_TAB.ALL ||
+        deal.stage === DEAL_TAB_STAGE[activeTab];
 
-      // Search filter: matches title or contact name
       const matchesSearch =
         deal.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        deal.contact.toLowerCase().includes(searchQuery.toLowerCase());
+        (deal.contact_name ?? "").toLowerCase().includes(searchQuery.toLowerCase());
 
-      // Stage filter
       const matchesStage =
-        stageFilter === "all" ||
-        String(deal.stageId) === String(stageFilter);
+        stageFilter === "all" || deal.stage === stageFilter;
 
-      return matchesTab && matchesSearch && matchesStage;
+      const matchesAssigned =
+        assignedFilter === "all" ||
+        (assignedFilter === "unassigned" ? !deal.assigned_to : deal.assigned_to === assignedFilter);
+
+      const matchesProduct =
+        productFilter === "all" ||
+        deal.products.some((product) => product.product_id === productFilter);
+
+      return matchesTab &&
+        matchesSearch &&
+        matchesStage &&
+        matchesAssigned &&
+        matchesProduct;
     });
-  }, [activeTab, deals, searchQuery, stageFilter, showDeleted]);
+  }, [
+    activeTab,
+    assignedFilter,
+    deals,
+    productFilter,
+    searchQuery,
+    stageFilter,
+  ]);
 
-  // Paginated Deals slice
-  const totalRows = filteredDeals.length;
-  const totalPages = Math.ceil(totalRows / rowsPerPage) || 1;
+  const clearDealFilters = () => {
+    setStageFilter("all");
+    setAssignedFilter("all");
+    setProductFilter("all");
+    setCurrentPage(1);
+  };
+
+  const totalRows      = filteredDeals.length;
+  const totalPages     = Math.ceil(totalRows / rowsPerPage) || 1;
   const paginatedDeals = useMemo(() => {
-    const startIndex = (currentPage - 1) * rowsPerPage;
-    return filteredDeals.slice(startIndex, startIndex + rowsPerPage);
+    const start = (currentPage - 1) * rowsPerPage;
+    return filteredDeals.slice(start, start + rowsPerPage);
   }, [filteredDeals, currentPage, rowsPerPage]);
 
-  // Checkbox functions
   const handleSelectAll = (checked: boolean) => {
-    if (checked) {
-      const allIds = paginatedDeals.map((d) => d.id);
-      setSelectedIds(new Set(allIds));
-    } else {
-      setSelectedIds(new Set());
-    }
+    setSelectedIds(checked ? new Set(paginatedDeals.map((d) => d.id)) : new Set());
   };
 
   const handleSelectRow = (id: string, checked: boolean) => {
@@ -195,80 +288,90 @@ export function DealListContainer() {
     setSelectedIds(next);
   };
 
-  const isAllSelected = useMemo(() => {
-    if (paginatedDeals.length === 0) return false;
-    return paginatedDeals.every((d) => selectedIds.has(d.id));
-  }, [paginatedDeals, selectedIds]);
+  const isAllSelected = useMemo(
+    () => paginatedDeals.length > 0 && paginatedDeals.every((d) => selectedIds.has(d.id)),
+    [paginatedDeals, selectedIds],
+  );
 
-  // Open Form modal for Add Deal
   const handleAddClick = () => {
     setCurrentDeal(null);
     setFormTitle("");
-    setFormAmount(0);
+    setFormAmount("");
+    setFormCurrency("INR");
+    setFormProbability("");
+    setFormCloseDate("");
     setFormContact("none");
-    setFormActivity("");
-    setFormStage(stages[0]?.id || "");
+    setFormAssignedTo("unassigned");
+    setFormNotes("");
+    setFormStage(DEAL_STAGE.NEW);
+    setFormLostReason("");
+    setFormProducts([]);
     setIsAddEditOpen(true);
   };
 
-  // Open Form modal for Edit Deal
-  const handleEditClick = (deal: Deal) => {
+  const handleEditClick = (deal: UIDeal) => {
     setCurrentDeal(deal);
     setFormTitle(deal.title);
-    setFormAmount(deal.amount);
-    setFormContact(deal.contactId || "none");
-    setFormActivity(deal.activity === "-" ? "" : deal.activity);
-    setFormStage(deal.stageId || "");
+    setFormAmount(deal.value.toString());
+    setFormCurrency(deal.currency || "INR");
+    setFormProbability(deal.probability?.toString() ?? "");
+    setFormCloseDate(deal.close_date ?? "");
+    setFormContact(deal.contact_id ?? "none");
+    setFormAssignedTo(deal.assigned_to ?? "unassigned");
+    setFormNotes(deal.notes ?? "");
+    setFormStage(deal.stage);
+    setFormLostReason(deal.lost_reason ?? "");
+    setFormProducts([]);
     setIsAddEditOpen(true);
   };
 
-  // Save Add/Edit Deal
-  const handleSaveDeal = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSaveDeal = async () => {
+    const amount = Number(formAmount);
+    const probability = formProbability ? Number(formProbability) : undefined;
 
-    if (!formTitle.trim()) {
-      toast.error("Title is required");
-      return;
-    }
+    if (!formTitle.trim()) { toast.error("Title is required"); return; }
+    if (amount <= 0)        { toast.error("Amount must be greater than 0"); return; }
 
-    if (formAmount <= 0) {
-      toast.error("Amount must be greater than 0");
-      return;
-    }
-
-    if (!formStage) {
-      toast.error("Stage is required");
-      return;
-    }
-
-    const matchedStage = stages.find((s) => String(s.id) === String(formStage));
-    const stageName = matchedStage ? matchedStage.name.toLowerCase() : "";
-
-    const contactId = formContact && formContact !== "none" ? formContact : null;
+    const contact_id = formContact !== "none" ? formContact : null;
+    const assigned_to = formAssignedTo !== "unassigned" ? formAssignedTo : null;
+    const products = formProducts
+      .filter((product) => product.product_id.trim())
+      .map((product) => ({
+        product_id: product.product_id.trim(),
+        quantity: Number(product.quantity) || 1,
+        ...(product.unit_price !== "" ? { unit_price: Number(product.unit_price) } : {}),
+        ...(product.discount !== "" ? { discount: Number(product.discount) } : {}),
+        ...(product.note.trim() ? { note: product.note.trim() } : {}),
+      }));
 
     try {
       if (currentDeal) {
-        // Edit mode
         await updateDealMutation.mutateAsync({
-          id: currentDeal.id,
+          dealId:  currentDeal.id,
           payload: {
-            title: formTitle,
-            value: formAmount,
-            contact_id: contactId,
-            stage: stageName,
-            stage_id: formStage,
-            notes: formActivity || null,
+            title:       formTitle,
+            value:       amount,
+            currency:    formCurrency,
+            probability,
+            close_date:  formCloseDate || undefined,
+            contact_id,
+            assigned_to,
+            notes:       formNotes || undefined,
+            lost_reason: formStage === DEAL_STAGE.LOST ? formLostReason || undefined : undefined,
           },
         });
       } else {
-        // Add mode
         await createDealMutation.mutateAsync({
-          title: formTitle,
-          value: formAmount,
-          contact_id: contactId,
-          stage: stageName,
-          stage_id: formStage,
-          notes: formActivity || null,
+          title:       formTitle,
+          value:       amount,
+          currency:    formCurrency,
+          probability,
+          close_date:  formCloseDate || undefined,
+          contact_id,
+          assigned_to,
+          stage:       formStage,
+          notes:       formNotes || undefined,
+          ...(products.length > 0 ? { products } : {}),
         });
       }
       setIsAddEditOpen(false);
@@ -277,10 +380,20 @@ export function DealListContainer() {
     }
   };
 
-  // Delete Deal trigger
   const handleDeleteClick = (id: string) => {
     setDeleteDealId(id);
     setIsDeleteOpen(true);
+  };
+
+  const handleAssignDeal = async (dealId: string, memberId: string | null) => {
+    try {
+      await updateDealMutation.mutateAsync({
+        dealId,
+        payload: { assigned_to: memberId ?? undefined },
+      });
+    } catch (err) {
+      console.error("Failed to assign deal:", err);
+    }
   };
 
   const handleConfirmDelete = async () => {
@@ -300,85 +413,83 @@ export function DealListContainer() {
     setDeleteDealId(null);
   };
 
-  const isLoading = isDealsLoading;
-
   return (
-    <div className="flex flex-col">
-      <div className="p-5 border border-[#e2e6f0] border-b-0 bg-white space-y-4">
-        <DealHeaderPresenter
-          viewMode={viewMode}
-          onViewModeChange={setViewMode}
-          activeTab={activeTab}
-          onTabChange={(tab) => {
-            setActiveTab(tab);
-            setCurrentPage(1);
-          }}
-          counts={tabCounts}
-          onAddClick={handleAddClick}
-        />
-
-        <DealFiltersPresenter
-          searchQuery={searchQuery}
-          onSearchChange={(value) => {
-            setSearchQuery(value);
-            setCurrentPage(1);
-          }}
-          pipelineFilter=""
-          onPipelineChange={() => setStageFilter("all")}
-          stageFilter={stageFilter}
-          onStageChange={(value) => {
-            setStageFilter(value);
-            setCurrentPage(1);
-          }}
-          showDeleted={showDeleted}
-          onShowDeletedChange={(value) => {
-            setShowDeleted(value);
-            setCurrentPage(1);
-          }}
-          stages={stages}
-          pipelines={[]}
-        />
+    <div className="space-y-6">
+      <div className="overflow-x-auto pb-4 pt-1 scrollbar-none">
+        <div className="grid grid-cols-6 gap-6 min-w-[960px] w-full">
+          {stats.map((item, index) => (
+            <StatCardPresenter
+              key={item.title}
+              {...item}
+              showConnector={index < stats.length - 1}
+            />
+          ))}
+        </div>
       </div>
 
-      {/* Main Content Area: Switch between Kanban and Table */}
-      {viewMode === "table" ? (
-        /* TABLE VIEW */
-        <DealTablePresenter
-          deals={paginatedDeals}
-          isLoading={isLoading}
-          searchQuery={searchQuery}
-          selectedIds={selectedIds}
-          isAllSelected={isAllSelected}
-          onSelectAll={handleSelectAll}
-          onSelectRow={handleSelectRow}
-          onEdit={handleEditClick}
-          onDelete={handleDeleteClick}
-          onAddClick={handleAddClick}
-          currentPage={currentPage}
-          totalPages={totalPages}
-          totalItems={totalRows}
-          itemsPerPage={rowsPerPage}
-          onPageChange={setCurrentPage}
-          onItemsPerPageChange={(size) => {
-            setRowsPerPage(size);
-            setCurrentPage(1);
-          }}
-        />
-      ) : (
-        /* KANBAN VIEW */
-        <DealKanbanPresenter
-          filteredDeals={filteredDeals}
-          deals={deals}
-          stages={stages}
-          draggedDealId={draggedDealId}
-          onDragStart={handleDragStart}
-          onDragEnd={handleDragEnd}
-          openEditModal={handleEditClick}
-          triggerDelete={handleDeleteClick}
-        />
-      )}
+      <div className="bg-white border border-[#e2e6f0] overflow-hidden shadow-sm">
+        <div className="p-5 space-y-4">
+          <DealHeaderPresenter
+            viewMode={viewMode}
+            onViewModeChange={setViewMode}
+            activeTab={activeTab}
+            onTabChange={(tab) => { setActiveTab(tab); setCurrentPage(1); }}
+            counts={tabCounts}
+            onAddClick={handleAddClick}
+          />
 
-      {/* Add / Edit Deal Modal Dialog */}
+          <DealFiltersPresenter
+            searchQuery={searchQuery}
+            onSearchChange={(value) => { setSearchQuery(value); setCurrentPage(1); }}
+            stageFilter={stageFilter}
+            onStageChange={(value) => { setStageFilter(value); setCurrentPage(1); }}
+            assignedFilter={assignedFilter}
+            onAssignedChange={(value) => { setAssignedFilter(value); setCurrentPage(1); }}
+            productFilter={productFilter}
+            onProductChange={(value) => { setProductFilter(value); setCurrentPage(1); }}
+            onClearFilters={clearDealFilters}
+            stages={DEAL_STAGES}
+            assignedToOptions={teamMembers}
+            productOptions={dealProductOptions}
+          />
+        </div>
+
+        {viewMode === "table" ? (
+          <DealTablePresenter
+            deals={paginatedDeals}
+            isLoading={isDealsLoading}
+            searchQuery={searchQuery}
+            selectedIds={selectedIds}
+            isAllSelected={isAllSelected}
+            onSelectAll={handleSelectAll}
+            onSelectRow={handleSelectRow}
+            onEdit={handleEditClick}
+            onDelete={handleDeleteClick}
+            onAssignDeal={handleAssignDeal}
+            teamMembers={teamMembers}
+            isAssigning={updateDealMutation.isPending}
+            onAddClick={handleAddClick}
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalItems={totalRows}
+            itemsPerPage={rowsPerPage}
+            onPageChange={setCurrentPage}
+            onItemsPerPageChange={(size) => { setRowsPerPage(size); setCurrentPage(1); }}
+          />
+        ) : (
+          <DealKanbanPresenter
+            filteredDeals={filteredDeals}
+            deals={deals}
+            stages={DEAL_STAGES}
+            draggedDealId={draggedDealId}
+            onDragStart={handleDragStart}
+            onDragEnd={handleDragEnd}
+            openEditModal={handleEditClick}
+            triggerDelete={handleDeleteClick}
+          />
+        )}
+      </div>
+
       <DealFormDialogPresenter
         isOpen={isAddEditOpen}
         onOpenChange={setIsAddEditOpen}
@@ -387,19 +498,51 @@ export function DealListContainer() {
         onFormTitleChange={setFormTitle}
         formAmount={formAmount}
         onFormAmountChange={setFormAmount}
+        formCurrency={formCurrency}
+        onFormCurrencyChange={setFormCurrency}
+        formProbability={formProbability}
+        onFormProbabilityChange={setFormProbability}
+        formCloseDate={formCloseDate}
+        onFormCloseDateChange={setFormCloseDate}
         formContact={formContact}
         onFormContactChange={setFormContact}
-        formActivity={formActivity}
-        onFormActivityChange={setFormActivity}
+        formAssignedTo={formAssignedTo}
+        onFormAssignedToChange={setFormAssignedTo}
+        formNotes={formNotes}
+        onFormNotesChange={setFormNotes}
         formStage={formStage}
         onFormStageChange={setFormStage}
-        stages={stages}
+        formLostReason={formLostReason}
+        onFormLostReasonChange={setFormLostReason}
+        formProducts={formProducts}
+        productOptions={productOptions}
+        teamMembers={teamMembers}
+        onAddProduct={() =>
+          setFormProducts((prev) => [
+            ...prev,
+            { product_id: "", quantity: 1, unit_price: "", discount: "", note: "" },
+          ])
+        }
+        onRemoveProduct={(index) =>
+          setFormProducts((prev) => prev.filter((_, itemIndex) => itemIndex !== index))
+        }
+        onProductChange={(index, field, value) =>
+          setFormProducts((prev) =>
+            prev.map((product, itemIndex) => {
+              if (itemIndex !== index) return product;
+              return {
+                ...product,
+                [field]: field === "quantity" ? Number(value) || 1 : value,
+              };
+            })
+          )
+        }
+        stages={DEAL_STAGES}
         contacts={contactsList}
         onSubmit={handleSaveDeal}
         isSubmitting={createDealMutation.isPending || updateDealMutation.isPending}
       />
 
-      {/* Delete Confirmation Dialog */}
       <DealDeleteDialogPresenter
         isOpen={isDeleteOpen}
         onOpenChange={setIsDeleteOpen}
@@ -407,46 +550,15 @@ export function DealListContainer() {
       />
 
       <style>{`
-        .kanban-scrollbar::-webkit-scrollbar {
-          display: block !important;
-          height: 10px !important;
-        }
-        .kanban-scrollbar::-webkit-scrollbar-track {
-          background: rgba(0, 0, 0, 0.04) !important;
-          border-radius: 10px !important;
-        }
-        .kanban-scrollbar::-webkit-scrollbar-thumb {
-          background: rgba(0, 0, 0, 0.15) !important;
-          border-radius: 10px !important;
-          border: 2px solid transparent !important;
-          background-clip: padding-box !important;
-        }
-        .kanban-scrollbar::-webkit-scrollbar-thumb:hover {
-          background: rgba(0, 0, 0, 0.3) !important;
-          border: 2px solid transparent !important;
-          background-clip: padding-box !important;
-        }
-        .dark .kanban-scrollbar::-webkit-scrollbar-track {
-          background: rgba(255, 255, 255, 0.03) !important;
-        }
-        .dark .kanban-scrollbar::-webkit-scrollbar-thumb {
-          background: rgba(255, 255, 255, 0.15) !important;
-          border: 2px solid transparent !important;
-          background-clip: padding-box !important;
-        }
-        .dark .kanban-scrollbar::-webkit-scrollbar-thumb:hover {
-          background: rgba(255, 255, 255, 0.3) !important;
-          border: 2px solid transparent !important;
-          background-clip: padding-box !important;
-        }
-        .kanban-scrollbar {
-          -ms-overflow-style: auto !important;
-          scrollbar-width: thin !important;
-          scrollbar-color: rgba(0, 0, 0, 0.15) transparent !important;
-        }
-        .dark .kanban-scrollbar {
-          scrollbar-color: rgba(255, 255, 255, 0.15) transparent !important;
-        }
+        .kanban-scrollbar::-webkit-scrollbar { display: block !important; height: 10px !important; }
+        .kanban-scrollbar::-webkit-scrollbar-track { background: rgba(0,0,0,0.04) !important; border-radius: 10px !important; }
+        .kanban-scrollbar::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.15) !important; border-radius: 10px !important; border: 2px solid transparent !important; background-clip: padding-box !important; }
+        .kanban-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,0.3) !important; border: 2px solid transparent !important; background-clip: padding-box !important; }
+        .dark .kanban-scrollbar::-webkit-scrollbar-track { background: rgba(255,255,255,0.03) !important; }
+        .dark .kanban-scrollbar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15) !important; border: 2px solid transparent !important; background-clip: padding-box !important; }
+        .dark .kanban-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.3) !important; border: 2px solid transparent !important; background-clip: padding-box !important; }
+        .kanban-scrollbar { -ms-overflow-style: auto !important; scrollbar-width: thin !important; scrollbar-color: rgba(0,0,0,0.15) transparent !important; }
+        .dark .kanban-scrollbar { scrollbar-color: rgba(255,255,255,0.15) transparent !important; }
       `}</style>
     </div>
   );

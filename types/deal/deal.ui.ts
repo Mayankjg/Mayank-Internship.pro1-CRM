@@ -1,82 +1,106 @@
-import type { DealApiData } from "./deal.api";
+import type { DealData, DealProductData } from "./deal.api";
+import type { DealStage } from "./deal.constants";
 
-export type DealStatus = "OPEN" | "WON" | "LOST";
+// ─── UI deal product ──────────────────────────────────────────────────────────
 
-export interface Deal {
-  id: string;
-  title: string;
-  amount: number;
-  contact: string;
-  contactId: string | null;
-  activity: string;
-  stage: string;
-  stageId: string;
-  status: DealStatus;
-  lastUpdated: string;
-  deleted: boolean;
+export interface UIDealProduct {
+  id:                 string;
+  entity_type:        string;
+  entity_id:          string;
+  product_id:         string;
+  product_name:       string;
+  sku:                string;
+  unit_price_default: number;
+  currency:           string;
+  billing_cycle:      string;
+  is_recurring:       boolean;
+  quantity:           number;
+  override_price:     number | null;
+  discount:           number;
+  note:               string | null;
+  created_at:         string;
+  total_price:        number;
 }
 
-export interface DealStageOption {
-  id: string;
-  name: string;
+// ─── UI deal ──────────────────────────────────────────────────────────────────
+
+export interface UIDeal {
+  id:               string;
+  organization_id:  string;
+  lead_id:          string | null;
+  lead_title:       string | null;
+  assigned_to:      string | null;
+  assigned_to_name: string | null;
+  contact_id:       string | null;
+  contact_name:     string | null;
+  contact_email:    string | null;
+  contact_phone:    string | null;
+  contact_company:  string | null;
+  title:            string;
+  stage:            DealStage;
+  value:            number;           // parsed from string
+  currency:         string;
+  probability:      number;
+  close_date:       string | null;
+  won_at:           string | null;
+  lost_at:          string | null;
+  lost_reason:      string | null;
+  notes:            string | null;
+  meta:             Record<string, string> | null;
+  created_at:       string;
+  updated_at:       string;
+  products:         UIDealProduct[];
 }
 
-export const DEFAULT_DEAL_STAGES: DealStageOption[] = [
-  { id: "new", name: "New" },
-  { id: "proposal", name: "Proposal" },
-  { id: "negotiation", name: "Negotiation" },
-  { id: "won", name: "Won" },
-  { id: "lost", name: "Lost" },
-];
+// ─── Mappers ──────────────────────────────────────────────────────────────────
 
-function getStageName(stage: DealApiData["stage"]): string {
-  if (!stage) return "";
-  if (typeof stage === "string") return stage;
-  return stage.name || "";
-}
-
-function formatDealDate(value: string | null | undefined): string {
-  if (!value) return "-";
-
-  return new Date(value).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-}
-
-function toDealStatus(status: DealApiData["status"]): DealStatus {
-  return status.toUpperCase() as DealStatus;
-}
-
-export function toUIDeal(
-  deal: DealApiData,
-  stages: DealStageOption[] = DEFAULT_DEAL_STAGES
-): Deal {
-  const apiStageName = getStageName(deal.stage);
-  const matchedStageByName = stages.find(
-    (stage) => stage.name.toLowerCase() === apiStageName.toLowerCase()
-  );
-  const matchedStageById = deal.stage_id
-    ? stages.find((stage) => String(stage.id) === String(deal.stage_id))
-    : undefined;
-  const resolvedStage = matchedStageByName || matchedStageById || stages[0];
-  const contactName =
-    deal.contact?.name ||
-    deal.contact_name ||
-    "-";
-
+export function toUIDealProduct(p: DealProductData): UIDealProduct {
   return {
-    id: deal.id ? String(deal.id) : "",
-    title: deal.title,
-    amount: Number(deal.value) || 0,
-    contact: contactName,
-    contactId: deal.contact_id ? String(deal.contact_id) : null,
-    activity: deal.notes || "-",
-    stage: resolvedStage?.name || apiStageName || "New",
-    stageId: String(resolvedStage?.id || deal.stage_id || ""),
-    status: toDealStatus(deal.status || "open"),
-    lastUpdated: formatDealDate(deal.updated_at),
-    deleted: false,
+    id:                 p.id,
+    entity_type:        p.entity_type,
+    entity_id:          p.entity_id,
+    product_id:         p.product_id,
+    product_name:       p.product_name,
+    sku:                p.sku,
+    unit_price_default: parseFloat(p.unit_price_default),
+    currency:           p.currency,
+    billing_cycle:      p.billing_cycle,
+    is_recurring:       p.is_recurring === 1,
+    quantity:           parseFloat(p.quantity),
+    override_price:     p.override_price ? parseFloat(p.override_price) : null,
+    discount:           parseFloat(p.discount),
+    note:               p.note,
+    created_at:         p.created_at,
+    total_price:        parseFloat(p.total_price),
+  };
+}
+
+export function toUIDeal(deal: DealData): UIDeal {
+  return {
+    id:               deal.id,
+    organization_id:  deal.organization_id,
+    lead_id:          deal.lead_id,
+    lead_title:       deal.lead_title,
+    assigned_to:      deal.assigned_to,
+    assigned_to_name: deal.assigned_to_name,
+    contact_id:       deal.contact_id,
+    contact_name:     deal.contact_name,
+    contact_email:    deal.contact_email,
+    contact_phone:    deal.contact_phone,
+    contact_company:  deal.contact_company,
+    title:            deal.title,
+    stage:            deal.stage,
+    value:            parseFloat(deal.value),
+    currency:         deal.currency,
+    probability:      deal.probability,
+    close_date:       deal.close_date,
+    won_at:           deal.won_at,
+    lost_at:          deal.lost_at,
+    lost_reason:      deal.lost_reason,
+    notes:            deal.notes,
+    meta:             deal.meta,
+    created_at:       deal.created_at,
+    updated_at:       deal.updated_at,
+    products:         deal.products.map(toUIDealProduct),
   };
 }

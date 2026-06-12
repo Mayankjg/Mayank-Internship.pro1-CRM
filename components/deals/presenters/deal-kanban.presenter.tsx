@@ -14,29 +14,31 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Pencil, Trash2 } from "lucide-react";
-import type { Deal } from "@/types/deal";
+import type { UIDeal } from "@/types";
+import type { DealStage } from "@/types";
 
 interface DealKanbanPresenterProps {
-  filteredDeals: Deal[];
-  deals: Deal[];
-  stages: { id: string; name: string }[];
+  filteredDeals: UIDeal[];
+  deals:         UIDeal[];
+  stages:        readonly DealStage[];
   draggedDealId: string | null;
-  onDragStart: (event: DragStartEvent) => void;
-  onDragEnd: (event: DragEndEvent) => void;
-  openEditModal: (deal: Deal) => void;
+  onDragStart:   (event: DragStartEvent) => void;
+  onDragEnd:     (event: DragEndEvent) => void;
+  openEditModal: (deal: UIDeal) => void;
   triggerDelete: (id: string) => void;
 }
 
-const formatINR = (value: number) => {
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
+const formatINR = (value: number) =>
+  new Intl.NumberFormat("en-IN", {
+    style:                "currency",
+    currency:             "INR",
     maximumFractionDigits: 0,
   }).format(value) + " INR";
-};
+
+const stageLabel = (stage: DealStage) =>
+  stage.charAt(0).toUpperCase() + stage.slice(1);
 
 export function DealKanbanPresenter({
   filteredDeals,
@@ -52,14 +54,11 @@ export function DealKanbanPresenter({
     <DndContext onDragStart={onDragStart} onDragEnd={onDragEnd}>
       <div className="flex flex-row overflow-x-auto gap-4 items-start w-full pb-4 kanban-scrollbar">
         {stages.map((stage) => {
-          const stageDeals = filteredDeals.filter(
-            (deal) => deal.stageId === stage.id
-          );
+          const stageDeals = filteredDeals.filter((deal) => deal.stage === stage);
           return (
             <KanbanColumn
-              key={stage.id}
-              stageId={stage.id}
-              stageName={stage.name}
+              key={stage}
+              stage={stage}
               deals={stageDeals}
               openEditModal={openEditModal}
               triggerDelete={triggerDelete}
@@ -70,43 +69,27 @@ export function DealKanbanPresenter({
       </div>
       <DragOverlay>
         {draggedDealId ? (
-          <KanbanCardOverlay
-            deal={deals.find((d) => d.id === draggedDealId)!}
-          />
+          <KanbanCardOverlay deal={deals.find((d) => d.id === draggedDealId)!} />
         ) : null}
       </DragOverlay>
     </DndContext>
   );
 }
 
-// Sub-components
+// ─── KanbanCard ───────────────────────────────────────────────────────────────
 
 interface KanbanCardProps {
-  deal: Deal;
-  openEditModal: (deal: Deal) => void;
+  deal:          UIDeal;
+  openEditModal: (deal: UIDeal) => void;
   triggerDelete: (id: string) => void;
-  isDragged: boolean;
+  isDragged:     boolean;
 }
 
-function KanbanCard({
-  deal,
-  openEditModal,
-  triggerDelete,
-  isDragged,
-}: KanbanCardProps) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: deal.id });
+function KanbanCard({ deal, openEditModal, triggerDelete, isDragged }: KanbanCardProps) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
+    useSortable({ id: deal.id });
 
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-  };
+  const style = { transform: CSS.Transform.toString(transform), transition };
 
   return (
     <div
@@ -115,24 +98,18 @@ function KanbanCard({
       {...attributes}
       {...listeners}
       className={`bg-white border border-slate-200 p-4 rounded-xl shadow hover:shadow-md transition-all flex flex-col gap-3 group cursor-grab active:cursor-grabbing ${
-        isDragging || isDragged
-          ? "opacity-40 border-dashed border-primary/30"
-          : ""
+        isDragging || isDragged ? "opacity-40 border-dashed border-primary/30" : ""
       }`}
     >
       <div className="flex items-start justify-between gap-2">
         <button
-          onClick={(e) => {
-            e.stopPropagation();
-            openEditModal(deal);
-          }}
+          onClick={(e) => { e.stopPropagation(); openEditModal(deal); }}
           onPointerDown={(e) => e.stopPropagation()}
           className="font-bold text-slate-800 text-left hover:underline break-words cursor-pointer"
         >
           {deal.title}
         </button>
 
-        {/* Quick action bar */}
         <div
           className="opacity-0 group-hover:opacity-100 flex gap-1 transition-all"
           onPointerDown={(e) => e.stopPropagation()}
@@ -141,10 +118,7 @@ function KanbanCard({
           <Button
             variant="ghost"
             size="icon-sm"
-            onClick={(e) => {
-              e.stopPropagation();
-              openEditModal(deal);
-            }}
+            onClick={(e) => { e.stopPropagation(); openEditModal(deal); }}
             className="cursor-pointer"
           >
             <Pencil className="h-4 w-4" />
@@ -152,10 +126,7 @@ function KanbanCard({
           <Button
             variant="ghost"
             size="icon-sm"
-            onClick={(e) => {
-              e.stopPropagation();
-              triggerDelete(deal.id);
-            }}
+            onClick={(e) => { e.stopPropagation(); triggerDelete(deal.id); }}
             className="text-destructive hover:text-destructive cursor-pointer"
           >
             <Trash2 className="h-4 w-4" />
@@ -163,58 +134,38 @@ function KanbanCard({
         </div>
       </div>
 
-      {/* Amount */}
-      <div className="text-sm font-medium">
-        {formatINR(deal.amount)}
-      </div>
+      <div className="text-sm font-medium">{formatINR(deal.value)}</div>
 
       <div className="flex flex-col gap-1 text-[11px] text-slate-500 mt-1 border-t border-slate-50 pt-2">
         <div className="flex justify-between">
           <span>Contact:</span>
           <span className="font-semibold text-slate-700">
-            {deal.contact}
+            {deal.contact_name ?? "—"}
           </span>
         </div>
         <div className="flex justify-between">
           <span>Last Updated:</span>
-          <span className="font-semibold text-slate-700">
-            {deal.lastUpdated}
-          </span>
+          <span className="font-semibold text-slate-700">{deal.updated_at}</span>
         </div>
-      </div>
-
-      {/* Status Bar */}
-      <div className="flex items-center justify-between border-t border-slate-50 pt-2.5 mt-1">
-        <Badge variant="prospect">
-          {deal.status}
-        </Badge>
       </div>
     </div>
   );
 }
 
+// ─── KanbanColumn ─────────────────────────────────────────────────────────────
+
 interface KanbanColumnProps {
-  stageId: string;
-  stageName: string;
-  deals: Deal[];
-  openEditModal: (deal: Deal) => void;
+  stage:         DealStage;
+  deals:         UIDeal[];
+  openEditModal: (deal: UIDeal) => void;
   triggerDelete: (id: string) => void;
-  activeId: string | null;
+  activeId:      string | null;
 }
 
-function KanbanColumn({
-  stageId,
-  stageName,
-  deals,
-  openEditModal,
-  triggerDelete,
-  activeId,
-}: KanbanColumnProps) {
-  const { setNodeRef, isOver } = useDroppable({
-    id: stageId,
-  });
+function KanbanColumn({ stage, deals, openEditModal, triggerDelete, activeId }: KanbanColumnProps) {
+  const { setNodeRef, isOver } = useDroppable({ id: stage });
 
-  const totalAmount = deals.reduce((sum, d) => sum + d.amount, 0);
+  const totalAmount = deals.reduce((sum, d) => sum + d.value, 0);
 
   return (
     <div
@@ -225,12 +176,9 @@ function KanbanColumn({
           : "bg-slate-50/70 border-slate-200/80"
       }`}
     >
-      {/* Column Title and Stats */}
       <div className="flex items-center justify-between pb-2 border-b border-slate-200/50">
         <div className="flex items-center gap-2">
-          <span className="text-xs font-bold text-slate-800">
-            {stageName}
-          </span>
+          <span className="text-xs font-bold text-slate-800">{stageLabel(stage)}</span>
           <span className="text-[10px] font-semibold bg-slate-200/60 text-slate-600 px-2 py-0.5 rounded-full">
             {deals.length}
           </span>
@@ -240,7 +188,6 @@ function KanbanColumn({
         </span>
       </div>
 
-      {/* Cards List */}
       <div className="flex flex-col gap-2.5 overflow-y-auto">
         <SortableContext items={deals.map((d) => d.id)} strategy={verticalListSortingStrategy}>
           {deals.length > 0 ? (
@@ -264,42 +211,22 @@ function KanbanColumn({
   );
 }
 
-function KanbanCardOverlay({ deal }: { deal: Deal }) {
+// ─── KanbanCardOverlay ────────────────────────────────────────────────────────
+
+function KanbanCardOverlay({ deal }: { deal: UIDeal }) {
   return (
-    <div
-      className="bg-white border border-slate-200 p-4 rounded-xl shadow-md flex flex-col gap-3 cursor-grabbing w-[298px] opacity-90 border-primary"
-    >
-      <div className="flex items-start justify-between gap-2">
-        <span className="font-bold text-slate-800 text-left break-words">
-          {deal.title}
-        </span>
-      </div>
-
-      {/* Amount */}
-      <div className="text-sm font-medium">
-        {formatINR(deal.amount)}
-      </div>
-
+    <div className="bg-white border border-primary border-slate-200 p-4 rounded-xl shadow-md flex flex-col gap-3 cursor-grabbing w-[298px] opacity-90">
+      <span className="font-bold text-slate-800 text-left break-words">{deal.title}</span>
+      <div className="text-sm font-medium">{formatINR(deal.value)}</div>
       <div className="flex flex-col gap-1 text-[11px] text-slate-500 mt-1 border-t border-slate-50 pt-2">
         <div className="flex justify-between">
           <span>Contact:</span>
-          <span className="font-semibold text-slate-700">
-            {deal.contact}
-          </span>
+          <span className="font-semibold text-slate-700">{deal.contact_name ?? "—"}</span>
         </div>
         <div className="flex justify-between">
           <span>Last Updated:</span>
-          <span className="font-semibold text-slate-700">
-            {deal.lastUpdated}
-          </span>
+          <span className="font-semibold text-slate-700">{deal.updated_at}</span>
         </div>
-      </div>
-
-      {/* Status Bar */}
-      <div className="flex items-center justify-between border-t border-slate-50 pt-2.5 mt-1">
-        <Badge variant="prospect">
-          {deal.status}
-        </Badge>
       </div>
     </div>
   );

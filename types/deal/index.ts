@@ -1,11 +1,31 @@
-export * from "./deal.api";
-export * from "./deal.payload";
+export * from "./deal.constants";
+
 export type {
-  Deal,
-  DealStatus,
-  DealStageOption,
+  DealProductData,
+  DealData,
+  DealTabCounts,
+  ListDealsData,
+  GetDealData,
+  CreateDealData,
+  UpdateDealData,
+  ChangeDealStageData,
+  DeleteDealData,
+} from "./deal.api";
+
+export type {
+  ListDealsParams,
+  CreateDealPayload,
+  UpdateDealPayload,
+  ChangeDealStagePayload,
+  DealProductPayload,
+} from "./deal.payload";
+
+export type {
+  UIDealProduct,
+  UIDeal,
 } from "./deal.ui";
+
 export {
-  DEFAULT_DEAL_STAGES,
+  toUIDealProduct,
   toUIDeal,
 } from "./deal.ui";

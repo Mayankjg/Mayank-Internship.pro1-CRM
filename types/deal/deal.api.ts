@@ -1,59 +1,101 @@
-import type { PipelineStageData } from "../pipeline/pipeline.api";
+import type { PaginationData } from "@/types/common";
+import type { DealStage } from "./deal.constants";
 
-export type DealApiStatus = "open" | "won" | "lost";
+// ─── Deal product ─────────────────────────────────────────────────────────────
 
-export interface DealApiData {
-  id: string;
-  organization_id: string;
-  pipeline_id: string;
-  stage_id?: string;
-  contact_id: string | null;
-  conversation_id?: string | null;
-  assigned_to?: string | null;
-  title: string;
-  value: string | number;
-  currency?: string;
-  notes?: string | null;
-  expected_close_date?: string | null;
-  status: DealApiStatus;
-  created_at: string;
-  updated_at: string;
-  
-  // Flat API properties
-  contact_name?: string | null;
-  contact_email?: string | null;
-  contact_phone?: string | null;
-  contact_company?: string | null;
-
-  // Relations
-  contact?: {
-    id: string;
-    name?: string;
-    phone?: string;
-    email?: string;
-  } | null;
-  stage?: string | PipelineStageData | null;
-  assignee?: {
-    id: string;
-    full_name: string;
-    email: string;
-  } | null;
+export interface DealProductData {
+  id:                  string;
+  entity_type:         string;
+  entity_id:           string;
+  product_id:          string;
+  product_name:        string;
+  sku:                 string;
+  unit_price_default:  string;
+  currency:            string;
+  billing_cycle:       string;
+  is_recurring:        0 | 1;
+  quantity:            string;
+  override_price:      string | null;
+  discount:            string;
+  note:                string | null;
+  created_at:          string;
+  total_price:         string;
 }
+
+// ─── Base deal entity ─────────────────────────────────────────────────────────
+
+export interface DealData {
+  id:               string;
+  organization_id:  string;
+  lead_id:          string | null;
+  lead_title:       string | null;
+  assigned_to:      string | null;
+  assigned_to_name: string | null;
+  contact_id:       string | null;
+  contact_name:     string | null;
+  contact_email:    string | null;
+  contact_phone:    string | null;
+  contact_company:  string | null;
+  title:            string;
+  stage:            DealStage;
+  value:            string;           // server returns as string e.g. "10399.99"
+  currency:         string;
+  probability:      number;
+  close_date:       string | null;
+  won_at:           string | null;
+  lost_at:          string | null;
+  lost_reason:      string | null;
+  notes:            string | null;
+  meta:             Record<string, string> | null;
+  created_at:       string;
+  updated_at:       string;
+  products:         DealProductData[];
+}
+
+// ─── Tab counts ─────────────────────────────────────────────────────────────
+
+export interface DealTabCounts {
+  all:         number;
+  new:         number;
+  proposal:    number;
+  negotiation: number;
+  won:         number;
+  lost:        number;
+}
+
+// ─── GET /v1/organizations/:orgId/deals → data ───────────────────────────────
 
 export interface ListDealsData {
-  deals: DealApiData[];
+  deals:      DealData[];
+  pagination: PaginationData;
+  tab_counts: DealTabCounts;
+  _scope?:    string;
 }
+
+// ─── GET /v1/organizations/:orgId/deals/:id → data ───────────────────────────
 
 export interface GetDealData {
-  deal: DealApiData;
+  deal: DealData;
 }
+
+// ─── POST /v1/organizations/:orgId/deals → data ──────────────────────────────
 
 export interface CreateDealData {
-  deal: DealApiData;
+  deal: DealData;
 }
 
+// ─── PATCH /v1/organizations/:orgId/deals/:id → data ─────────────────────────
+
 export interface UpdateDealData {
-  deal: DealApiData;
+  deal: DealData;
 }
+
+// ─── PATCH /v1/organizations/:orgId/deals/:id/stage → data ───────────────────
+
+export interface ChangeDealStageData {
+  deal: DealData;
+}
+
+// ─── DELETE /v1/organizations/:orgId/deals/:id → data ────────────────────────
 
 export type DeleteDealData = Record<string, never>;

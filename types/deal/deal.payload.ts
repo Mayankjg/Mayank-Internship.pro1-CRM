@@ -1,42 +1,59 @@
-import type { DealApiStatus } from "./deal.api";
+import type { DealStage } from "./deal.constants";
+
+// ─── Query params for GET /deals ──────────────────────────────────────────────
 
 export interface ListDealsParams {
-  page?: number;
-  limit?: number;
-  search?: string;
-  status?: DealApiStatus;
-  stage?: string;
-  stage_id?: string;
-  contact_id?: string;
+  page?:        number;
+  limit?:       number;
+  stage?:       DealStage;
   assigned_to?: string;
+  contact_id?:  string;
+  lead_id?:     string;
+  search?:      string;
 }
+
+// ─── POST /v1/organizations/:orgId/deals ─────────────────────────────────────
 
 export interface CreateDealPayload {
-  title: string;
-  value: number;
-  currency?: string;
-  contact_id?: string | null;
-  stage?: string;
-  stage_id?: string;
+  title:        string;
+  lead_id?:     string;
+  contact_id?:  string | null;
   assigned_to?: string | null;
-  notes?: string | null;
-  expected_close_date?: string | null;
+  stage?:       DealStage;
+  value?:       number;
+  currency?:    string;
+  probability?: number;
+  close_date?:  string;   // ISO date string
+  notes?:       string;
+  products?:    DealProductPayload[];
 }
+
+// ─── PATCH /v1/organizations/:orgId/deals/:id ────────────────────────────────
 
 export interface UpdateDealPayload {
-  title?: string;
-  value?: number;
-  currency?: string;
-  contact_id?: string | null;
-  stage?: string;
-  stage_id?: string;
+  title?:       string;
+  contact_id?:  string | null;
   assigned_to?: string | null;
-  notes?: string | null;
-  expected_close_date?: string | null;
-  status?: DealApiStatus;
+  value?:       number;
+  currency?:    string;
+  probability?: number;
+  close_date?:  string;   // ISO date string
+  notes?:       string;
+  lost_reason?: string;   // required when stage === "lost"
 }
 
-export interface UpdateDealStagePayload {
-  stage?: string;
-  stage_id?: string;
+// ─── PATCH /v1/organizations/:orgId/deals/:id/stage ──────────────────────────
+
+export interface ChangeDealStagePayload {
+  stage: DealStage;
+}
+
+// â”€â”€â”€ Product item inside CreateDealPayload â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+export interface DealProductPayload {
+  product_id:  string;
+  quantity:    number;
+  unit_price?: number;
+  discount?:   number;
+  note?:       string;
 }

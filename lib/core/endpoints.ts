@@ -115,12 +115,6 @@ export const API_ENDPOINTS = {
     UPDATE:  (orgId: string, dealId: string) => `/api/v1/organizations/${orgId}/deals/${dealId}`,
     STAGE:   (orgId: string, dealId: string) => `/api/v1/organizations/${orgId}/deals/${dealId}/stage`,
     DELETE:  (orgId: string, dealId: string) => `/api/v1/organizations/${orgId}/deals/${dealId}`,
-    PRODUCTS: {
-      LIST:    (orgId: string, dealId: string) => `/api/v1/organizations/${orgId}/deals/${dealId}/products`,
-      CREATE:  (orgId: string, dealId: string) => `/api/v1/organizations/${orgId}/deals/${dealId}/products`,
-      UPDATE:  (orgId: string, dealId: string, productId: string) => `/api/v1/organizations/${orgId}/deals/${dealId}/products/${productId}`,
-      DELETE:  (orgId: string, dealId: string, productId: string) => `/api/v1/organizations/${orgId}/deals/${dealId}/products/${productId}`,
-    },
   },
   
 } as const;

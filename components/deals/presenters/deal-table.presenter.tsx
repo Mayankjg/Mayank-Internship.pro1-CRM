@@ -15,24 +15,28 @@ import Pagination from "@/components/shared/pagination";
 import { EmptyState, NoResultsState } from "@/components/shared/empty-state";
 import { DealRowPresenter } from "./deal-row.presenter";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { Deal } from "@/types/deal";
+import type { TeamMember } from "@/components/leads/presenters/lead-assign-dropdown.presenter";
+import type { UIDeal } from "@/types";
 
 interface DealTablePresenterProps {
-  deals: Deal[];
-  isLoading?: boolean;
-  searchQuery?: string;
-  selectedIds: Set<string>;
-  isAllSelected: boolean;
-  onSelectAll: (checked: boolean) => void;
-  onSelectRow: (id: string, checked: boolean) => void;
-  onEdit: (deal: Deal) => void;
-  onDelete: (id: string) => void;
-  onAddClick?: () => void;
-  currentPage: number;
-  totalPages: number;
-  totalItems: number;
-  itemsPerPage: number;
-  onPageChange: (page: number) => void;
+  deals:                UIDeal[];
+  isLoading?:           boolean;
+  searchQuery?:         string;
+  selectedIds:          Set<string>;
+  isAllSelected:        boolean;
+  onSelectAll:          (checked: boolean) => void;
+  onSelectRow:          (id: string, checked: boolean) => void;
+  onEdit:               (deal: UIDeal) => void;
+  onDelete:             (id: string) => void;
+  onAssignDeal?:        (dealId: string, memberId: string | null) => void;
+  teamMembers?:         TeamMember[];
+  isAssigning?:         boolean;
+  onAddClick?:          () => void;
+  currentPage:          number;
+  totalPages:           number;
+  totalItems:           number;
+  itemsPerPage:         number;
+  onPageChange:         (page: number) => void;
   onItemsPerPageChange: (size: number) => void;
 }
 
@@ -46,6 +50,9 @@ export function DealTablePresenter({
   onSelectRow,
   onEdit,
   onDelete,
+  onAssignDeal,
+  teamMembers = [],
+  isAssigning = false,
   onAddClick,
   currentPage,
   totalPages,
@@ -71,12 +78,12 @@ export function DealTablePresenter({
   }
 
   return (
-    <div className="bg-white border border-[#e2e6f0] overflow-hidden shadow-sm">
+    <div className="bg-white">
       <div className="data-table-container">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[50px] text-center">
+              <TableHead className="w-12.5 text-center">
                 <Checkbox
                   checked={isAllSelected}
                   onCheckedChange={onSelectAll}
@@ -87,10 +94,9 @@ export function DealTablePresenter({
               <TableHead className="text-center">Title</TableHead>
               <TableHead className="text-center">Amount</TableHead>
               <TableHead className="text-center">Contact</TableHead>
-              <TableHead className="text-center">Activity</TableHead>
               <TableHead className="text-center">Stage</TableHead>
-              <TableHead className="text-center">Status</TableHead>
               <TableHead className="text-center">Last Updated</TableHead>
+              <TableHead className="text-center">Assigned To</TableHead>
               <TableHead className="text-center">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -98,14 +104,18 @@ export function DealTablePresenter({
             {isLoading ? (
               <DealTableSkeleton />
             ) : (
-              deals.map((deal) => (
+              deals.map((deal, index) => (
                 <DealRowPresenter
                   key={deal.id}
                   deal={deal}
+                  index={index}
                   isSelected={selectedIds.has(deal.id)}
                   onSelect={onSelectRow}
                   onEdit={onEdit}
                   onDelete={onDelete}
+                  onAssignDeal={onAssignDeal}
+                  teamMembers={teamMembers}
+                  isAssigning={isAssigning}
                 />
               ))
             )}
@@ -113,7 +123,6 @@ export function DealTablePresenter({
         </Table>
       </div>
 
-      {/* Table Footer Pagination */}
       <Pagination
         currentPage={currentPage}
         totalPages={totalPages}
@@ -144,16 +153,13 @@ function DealTableSkeleton() {
             <Skeleton className="mx-auto h-4 w-28" />
           </TableCell>
           <TableCell>
-            <Skeleton className="mx-auto h-4 w-36" />
-          </TableCell>
-          <TableCell>
             <Skeleton className="mx-auto h-6 w-20 rounded-full" />
           </TableCell>
           <TableCell>
-            <Skeleton className="mx-auto h-6 w-16 rounded-full" />
+            <Skeleton className="mx-auto h-4 w-24" />
           </TableCell>
           <TableCell>
-            <Skeleton className="mx-auto h-4 w-24" />
+            <Skeleton className="mx-auto h-4 w-28" />
           </TableCell>
           <TableCell>
             <div className="flex justify-center gap-2">

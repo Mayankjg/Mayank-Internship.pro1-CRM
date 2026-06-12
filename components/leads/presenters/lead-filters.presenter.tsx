@@ -21,11 +21,13 @@ export interface FilterValues {
   followUpDate: string | null;
 }
 
+type FilterChangeValue = string[] | string | null;
+
 export interface LeadFiltersPresenterProps {
   searchValue: string;
   onSearchChange: (value: string) => void;
   filters: FilterValues;
-  onFilterChange: (filterKey: keyof FilterValues, value: any) => void;
+  onFilterChange: (filterKey: keyof FilterValues, value: FilterChangeValue) => void;
   onClearFilters: () => void;
   // Options for dropdowns
   sourceOptions?: string[];
@@ -102,6 +104,9 @@ export function LeadFiltersPresenter({
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-48">
+            <DropdownMenuItem onClick={() => onFilterChange("source", [])}>
+              All Sources
+            </DropdownMenuItem>
             {sourceOptions.map((option) => (
               <DropdownMenuItem
                 key={option}
@@ -140,6 +145,9 @@ export function LeadFiltersPresenter({
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-48">
+            <DropdownMenuItem onClick={() => onFilterChange("stage", [])}>
+              All Stages
+            </DropdownMenuItem>
             {stageOptions.map((option) => (
               <DropdownMenuItem
                 key={option}
@@ -178,6 +186,9 @@ export function LeadFiltersPresenter({
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-48">
+            <DropdownMenuItem onClick={() => onFilterChange("priority", [])}>
+              All Priorities
+            </DropdownMenuItem>
             {priorityOptions.map((option) => (
               <DropdownMenuItem
                 key={option}
@@ -216,6 +227,9 @@ export function LeadFiltersPresenter({
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-48">
+            <DropdownMenuItem onClick={() => onFilterChange("product", [])}>
+              All Products
+            </DropdownMenuItem>
             {productOptions.length > 0 ? (
               productOptions.map((option) => (
                 <DropdownMenuItem
@@ -260,6 +274,9 @@ export function LeadFiltersPresenter({
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-56">
+            <DropdownMenuItem onClick={() => onFilterChange("assignedTo", [])}>
+              All Team Members
+            </DropdownMenuItem>
             {assignedToOptions.map((option) => (
               <DropdownMenuItem
                 key={option.id}
@@ -303,6 +320,9 @@ export function LeadFiltersPresenter({
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-48">
+            <DropdownMenuItem onClick={() => onFilterChange("followUpDate", null)}>
+              All Follow-Ups
+            </DropdownMenuItem>
             {FOLLOW_UP_OPTIONS.map((option) => (
               <DropdownMenuItem
                 key={option}
