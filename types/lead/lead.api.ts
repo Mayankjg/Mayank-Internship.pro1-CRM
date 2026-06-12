@@ -138,7 +138,7 @@ export interface LeadData {
   currency:         string | null;
   expected_close:   string | null;
   notes:            string | null;
-  meta:             Record<string, string> | null;  // API values are always strings
+  meta:             Record<string, string> | null;
   voided_at:        string | null;
   voided_by:        string | null;
   void_reason:      string | null;
@@ -166,7 +166,7 @@ export interface LeadDetailData extends Omit<LeadWithProductsData, "notes"> {
   notes:               LeadNoteData[];
   tags:                LeadTagData[];          // proper tag shape
   reminders:           LeadReminderData[];
-  tasks:               LeadTaskData[];
+  tasks:               { rows: LeadTaskData[]; total: number }; // API returns paginated object, NOT a flat array
   activities:          LeadActivityData[];
   activity_pagination: PaginationData;
 }

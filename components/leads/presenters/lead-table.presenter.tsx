@@ -11,8 +11,10 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Users } from "lucide-react";
 import { LeadRowPresenter } from "./lead-row.presenter";
 import Pagination from "@/components/shared/pagination";
+import { EmptyState, NoResultsState } from "@/components/shared/empty-state";
 import type { UILeadListItem } from "@/types";
 import type { TeamMember } from "./lead-assign-dropdown.presenter";
 
@@ -35,6 +37,7 @@ const COLUMN_HEADERS: Array<{ label: string; width: string; align?: string }> = 
 export interface LeadTablePresenterProps {
   leads: UILeadListItem[];
   isLoading: boolean;
+  searchQuery?: string;
   isAllSelected: boolean;
   isIndeterminate: boolean;
   hasSelectedLeads: boolean;
@@ -58,6 +61,7 @@ export interface LeadTablePresenterProps {
   isDeleting?: boolean;
   teamMembers?: TeamMember[];
   isAssigning?: boolean;
+  onAddClick?: () => void;
   // Pagination props
   currentPage: number;
   totalPages: number;
@@ -69,6 +73,7 @@ export interface LeadTablePresenterProps {
 export function LeadTablePresenter({
   leads,
   isLoading,
+  searchQuery = "",
   isAllSelected,
   isIndeterminate,
   hasSelectedLeads,
@@ -92,12 +97,31 @@ export function LeadTablePresenter({
   isDeleting = false,
   teamMembers = [],
   isAssigning = false,
+  onAddClick,
   currentPage,
   totalPages,
   itemsPerPage,
   onPageChange,
   onItemsPerPageChange,
 }: LeadTablePresenterProps) {
+  // Show empty state only when not loading and no search query
+  if (!isLoading && leads.length === 0 && !searchQuery) {
+    return (
+      <EmptyState
+        icon={Users}
+        title="No leads yet"
+        description="Start building your pipeline by creating your first lead. Track contacts, manage follow-ups, and convert prospects into customers."
+        actionLabel={onAddClick ? "Create first lead" : undefined}
+        onAction={onAddClick}
+      />
+    );
+  }
+
+  // Show no results message only when not loading
+  if (!isLoading && leads.length === 0 && searchQuery) {
+    return <NoResultsState searchQuery={searchQuery} entityName="leads" />;
+  }
+
   return (
     <>
       {/* Selection Banner */}
@@ -144,12 +168,6 @@ export function LeadTablePresenter({
           <TableBody>
             {isLoading ? (
               <LeadTableSkeleton />
-            ) : leads.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={COLUMN_HEADERS.length + 1} className="h-24 text-center">
-                  No leads found.
-                </TableCell>
-              </TableRow>
             ) : (
               leads.map((lead, index) => (
                 <LeadRowPresenter

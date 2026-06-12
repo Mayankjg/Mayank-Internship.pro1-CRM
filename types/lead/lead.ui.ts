@@ -241,7 +241,7 @@ export function toUILeadListProduct(p: LeadListProductData): UILeadListProduct {
 export function toUILeadListItem(lead: LeadListItem): UILeadListItem {
   return {
     ...toUILead(lead),
-    products: lead.products.map(toUILeadListProduct),
+    products: (lead.products || []).map(toUILeadListProduct),
   };
 }
 
@@ -347,11 +347,11 @@ export function toUILeadDetail(lead: LeadDetailData): UILeadDetail {
 
   return {
     ...base,
-    notes:               lead.notes.map(toUILeadNote),
-    tags:                lead.tags.map(toUILeadTag),
-    reminders:           lead.reminders.map(toUILeadReminder),
-    tasks:               lead.tasks.map(toUILeadTask),
-    activities:          lead.activities.map(toUILeadActivity),
-    activity_pagination: lead.activity_pagination,
+    notes:               (lead.notes || []).map(toUILeadNote),
+    tags:                (lead.tags || []).map(toUILeadTag),
+    reminders:           (lead.reminders || []).map(toUILeadReminder),
+    tasks:               (lead.tasks?.rows || []).map(toUILeadTask),  // tasks is { rows: [], total: N }
+    activities:          (lead.activities || []).map(toUILeadActivity),
+    activity_pagination: lead.activity_pagination || { total: 0, page: 1, limit: 10, total_pages: 1, has_next: false, has_prev: false },
   };
 }

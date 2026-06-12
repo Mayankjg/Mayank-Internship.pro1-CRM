@@ -34,8 +34,13 @@ export function useTags(orgId: string, params?: ListTagsParams) {
     placeholderData: keepPreviousData,
     staleTime:       30 * 1000,
     select:          (response) => {
-      if (!response.success || !response.data?.tags) return [];
-      return response.data.tags.map(toUITag);
+      if (!response.success || !response.data?.tags) {
+        return { tags: [], pagination: null };
+      }
+      return {
+        tags: response.data.tags.map(toUITag),
+        pagination: response.data.pagination,
+      };
     },
   });
 }

@@ -29,7 +29,7 @@ export interface TaskFilterValues {
 export interface TaskFiltersPresenterProps {
   filters: TaskFilterValues;
   onFilterChange: (newFilters: Partial<TaskFilterValues>) => void;
-  teamMembers: { id: string; name: string }[];
+  teamMembers: { id: string; name: string; role?: string }[];
   onClearFilters: () => void;
 }
 
@@ -253,7 +253,7 @@ export function TaskFiltersPresenter({
                   : "border-[#e2e6f0] text-slate-700 hover:bg-[#f4f6fb]"
               )}
             >
-              <span>Assigned To</span>
+              <span>Team Member</span>
               <span className="text-[10px]">▼</span>
             </button>
           </DropdownMenuTrigger>
@@ -297,16 +297,21 @@ export function TaskFiltersPresenter({
                   onClick={() => onFilterChange({ assignedTo: member.id })}
                   className="flex items-center justify-between cursor-pointer text-slate-700 hover:bg-slate-50"
                 >
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
                     <div
-                      className={`w-6 h-6 rounded-full ${memberAvatarColor} text-white text-[10px] font-bold flex items-center justify-center`}
+                      className={`w-6 h-6 rounded-full ${memberAvatarColor} text-white text-[10px] font-bold flex items-center justify-center shrink-0`}
                     >
                       {memberInitials}
                     </div>
-                    <span>{member.name}</span>
+                    <div className="flex flex-col min-w-0 flex-1">
+                      <span className="text-sm truncate">{member.name}</span>
+                      {member.role && (
+                        <span className="text-xs text-muted-foreground truncate capitalize">{member.role}</span>
+                      )}
+                    </div>
                   </div>
                   {filters.assignedTo === member.id && (
-                    <span className="text-primary text-xs">✓</span>
+                    <span className="text-primary text-xs shrink-0 ml-2">✓</span>
                   )}
                 </DropdownMenuItem>
               );
@@ -355,16 +360,21 @@ export function TaskFiltersPresenter({
                   onClick={() => onFilterChange({ createdBy: member.id })}
                   className="flex items-center justify-between cursor-pointer text-slate-700 hover:bg-slate-50"
                 >
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
                     <div
-                      className={`w-6 h-6 rounded-full ${memberAvatarColor} text-white text-[10px] font-bold flex items-center justify-center`}
+                      className={`w-6 h-6 rounded-full ${memberAvatarColor} text-white text-[10px] font-bold flex items-center justify-center shrink-0`}
                     >
                       {memberInitials}
                     </div>
-                    <span>{member.name}</span>
+                    <div className="flex flex-col min-w-0 flex-1">
+                      <span className="text-sm truncate">{member.name}</span>
+                      {member.role && (
+                        <span className="text-xs text-muted-foreground truncate capitalize">{member.role}</span>
+                      )}
+                    </div>
                   </div>
                   {filters.createdBy === member.id && (
-                    <span className="text-primary text-xs">✓</span>
+                    <span className="text-primary text-xs shrink-0 ml-2">✓</span>
                   )}
                 </DropdownMenuItem>
               );

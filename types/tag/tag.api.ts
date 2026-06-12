@@ -1,3 +1,5 @@
+import type { PaginationData } from "../common";
+
 /**
  * Shapes of the `data` field inside ApiResponse<T> for tag endpoints.
  */
@@ -25,7 +27,8 @@ export interface TagListItem extends TagEntity {
 // ─── GET /v1/organizations/:orgId/tags/ → data ───────────────────────────────
 
 export interface ListTagsData {
-  tags: TagListItem[];
+  tags:       TagListItem[];
+  pagination: PaginationData;
 }
 
 // ─── POST /v1/organizations/:orgId/tags/ → data ──────────────────────────────

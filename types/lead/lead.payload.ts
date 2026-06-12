@@ -63,6 +63,7 @@ export interface UpdateLeadPayload {
   title?:          string;
   assigned_to?:    string;
   status?:         LeadStatus;
+  priority?:       string;
   score?:          number;
   source?:         string;
   budget?:         number;
@@ -70,6 +71,8 @@ export interface UpdateLeadPayload {
   expected_close?: string;
   notes?:          string;
   meta?:           Record<string, unknown>;
+  tags?:           string[];  // array of tag IDs — used to replace the lead's full tag list
+  products?:       string[];  // array of lead-product row IDs — used to replace the lead's full product list
 }
 
 // ─── PATCH /v1/organizations/:orgId/leads/:leadId/status ─────────────────────

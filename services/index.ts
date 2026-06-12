@@ -1,6 +1,7 @@
 export { authService }     from "./auth-service";
 export { categoryService } from "./category-service";  // ← missing
 export { contactService }  from "./contact-service";
+export { dealService }     from "./deal-service";
 export { orgService }      from "./org-service";
 export { productService }  from "./product-service";
 export { leadService }     from "./lead-service";

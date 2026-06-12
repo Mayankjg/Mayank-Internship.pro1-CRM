@@ -24,19 +24,24 @@ export function CategoryListContainer() {
   const orgId = activeOrg?.id || "";
 
   const [searchQuery, setSearchQuery] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(25);
 
-  // Build API params for server-side search
+  // Build API params for server-side search and pagination
   const apiParams = useMemo(() => {
-    const params: any = {};
+    const params: any = { page: currentPage, limit: itemsPerPage };
     if (searchQuery.trim()) {
       params.search = searchQuery.trim();
     }
     return params;
-  }, [searchQuery]);
+  }, [searchQuery, currentPage, itemsPerPage]);
 
   // Fetch categories from API
   const categoriesQuery = useCategories(orgId, apiParams);
-  const categories = categoriesQuery.data || [];
+  const categories = categoriesQuery.data?.categories || [];
+  const pagination = categoriesQuery.data?.pagination;
+  const totalItems = pagination?.total ?? 0;
+  const totalPages = pagination?.total_pages ?? 1;
 
   // Modal states
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -156,6 +161,12 @@ export function CategoryListContainer() {
     setDeleteTargetCategory(null);
   };
 
+  const handlePageChange = (page: number) => setCurrentPage(page);
+  const handleItemsPerPageChange = (items: number) => {
+    setItemsPerPage(items);
+    setCurrentPage(1);
+  };
+
   return (
     <div className="flex flex-col gap-6">
       <CategoryHeaderPresenter onAddClick={handleAddClick} />
@@ -168,6 +179,12 @@ export function CategoryListContainer() {
         onEdit={handleEditClick}
         onDelete={handleDeleteClick}
         onAddClick={handleAddClick}
+        currentPage={currentPage}
+        totalPages={totalPages}
+        totalItems={totalItems}
+        itemsPerPage={itemsPerPage}
+        onPageChange={handlePageChange}
+        onItemsPerPageChange={handleItemsPerPageChange}
       />
 
       <CategoryFormDialogPresenter

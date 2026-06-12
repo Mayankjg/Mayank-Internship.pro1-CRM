@@ -21,12 +21,14 @@ import type {
 } from "./types";
 import { useProducts, useCreateProduct } from "@/hooks/use-product";
 import { useOrgStore } from "@/stores/org-store";
+import { useAuthStore } from "@/stores/auth-store";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ProductFormDialogPresenter } from "@/components/products/presenters/product-form-dialog.presenter";
 import { useCategories } from "@/hooks/use-category";
 import { TagFormDialogPresenter } from "@/components/tags/presenters/tag-form-dialog.presenter";
 import { useTags, useCreateTag } from "@/hooks/use-tag";
 import { TAG_COLORS } from "@/constants/tags";
+import { LEAD_STATUS } from "@/types/lead/lead.constants";
 
 // ─── Edit Contact ─────────────────────────────────────────────────────────────
 
@@ -118,14 +120,14 @@ export function AddProductContent({
   const isLoading = productsQuery.isLoading;
   
   const categoriesQuery = useCategories(orgId);
-  const categories = categoriesQuery.data || [];
+  const categories = categoriesQuery.data?.categories || [];
   
   const createProduct = useCreateProduct(orgId);
   
   const [formName, setFormName] = useState("");
   const [formSku, setFormSku] = useState("");
   const [formPrice, setFormPrice] = useState("");
-  const [formCurrency, setFormCurrency] = useState("USD");
+  const [formCurrency, setFormCurrency] = useState("INR");
   const [formUnit, setFormUnit] = useState("");
   const [formTaxRate, setFormTaxRate] = useState("");
   const [formDescription, setFormDescription] = useState("");
@@ -264,8 +266,15 @@ interface AddTaskDialogProps {
 }
 
 export function AddTaskDialog({ open, onOpenChange, onAdd, teamMembers = [] }: AddTaskDialogProps) {
-  const empty = { name: "", due: "", description: "", priority: "medium", assigned_to: "" };
-  const [form, setForm] = useState<TaskFormData>(empty);
+  const defaultForm: TaskFormData = { name: "Follow-up call", due: "", description: "", priority: "medium", assigned_to: "" };
+  const [form, setForm] = useState<TaskFormData>(defaultForm);
+
+  // Reset to default every time the dialog opens
+  useEffect(() => {
+    if (open) setForm(defaultForm);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
@@ -273,7 +282,7 @@ export function AddTaskDialog({ open, onOpenChange, onAdd, teamMembers = [] }: A
         <div className="grid gap-4 py-2">
           <div className="grid gap-1.5">
             <Label>Task name <span className="text-destructive">*</span></Label>
-            <Input placeholder="e.g. Follow up call" value={form.name} onChange={(e) => setForm(p => ({ ...p, name: e.target.value }))} />
+            <Input placeholder="e.g. Follow-up call" value={form.name} onChange={(e) => setForm(p => ({ ...p, name: e.target.value }))} />
           </div>
           <div className="grid gap-1.5">
             <Label>Description</Label>
@@ -315,7 +324,7 @@ export function AddTaskDialog({ open, onOpenChange, onAdd, teamMembers = [] }: A
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={() => { if (form.name.trim()) { onAdd(form); setForm(empty); onOpenChange(false); } }} disabled={!form.name.trim()}>Add task</Button>
+          <Button onClick={() => { if (form.name.trim()) { onAdd(form); setForm(defaultForm); onOpenChange(false); } }} disabled={!form.name.trim()}>Add task</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -334,9 +343,6 @@ interface ChangePipelineDialogProps {
 export function ChangePipelineDialog({ open, onOpenChange, initial, onSave }: ChangePipelineDialogProps) {
   const [form, setForm] = useState<PipelineFormData>(initial);
   
-  // Common lead statuses
-  const stages = ['New', 'Contacted', 'Qualified', 'Proposal', 'Negotiation', 'Closed Won', 'Closed Lost'];
-  
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-sm">
@@ -349,9 +355,9 @@ export function ChangePipelineDialog({ open, onOpenChange, initial, onSave }: Ch
               value={form.stage}
               onChange={(e) => setForm(p => ({ ...p, stage: e.target.value }))}
             >
-              {stages.map((stage) => (
-                <option key={stage} value={stage}>
-                  {stage}
+              {Object.entries(LEAD_STATUS).map(([key, value]) => (
+                <option key={value} value={value}>
+                  {key.charAt(0) + key.slice(1).toLowerCase()}
                 </option>
               ))}
             </select>
@@ -387,7 +393,7 @@ export function AddTagContent({
   const orgId = activeOrg?.id || "";
   
   const tagsQuery = useTags(orgId);
-  const tags = tagsQuery.data || [];
+  const tags = tagsQuery.data?.tags || [];
   const isLoading = tagsQuery.isLoading;
   
   const createTag = useCreateTag(orgId);
@@ -495,14 +501,20 @@ interface EditReminderDialogProps {
 }
 
 export function EditReminderDialog({ open, onOpenChange, initial, onSave, teamMembers = [], isAdding = false }: EditReminderDialogProps) {
+  const currentUser = useAuthStore((state) => state.user);
   const [form, setForm] = useState(initial);
   
   // Update form when initial values change or when dialog opens
   useEffect(() => {
     if (open) {
-      setForm(initial);
+      // When adding a new reminder, auto-assign to current user
+      if (isAdding && currentUser) {
+        setForm({ ...initial, assigned_to: currentUser.id });
+      } else {
+        setForm(initial);
+      }
     }
-  }, [open, initial]);
+  }, [open, initial, isAdding, currentUser]);
   
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -521,23 +533,20 @@ export function EditReminderDialog({ open, onOpenChange, initial, onSave, teamMe
             <Label>Date & Time <span className="text-destructive">*</span></Label>
             <Input type="datetime-local" value={form.date} onChange={e => setForm(p => ({ ...p, date: e.target.value }))} />
           </div>
-          {teamMembers.length > 0 && (
-            <div className="grid gap-1.5">
-              <Label>Assign to</Label>
-              <select
-                className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                value={form.assigned_to || ""}
-                onChange={(e) => setForm(p => ({ ...p, assigned_to: e.target.value }))}
-              >
-                <option value="">Unassigned</option>
-                {teamMembers.map((member) => (
-                  <option key={member.id} value={member.id}>
-                    {member.name}
-                  </option>
-                ))}
-              </select>
+          {/* Show who is adding — read-only, auto-assigned to current user */}
+          <div className="grid gap-1.5">
+            <Label>{isAdding ? 'Added by' : 'Assigned to'}</Label>
+            <div className="flex items-center gap-2 h-9 px-3 rounded-md border border-input bg-muted/40 text-sm text-foreground">
+              <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-primary/15 text-primary text-[10px] font-semibold shrink-0">
+                {(currentUser?.name ?? (isAdding ? 'You' : (teamMembers.find(m => m.id === form.assigned_to)?.name ?? 'Unassigned')))[0]?.toUpperCase()}
+              </span>
+              <span className="truncate">
+                {isAdding
+                  ? (currentUser?.name ?? 'You')
+                  : (teamMembers.find(m => m.id === form.assigned_to)?.name ?? 'Unassigned')}
+              </span>
             </div>
-          )}
+          </div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
@@ -547,3 +556,4 @@ export function EditReminderDialog({ open, onOpenChange, initial, onSave, teamMe
     </Dialog>
   );
 }
+

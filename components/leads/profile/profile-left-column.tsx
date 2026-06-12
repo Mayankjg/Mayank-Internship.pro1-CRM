@@ -13,7 +13,7 @@ import {
   Globe,
   Mail,
   Megaphone,
-  MoreHorizontal,
+
   Package,
   Phone,
 } from "lucide-react";
@@ -37,7 +37,9 @@ interface ProfileLeftColumnProps {
   setAddTagOpen: (open: boolean) => void;
   tagFormOpen: boolean;
   setTagFormOpen: (open: boolean) => void;
-  onTagAdd: (tagId: string, tagName: string) => void; // Pass both ID and name
+  onTagAdd: (tagId: string, tagName: string) => void;
+  onRemoveTag?: (tagId: string) => void;
+  onRemoveProduct?: (productId: string) => void;
 }
 
 export function ProfileLeftColumn({
@@ -56,6 +58,8 @@ export function ProfileLeftColumn({
   tagFormOpen,
   setTagFormOpen,
   onTagAdd,
+  onRemoveTag,
+  onRemoveProduct,
 }: ProfileLeftColumnProps) {
   return (
     <div className="flex flex-col gap-3">
@@ -123,15 +127,22 @@ export function ProfileLeftColumn({
             return (
               <div
                 className="flex items-center gap-[9px] border-b border-border py-2 last:border-b-0 last:pb-0"
-                key={product.name}
+                key={product.id}
               >
                 <div className="flex size-[27px] items-center justify-center rounded-[7px] bg-primary/10 text-primary">
                   <ProductIcon className="size-4" />
                 </div>
                 <span className="flex-1 text-xs-plus font-medium text-foreground">{product.name}</span>
-                <Button aria-label={`More actions for ${product.name}`} className="size-7 text-muted-foreground/50 hover:text-muted-foreground" size="icon-sm" type="button" variant="ghost">
-                  <MoreHorizontal className="size-4" />
-                </Button>
+                <button
+                  type="button"
+                  aria-label={`Remove product ${product.name}`}
+                  onClick={() => onRemoveProduct?.(product.id)}
+                  className="size-7 flex items-center justify-center rounded-md text-muted-foreground/40 hover:text-destructive hover:bg-destructive/10 transition-colors"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" className="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M18 6 6 18M6 6l12 12"/>
+                  </svg>
+                </button>
               </div>
             );
           })
@@ -201,7 +212,28 @@ export function ProfileLeftColumn({
             <p className="text-xs text-muted-foreground/60 py-1 w-full text-center">No tags added.</p>
           ) : (
             lead.tags.map((tag) => (
-              <Badge key={tag} variant="outline">{tag}</Badge>
+              <Badge
+                key={tag.id}
+                variant="outline"
+                className="flex items-center gap-1 pr-1"
+                style={{
+                  borderColor: tag.color,
+                  color: tag.color,
+                  backgroundColor: tag.color + '1A',
+                }}
+              >
+                <span>{tag.name}</span>
+                <button
+                  type="button"
+                  aria-label={`Remove tag ${tag.name}`}
+                  onClick={() => onRemoveTag?.(tag.id)}
+                  className="ml-0.5 rounded-full p-0.5 hover:bg-black/10 transition-colors"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" className="size-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M18 6 6 18M6 6l12 12"/>
+                  </svg>
+                </button>
+              </Badge>
             ))
           )}
         </div>

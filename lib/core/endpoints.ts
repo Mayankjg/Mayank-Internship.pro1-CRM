@@ -108,32 +108,19 @@ export const API_ENDPOINTS = {
     REOPEN:    (orgId: string, taskId: string) => `/api/v1/organizations/${orgId}/tasks/${taskId}/reopen`,
   },
  
-  PIPELINES: {
-    LIST:   (orgId: string) => `/api/v1/organizations/${orgId}/pipelines`,
-    CREATE: (orgId: string) => `/api/v1/organizations/${orgId}/pipelines`,
-    BY_ID:  (orgId: string, id: string) => `/api/v1/organizations/${orgId}/pipelines/${id}`,
-    UPDATE: (orgId: string, id: string) => `/api/v1/organizations/${orgId}/pipelines/${id}`,
-    DELETE: (orgId: string, id: string) => `/api/v1/organizations/${orgId}/pipelines/${id}`,
- 
-    STAGES: {
-      LIST:         (orgId: string, pipelineId: string) => `/api/v1/organizations/${orgId}/pipelines/${pipelineId}/stages`,
-      CREATE:       (orgId: string, pipelineId: string) => `/api/v1/organizations/${orgId}/pipelines/${pipelineId}/stages`,
-      BY_ID:        (orgId: string, pipelineId: string, id: string) => `/api/v1/organizations/${orgId}/pipelines/${pipelineId}/stages/${id}`,
-      UPDATE:       (orgId: string, pipelineId: string, id: string) => `/api/v1/organizations/${orgId}/pipelines/${pipelineId}/stages/${id}`,
-      DELETE:       (orgId: string, pipelineId: string, id: string) => `/api/v1/organizations/${orgId}/pipelines/${pipelineId}/stages/${id}`,
-      BATCH_UPDATE: (orgId: string, pipelineId: string) => `/api/v1/organizations/${orgId}/pipelines/${pipelineId}/stages/batch`,
-    },
- 
-    DEALS: {
-      LIST:   (orgId: string, pipelineId: string) => `/api/v1/organizations/${orgId}/pipelines/${pipelineId}/deals`,
-      CREATE: (orgId: string, pipelineId: string) => `/api/v1/organizations/${orgId}/pipelines/${pipelineId}/deals`,
-    },
-  },
- 
   DEALS: {
-    BY_ID:  (orgId: string, id: string) => `/api/v1/organizations/${orgId}/deals/${id}`,
-    UPDATE: (orgId: string, id: string) => `/api/v1/organizations/${orgId}/deals/${id}`,
-    DELETE: (orgId: string, id: string) => `/api/v1/organizations/${orgId}/deals/${id}`,
+    LIST:    (orgId: string) => `/api/v1/organizations/${orgId}/deals`,
+    CREATE:  (orgId: string) => `/api/v1/organizations/${orgId}/deals`,
+    BY_ID:   (orgId: string, dealId: string) => `/api/v1/organizations/${orgId}/deals/${dealId}`,
+    UPDATE:  (orgId: string, dealId: string) => `/api/v1/organizations/${orgId}/deals/${dealId}`,
+    STAGE:   (orgId: string, dealId: string) => `/api/v1/organizations/${orgId}/deals/${dealId}/stage`,
+    DELETE:  (orgId: string, dealId: string) => `/api/v1/organizations/${orgId}/deals/${dealId}`,
+    PRODUCTS: {
+      LIST:    (orgId: string, dealId: string) => `/api/v1/organizations/${orgId}/deals/${dealId}/products`,
+      CREATE:  (orgId: string, dealId: string) => `/api/v1/organizations/${orgId}/deals/${dealId}/products`,
+      UPDATE:  (orgId: string, dealId: string, productId: string) => `/api/v1/organizations/${orgId}/deals/${dealId}/products/${productId}`,
+      DELETE:  (orgId: string, dealId: string, productId: string) => `/api/v1/organizations/${orgId}/deals/${dealId}/products/${productId}`,
+    },
   },
   
 } as const;

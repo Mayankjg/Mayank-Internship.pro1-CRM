@@ -24,7 +24,7 @@ export interface ReminderFiltersPresenterProps {
   filters: ReminderFilterValues;
   onFilterChange: (filterKey: keyof ReminderFilterValues, value: any) => void;
   onClearFilters: () => void;
-  members: { id: string; name: string }[];
+  members: { id: string; name: string; role?: string }[];
   leads: { id: string; title: string }[];
 }
 
@@ -124,7 +124,7 @@ export function ReminderFiltersPresenter({
                   : "border-[#e2e6f0] bg-white text-[#000000] hover:bg-[#f4f6fb]"
               )}
             >
-              Assigned To
+              Team Member
               {filters.assignedTo.length > 0 && (
                 <Badge variant="blue" className="ml-1 h-5 min-w-5 px-1.5">
                   {filters.assignedTo.length}
@@ -133,16 +133,21 @@ export function ReminderFiltersPresenter({
               <span className="ml-1">▾</span>
             </button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-48">
+          <DropdownMenuContent align="start" className="w-56">
             {members.map((member) => (
               <DropdownMenuItem
                 key={member.id}
                 onClick={() => toggleArrayFilter("assignedTo", member.id)}
                 className="flex items-center justify-between"
               >
-                <span>{member.name}</span>
+                <div className="flex flex-col min-w-0 flex-1">
+                  <span className="text-sm truncate">{member.name}</span>
+                  {member.role && (
+                    <span className="text-xs text-muted-foreground truncate capitalize">{member.role}</span>
+                  )}
+                </div>
                 {filters.assignedTo.includes(member.id) && (
-                  <div className="w-4 h-4 rounded bg-primary flex items-center justify-center">
+                  <div className="w-4 h-4 rounded bg-primary flex items-center justify-center shrink-0 ml-2">
                     <span className="text-white text-xs">✓</span>
                   </div>
                 )}
@@ -171,16 +176,21 @@ export function ReminderFiltersPresenter({
               <span className="ml-1">▾</span>
             </button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-48">
+          <DropdownMenuContent align="start" className="w-56">
             {members.map((member) => (
               <DropdownMenuItem
                 key={member.id}
                 onClick={() => toggleArrayFilter("createdBy", member.id)}
                 className="flex items-center justify-between"
               >
-                <span>{member.name}</span>
+                <div className="flex flex-col min-w-0 flex-1">
+                  <span className="text-sm truncate">{member.name}</span>
+                  {member.role && (
+                    <span className="text-xs text-muted-foreground truncate capitalize">{member.role}</span>
+                  )}
+                </div>
                 {filters.createdBy.includes(member.id) && (
-                  <div className="w-4 h-4 rounded bg-primary flex items-center justify-center">
+                  <div className="w-4 h-4 rounded bg-primary flex items-center justify-center shrink-0 ml-2">
                     <span className="text-white text-xs">✓</span>
                   </div>
                 )}

@@ -9,7 +9,6 @@ import type { ReminderFilterValues } from "@/components/reminder/presenters/remi
 import { ReminderTablePresenter }       from "@/components/reminder/presenters/reminder-table.presenter";
 import { ReminderFormDialogPresenter }  from "@/components/reminder/presenters/reminder-form-dialog.presenter";
 import { ReminderDeleteDialogPresenter } from "@/components/reminder/presenters/reminder-delete-dialog.presenter";
-import { StatCardPresenter } from "@/components/reminder/presenters/stat-card.presenter";
 import {
   useReminders,
   useCreateReminder,
@@ -116,7 +115,7 @@ export function ReminderListContainer() {
   );
 
   // ── Leads for Lead filter ───────────────────────────────────────────────────
-  const leadsQuery = useLeads(orgId, { limit: 100 });
+  const leadsQuery = useLeads(orgId, { limit: 25 });
   const leads = useMemo(
     () => (leadsQuery.data?.leads ?? []).map((l) => ({ id: l.id, title: l.title })),
     [leadsQuery.data]
@@ -315,6 +314,7 @@ export function ReminderListContainer() {
       <ReminderTablePresenter
         reminders={reminders}
         isLoading={remindersQuery.isLoading}
+        searchQuery={searchQuery}
         teamMembers={members}
         onEdit={openEdit}
         onDelete={handleDeleteClick}
@@ -325,6 +325,7 @@ export function ReminderListContainer() {
         reopeningId={reopeningId}
         deletingId={deletingId}
         assigningId={assigningId}
+        onAddClick={openCreate}
         currentPage={currentPage}
         totalPages={totalPages}
         totalItems={totalItems}

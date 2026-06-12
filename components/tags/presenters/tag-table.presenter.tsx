@@ -1,5 +1,3 @@
-"use client";
-
 import { Tag as TagIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,6 +15,7 @@ import {
 } from "@/components/ui/tooltip";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TagRowPresenter } from "./tag-row.presenter";
+import Pagination from "@/components/shared/pagination";
 import type { UITag } from "@/types/tag";
 
 interface TagTablePresenterProps {
@@ -26,6 +25,13 @@ interface TagTablePresenterProps {
   onEdit: (tag: UITag) => void;
   onDelete: (tag: UITag) => void;
   onAddClick: () => void;
+  // Pagination props
+  currentPage: number;
+  totalPages: number;
+  totalItems: number;
+  itemsPerPage: number;
+  onPageChange: (page: number) => void;
+  onItemsPerPageChange: (items: number) => void;
 }
 
 export function TagTablePresenter({
@@ -35,6 +41,12 @@ export function TagTablePresenter({
   onEdit,
   onDelete,
   onAddClick,
+  currentPage,
+  totalPages,
+  totalItems,
+  itemsPerPage,
+  onPageChange,
+  onItemsPerPageChange,
 }: TagTablePresenterProps) {
   // Show empty state only when not loading and no search query
   if (!isLoading && tags.length === 0 && !searchQuery) {
@@ -93,6 +105,16 @@ export function TagTablePresenter({
           )}
         </TableBody>
       </Table>
+
+      {/* Pagination */}
+      <Pagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        totalItems={totalItems}
+        itemsPerPage={itemsPerPage}
+        onPageChange={onPageChange}
+        onItemsPerPageChange={onItemsPerPageChange}
+      />
     </div>
   );
 }

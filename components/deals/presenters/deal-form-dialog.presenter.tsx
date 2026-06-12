@@ -32,10 +32,12 @@ interface DealFormDialogPresenterProps {
   onFormContactChange: (val: string) => void;
   formActivity: string;
   onFormActivityChange: (val: string) => void;
-  formStage: Deal["stage"];
-  onFormStageChange: (val: Deal["stage"]) => void;
-  stages: Deal["stage"][];
+  formStage: string;
+  onFormStageChange: (val: string) => void;
+  stages: { id: string; name: string }[];
+  contacts: { id: string; name: string }[];
   onSubmit: (e: React.FormEvent) => void;
+  isSubmitting?: boolean;
 }
 
 export function DealFormDialogPresenter({
@@ -53,7 +55,9 @@ export function DealFormDialogPresenter({
   formStage,
   onFormStageChange,
   stages,
+  contacts,
   onSubmit,
+  isSubmitting = false,
 }: DealFormDialogPresenterProps) {
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -81,6 +85,7 @@ export function DealFormDialogPresenter({
               onChange={(e) => onFormTitleChange(e.target.value)}
               placeholder="e.g. Deal 5"
               className="h-9 border-[#e2e6f0] rounded-lg text-sm bg-white"
+              disabled={isSubmitting}
             />
           </div>
 
@@ -101,6 +106,7 @@ export function DealFormDialogPresenter({
                 onChange={(e) => onFormAmountChange(Number(e.target.value))}
                 placeholder="e.g. 70000"
                 className="pl-7 h-9 border-[#e2e6f0] rounded-lg text-sm bg-white"
+                disabled={isSubmitting}
               />
             </div>
           </div>
@@ -110,24 +116,36 @@ export function DealFormDialogPresenter({
             <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
               Contact
             </label>
-            <Input
-              value={formContact}
-              onChange={(e) => onFormContactChange(e.target.value)}
-              placeholder="e.g. Ali Imran"
-              className="h-9 border-[#e2e6f0] rounded-lg text-sm bg-white"
-            />
+            <Select
+              value={formContact || "none"}
+              onValueChange={onFormContactChange}
+              disabled={isSubmitting}
+            >
+              <SelectTrigger className="w-full border-[#e2e6f0] !h-9 rounded-lg text-sm bg-white">
+                <SelectValue placeholder="Select Contact" />
+              </SelectTrigger>
+              <SelectContent className="bg-white border border-[#e2e6f0] max-h-[200px]">
+                <SelectItem value="none">None</SelectItem>
+                {contacts.map((c) => (
+                  <SelectItem key={c.id} value={c.id}>
+                    {c.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
-          {/* Activity Field */}
+          {/* Activity/Notes Field */}
           <div className="flex flex-col gap-1.5">
             <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-              Activity
+              Notes / Activity
             </label>
             <Input
               value={formActivity}
               onChange={(e) => onFormActivityChange(e.target.value)}
               placeholder="e.g. Follow up email"
               className="h-9 border-[#e2e6f0] rounded-lg text-sm bg-white"
+              disabled={isSubmitting}
             />
           </div>
 
@@ -138,15 +156,16 @@ export function DealFormDialogPresenter({
             </label>
             <Select
               value={formStage}
-              onValueChange={(val: any) => onFormStageChange(val)}
+              onValueChange={onFormStageChange}
+              disabled={isSubmitting}
             >
               <SelectTrigger className="w-full border-[#e2e6f0] !h-9 rounded-lg text-sm bg-white">
-                <SelectValue />
+                <SelectValue placeholder="Select Stage" />
               </SelectTrigger>
               <SelectContent className="bg-white border border-[#e2e6f0]">
                 {stages.map((s) => (
-                  <SelectItem key={s} value={s}>
-                    {s}
+                  <SelectItem key={s.id} value={s.id}>
+                    {s.name}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -158,15 +177,17 @@ export function DealFormDialogPresenter({
               type="button"
               variant="outline"
               onClick={() => onOpenChange(false)}
+              disabled={isSubmitting}
               className="rounded-lg h-9 border-gray-200 cursor-pointer"
             >
               Cancel
             </Button>
             <Button
               type="submit"
+              disabled={isSubmitting}
               className="bg-black hover:bg-zinc-800 text-white rounded-lg h-9 shadow-sm cursor-pointer"
             >
-              {deal ? "Save Changes" : "Create Deal"}
+              {isSubmitting ? (deal ? "Saving..." : "Creating...") : (deal ? "Save Changes" : "Create Deal")}
             </Button>
           </DialogFooter>
         </form>

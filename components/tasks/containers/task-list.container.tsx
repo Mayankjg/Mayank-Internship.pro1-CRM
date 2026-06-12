@@ -86,11 +86,13 @@ export function TaskListContainer() {
     (membersQuery.data?.members || []).map((m) => ({
       id:   m.user.id,
       name: m.user.name,
+      role: m.role.name,
     })),
     [membersQuery.data?.members]
   );
 
-  const leadsQuery     = useLeads(orgId, { limit: 100 });
+  // Only fetch leads when form is open to avoid unnecessary API calls
+  const leadsQuery     = useLeads(orgId, { limit: 25 }, { enabled: isFormOpen });
   const relatedOptions = useMemo<RelatedOption[]>(() =>
     (leadsQuery.data?.leads || []).map((l) => ({
       id:   l.id,
@@ -437,6 +439,7 @@ export function TaskListContainer() {
           <TaskTablePresenter
             tasks={paginatedTasks}
             isLoading={isLoading}
+            searchQuery={filters.search}
             onDeleteClick={handleDeleteTaskClick}
             onEditClick={handleEditTaskClick}
             onToggleStatus={handleToggleStatus}
@@ -448,6 +451,7 @@ export function TaskListContainer() {
             itemsPerPage={itemsPerPage}
             onPageChange={setCurrentPage}
             onItemsPerPageChange={setItemsPerPage}
+            onAddClick={() => setIsFormOpen(true)}
           />
         ) : (
           <TaskKanbanPresenter

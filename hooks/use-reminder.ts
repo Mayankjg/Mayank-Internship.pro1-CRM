@@ -40,12 +40,7 @@ export function useReminders(orgId: string, params?: ListRemindersParams) {
       }
       return {
         reminders:  response.data.reminders,
-        pagination: {
-          total:       response.data.total,
-          page:        response.data.page,
-          limit:       response.data.limit,
-          total_pages: response.data.total_pages,
-        },
+        pagination: response.data.pagination,
       };
     },
   });

@@ -407,7 +407,7 @@ export function LeadFormDialogPresenter({
                   value={formStatus}
                   onValueChange={(v) => onFormStatusChange(v as LeadStatus | "")}
                 >
-                  <SelectTrigger className="h-9 border-[#e2e6f0] rounded-lg text-sm bg-white">
+                  <SelectTrigger className="h-9 py-0 border-[#e2e6f0] rounded-lg text-sm bg-white">
                     <SelectValue placeholder="Select status" />
                   </SelectTrigger>
                   <SelectContent>
@@ -447,7 +447,7 @@ export function LeadFormDialogPresenter({
                       value={formBudget}
                       onChange={(e) => onFormBudgetChange(e.target.value)}
                       placeholder="e.g. 15000"
-                      className="pl-9 h-9 border-[#e2e6f0] rounded-lg text-sm bg-white"
+                      className="pl-9 !h-10 border-[#e2e6f0] rounded-lg text-sm bg-white"
                     />
                   </div>
                 </div>
@@ -460,7 +460,7 @@ export function LeadFormDialogPresenter({
                     value={formCurrency}
                     onValueChange={onFormCurrencyChange}
                   >
-                    <SelectTrigger className="h-9 border-[#e2e6f0] rounded-lg text-sm bg-white">
+                    <SelectTrigger className="!h-10 py-0 border-[#e2e6f0] rounded-lg text-sm bg-white">
                       <SelectValue placeholder="Select currency" />
                     </SelectTrigger>
                     <SelectContent>
@@ -521,7 +521,7 @@ export function LeadFormDialogPresenter({
                       value={formMetaIndustry}
                       onChange={(e) => onFormMetaIndustryChange(e.target.value)}
                       placeholder="e.g. IT, Healthcare, Finance"
-                      className="pl-9 h-9 border-[#e2e6f0] rounded-lg text-sm bg-white"
+                      className="pl-9 !h-10 border-[#e2e6f0] rounded-lg text-sm bg-white"
                     />
                   </div>
                 </div>
@@ -534,7 +534,7 @@ export function LeadFormDialogPresenter({
                     value={formMetaPriority}
                     onValueChange={onFormMetaPriorityChange}
                   >
-                    <SelectTrigger className="h-9 border-[#e2e6f0] rounded-lg text-sm bg-white">
+                    <SelectTrigger className="!h-10 py-0 border-[#e2e6f0] rounded-lg text-sm bg-white">
                       <SelectValue placeholder="Select priority" />
                     </SelectTrigger>
                     <SelectContent>
@@ -608,7 +608,7 @@ export function LeadFormDialogPresenter({
                         }
                       }}
                     >
-                      <SelectTrigger className="h-8 border-[#e2e6f0] rounded-lg text-xs bg-white">
+                      <SelectTrigger className="h-8 py-0 border-[#e2e6f0] rounded-lg text-xs bg-white">
                         <SelectValue placeholder="Select a product" />
                       </SelectTrigger>
                       <SelectContent>

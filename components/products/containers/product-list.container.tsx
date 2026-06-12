@@ -51,7 +51,7 @@ export function ProductListContainer() {
   const [formName, setFormName] = useState("");
   const [formSku, setFormSku] = useState("");
   const [formPrice, setFormPrice] = useState("");
-  const [formCurrency, setFormCurrency] = useState("USD");
+  const [formCurrency, setFormCurrency] = useState("INR");
   const [formUnit, setFormUnit] = useState("");
   const [formTaxRate, setFormTaxRate] = useState("");
   const [formDescription, setFormDescription] = useState("");
@@ -74,7 +74,7 @@ export function ProductListContainer() {
   // Fetch categories for dropdown
   const { useCategories } = require("@/hooks/use-category");
   const categoriesQuery = useCategories(orgId);
-  const categories = categoriesQuery.data || [];
+  const categories = categoriesQuery.data?.categories || [];
 
   // Use server-provided pagination
   const totalItems = pagination?.total || products.length;
@@ -100,7 +100,7 @@ export function ProductListContainer() {
     setFormName("");
     setFormSku("");
     setFormPrice("");
-    setFormCurrency("USD");
+    setFormCurrency("INR");
     setFormUnit("");
     setFormTaxRate("");
     setFormDescription("");
@@ -215,6 +215,7 @@ export function ProductListContainer() {
         isLoading={productsQuery.isLoading}
         onEdit={handleEditClick}
         onDelete={handleDeleteClick}
+        onAddClick={handleAddClick}
         currentPage={currentPage}
         totalPages={totalPages}
         totalItems={totalItems}

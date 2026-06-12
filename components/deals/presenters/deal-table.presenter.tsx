@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Checkbox } from "@/components/ui/checkbox";
-import { SlidersHorizontal } from "lucide-react";
+import { Handshake } from "lucide-react";
 import {
   Table,
   TableHeader,
@@ -12,17 +12,22 @@ import {
   TableCell,
 } from "@/components/ui/table";
 import Pagination from "@/components/shared/pagination";
+import { EmptyState, NoResultsState } from "@/components/shared/empty-state";
 import { DealRowPresenter } from "./deal-row.presenter";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { Deal } from "@/types/deal";
 
 interface DealTablePresenterProps {
   deals: Deal[];
+  isLoading?: boolean;
+  searchQuery?: string;
   selectedIds: Set<string>;
   isAllSelected: boolean;
   onSelectAll: (checked: boolean) => void;
   onSelectRow: (id: string, checked: boolean) => void;
   onEdit: (deal: Deal) => void;
   onDelete: (id: string) => void;
+  onAddClick?: () => void;
   currentPage: number;
   totalPages: number;
   totalItems: number;
@@ -33,12 +38,15 @@ interface DealTablePresenterProps {
 
 export function DealTablePresenter({
   deals,
+  isLoading = false,
+  searchQuery = "",
   selectedIds,
   isAllSelected,
   onSelectAll,
   onSelectRow,
   onEdit,
   onDelete,
+  onAddClick,
   currentPage,
   totalPages,
   totalItems,
@@ -46,6 +54,22 @@ export function DealTablePresenter({
   onPageChange,
   onItemsPerPageChange,
 }: DealTablePresenterProps) {
+  if (!isLoading && deals.length === 0 && !searchQuery) {
+    return (
+      <EmptyState
+        icon={Handshake}
+        title="No deals yet"
+        description="Track active opportunities, manage pipeline stages, and turn qualified prospects into revenue."
+        actionLabel={onAddClick ? "Create first deal" : undefined}
+        onAction={onAddClick}
+      />
+    );
+  }
+
+  if (!isLoading && deals.length === 0 && searchQuery) {
+    return <NoResultsState searchQuery={searchQuery} entityName="deals" />;
+  }
+
   return (
     <div className="bg-white border border-[#e2e6f0] overflow-hidden shadow-sm">
       <div className="data-table-container">
@@ -71,7 +95,9 @@ export function DealTablePresenter({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {deals.length > 0 ? (
+            {isLoading ? (
+              <DealTableSkeleton />
+            ) : (
               deals.map((deal) => (
                 <DealRowPresenter
                   key={deal.id}
@@ -82,16 +108,6 @@ export function DealTablePresenter({
                   onDelete={onDelete}
                 />
               ))
-            ) : (
-              <TableRow>
-                <TableCell
-                  colSpan={9}
-                  className="text-center py-12 text-muted-foreground"
-                >
-                  <SlidersHorizontal className="mx-auto h-8 w-8 text-muted-foreground/30 mb-2 animate-pulse" />
-                  No deals found. Try adjusting your filter parameters.
-                </TableCell>
-              </TableRow>
             )}
           </TableBody>
         </Table>
@@ -107,5 +123,46 @@ export function DealTablePresenter({
         onItemsPerPageChange={onItemsPerPageChange}
       />
     </div>
+  );
+}
+
+function DealTableSkeleton() {
+  return (
+    <>
+      {Array.from({ length: 6 }).map((_, index) => (
+        <TableRow key={index}>
+          <TableCell className="text-center">
+            <Skeleton className="mx-auto h-5 w-5 rounded" />
+          </TableCell>
+          <TableCell>
+            <Skeleton className="mx-auto h-4 w-32" />
+          </TableCell>
+          <TableCell>
+            <Skeleton className="mx-auto h-4 w-24" />
+          </TableCell>
+          <TableCell>
+            <Skeleton className="mx-auto h-4 w-28" />
+          </TableCell>
+          <TableCell>
+            <Skeleton className="mx-auto h-4 w-36" />
+          </TableCell>
+          <TableCell>
+            <Skeleton className="mx-auto h-6 w-20 rounded-full" />
+          </TableCell>
+          <TableCell>
+            <Skeleton className="mx-auto h-6 w-16 rounded-full" />
+          </TableCell>
+          <TableCell>
+            <Skeleton className="mx-auto h-4 w-24" />
+          </TableCell>
+          <TableCell>
+            <div className="flex justify-center gap-2">
+              <Skeleton className="h-8 w-8 rounded" />
+              <Skeleton className="h-8 w-8 rounded" />
+            </div>
+          </TableCell>
+        </TableRow>
+      ))}
+    </>
   );
 }

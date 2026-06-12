@@ -54,8 +54,13 @@ export function useCategories(orgId: string, params?: ListCategoriesParams) {
     placeholderData: keepPreviousData,
     staleTime:       30 * 1000,
     select:          (response) => {
-      if (!response.success || !response.data?.categories) return [];
-      return response.data.categories.map(toUICategoryWithChildren);
+      if (!response.success || !response.data?.categories) {
+        return { categories: [], pagination: null };
+      }
+      return {
+        categories: response.data.categories.map(toUICategoryWithChildren),
+        pagination: response.data.pagination,
+      };
     },
   });
 }

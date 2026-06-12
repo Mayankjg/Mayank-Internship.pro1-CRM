@@ -2,17 +2,21 @@
 
 import { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { ProfileSectionPresenter } from '../presenters/Profile-section.presenter';
 import {
   useLead,
+  useUpdateLead,
   useCreateLeadTask,
   useCreateLeadReminder,
   useCreateLeadNote,
   useAttachLeadProduct,
   useAttachLeadTag,
   useUpdateLeadStatus,
+  leadKeys,
 } from '@/hooks/use-lead';
+import { useUpdateContact } from '@/hooks/use-contact';
 import { useMarkTaskDone } from '@/hooks/use-task';
 import { useMarkReminderDone } from '@/hooks/use-reminder';
 import { useMembers } from '@/hooks/use-member';
@@ -74,12 +78,15 @@ const getScoreLabel = (score: number | null): string => {
 export function ProfileSectionContainer() {
   const router = useRouter();
   const params = useParams();
+  const queryClient = useQueryClient();
   const leadId = params.id as string;
 
   const activeOrg = useOrgStore((state) => state.activeOrg);
   const orgId     = activeOrg?.id || '';
 
   const { data: lead, isLoading, error } = useLead(orgId, leadId);
+  const updateLead       = useUpdateLead(orgId);
+  const updateContact    = useUpdateContact(orgId, lead?.contact_id || '');
   const createTask       = useCreateLeadTask(orgId, leadId);
   const createReminder   = useCreateLeadReminder(orgId, leadId);
   const createNote       = useCreateLeadNote(orgId, leadId);
@@ -96,7 +103,42 @@ export function ProfileSectionContainer() {
   }));
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('Overview');
-  const [priority, setPriority]   = useState<Priority>('Warm');
+
+  const handlePriorityChange = async (nextPriority: Priority) => {
+    if (!lead) return;
+    try {
+      await updateLead.mutateAsync({
+        id: leadId,
+        payload: { priority: nextPriority.toLowerCase() },
+      });
+    } catch (error) {
+      console.error('Failed to update lead priority:', error);
+    }
+  };
+
+  const handleSourceChange = async (source: string) => {
+    if (!lead) return;
+    try {
+      await updateLead.mutateAsync({
+        id: leadId,
+        payload: { source },
+      });
+    } catch (error) {
+      console.error('Failed to update lead source:', error);
+    }
+  };
+
+  const handleAssigneeChange = async (assigneeId: string | null) => {
+    if (!lead) return;
+    try {
+      await updateLead.mutateAsync({
+        id: leadId,
+        payload: { assigned_to: assigneeId ?? undefined },
+      });
+    } catch (error) {
+      console.error('Failed to update lead assignee:', error);
+    }
+  };
 
   // ── Task toggle ───────────────────────────────────────────────────────────────
 
@@ -219,6 +261,40 @@ export function ProfileSectionContainer() {
     }
   };
 
+  // ── Remove tag ────────────────────────────────────────────────────────────────
+
+  const handleRemoveTag = async (tagId: string) => {
+    if (!lead) return;
+    const remainingTagIds = lead.tags
+      .filter((t) => t.id !== tagId)
+      .map((t) => t.id);
+    try {
+      await updateLead.mutateAsync({
+        id: leadId,
+        payload: { tags: remainingTagIds },
+      });
+    } catch (error) {
+      console.error('Failed to remove tag:', error);
+    }
+  };
+
+  // ── Remove product ───────────────────────────────────────────────────────────
+
+  const handleRemoveProduct = async (productId: string) => {
+    if (!lead) return;
+    const remainingProductIds = lead.products
+      .filter((p) => p.id !== productId)
+      .map((p) => p.id);
+    try {
+      await updateLead.mutateAsync({
+        id: leadId,
+        payload: { products: remainingProductIds },
+      });
+    } catch (error) {
+      console.error('Failed to remove product:', error);
+    }
+  };
+
   // ── Change pipeline / status ──────────────────────────────────────────────────
 
   const handleChangePipeline = async (data: { pipeline: string; stage: string }) => {
@@ -230,6 +306,29 @@ export function ProfileSectionContainer() {
       });
     } catch (error) {
       console.error('Failed to update lead status:', error);
+    }
+  };
+
+  const handleContactSave = async (data: {
+    email: string;
+    phone: string;
+    company: string;
+    website: string;
+    source: string;
+  }) => {
+    if (!lead?.contact_id) return;
+
+    try {
+      await updateContact.mutateAsync({
+        email:   data.email || null,
+        phone:   data.phone || null,
+        company: data.company || null,
+        website: data.website || null,
+        source:  data.source || null,
+      });
+      await queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, leadId) });
+    } catch (error) {
+      console.error('Failed to update contact:', error);
     }
   };
 
@@ -371,6 +470,8 @@ export function ProfileSectionContainer() {
   const nextReminder = lead.reminders.find((r) => r.status === 'pending') ?? null;
 
   const leadInfo: LeadInfo = {
+    id:       lead.id,
+    assignedToId: lead.assigned_to,
     name:     lead.contact_name    || 'Unknown',
     initials: getInitials(lead.contact_name),
     company:  lead.contact_company || 'N/A',
@@ -393,8 +494,8 @@ export function ProfileSectionContainer() {
     activity:      'Medium',
     estClose:      lead.expected_close ? formatDate(lead.expected_close) : 'N/A',
     probability:   40,
-    tags:     lead.tags.map((t) => t.name),        // UILeadTag[] — name is always string
-    products: lead.products.map((p) => ({ name: p.product_name, icon: 'ti-box' })),
+    tags:     lead.tags.map((t) => ({ id: t.id, name: t.name, color: t.color })),        // preserve id + color from API
+    products: lead.products.map((p) => ({ id: p.id, name: p.product_name, icon: 'ti-box' })),
     reminder: nextReminder
       ? {
           title:       nextReminder.title,
@@ -413,25 +514,30 @@ export function ProfileSectionContainer() {
       lead={leadInfo}
       tabs={TABS}
       activeTab={activeTab}
-      priority={priority}
+      priority={leadInfo.priority}
       tasks={tasks}
       timeline={timeline}
       reminders={reminders}
       notes={notes}
       teamMembers={teamMembers}
       onTabChange={setActiveTab}
-      onPriorityChange={setPriority}
+      onPriorityChange={handlePriorityChange}
+      onStageChange={(stage) => handleChangePipeline({ pipeline: leadInfo.pipeline, stage })}
+      onSourceChange={handleSourceChange}
+      onAssigneeChange={handleAssigneeChange}
       onToggleTask={toggleTask}
       onToggleReminder={handleToggleReminder}
       onAddNote={handleAddNote}
       onBack={() => router.back()}
       onDelete={() => {/* TODO: Implement delete */}}
-      onContactSave={(data) => {/* TODO: Implement contact save */}}
+      onContactSave={handleContactSave}
       onProductAdd={handleAddProduct}
       onAddTag={handleAddTag}
+      onRemoveTag={handleRemoveTag}
+      onRemoveProduct={handleRemoveProduct}
       onAddTask={handleAddTask}
       onChangePipeline={handleChangePipeline}
-      onQuickAction={(label) => {/* TODO: Implement quick action */}}
+      onQuickAction={() => {/* TODO: Implement quick action */}}
       onEditReminder={handleAddReminder}
       onMarkReminderComplete={() => {/* TODO: Implement mark reminder complete */}}
     />

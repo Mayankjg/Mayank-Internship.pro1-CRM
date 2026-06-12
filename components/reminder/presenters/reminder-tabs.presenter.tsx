@@ -39,7 +39,7 @@ export function ReminderTabsPresenter({
 }: ReminderTabsPresenterProps) {
   return (
     <div className="flex items-center justify-between gap-4">
-      <div className="flex flex-wrap gap-2 bg-[#f4f6fb] p-2 rounded-md">
+      <div className="flex flex-wrap gap-2 bg-[#f4f6fb]  rounded-md">
         {REMINDER_TABS.map((tab) => {
           const count = counts[tab];
           const isActive = activeTab === tab;

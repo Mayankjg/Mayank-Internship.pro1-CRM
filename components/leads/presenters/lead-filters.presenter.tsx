@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { LEAD_STATUS } from "@/types/lead/lead.constants";
 
 export interface FilterValues {
   source: string[];
@@ -31,7 +32,7 @@ export interface LeadFiltersPresenterProps {
   stageOptions?: string[];
   priorityOptions?: string[];
   productOptions?: { id: string; name: string; price?: string; currency?: string }[];
-  assignedToOptions?: { id: string; name: string }[];
+  assignedToOptions?: { id: string; name: string; role?: string }[];
 }
 
 const FOLLOW_UP_OPTIONS = ["Today", "Tomorrow", "This Week", "Next Week", "Overdue"];
@@ -43,7 +44,7 @@ export function LeadFiltersPresenter({
   onFilterChange,
   onClearFilters,
   sourceOptions = ["Website", "Facebook", "Referral", "Cold Call"],
-  stageOptions = ["new", "contacted", "qualified","won", "lost"],
+  stageOptions = Object.values(LEAD_STATUS),
   priorityOptions = ["Hot", "Warm", "Cold"],
   productOptions = [],
   assignedToOptions = [],
@@ -258,16 +259,21 @@ export function LeadFiltersPresenter({
               <span className="ml-1">▾</span>
             </button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-48">
+          <DropdownMenuContent align="start" className="w-56">
             {assignedToOptions.map((option) => (
               <DropdownMenuItem
                 key={option.id}
                 onClick={() => toggleArrayFilter("assignedTo", option.id)}
                 className="flex items-center justify-between"
               >
-                <span>{option.name}</span>
+                <div className="flex flex-col min-w-0 flex-1">
+                  <span className="text-sm truncate">{option.name}</span>
+                  {option.role && (
+                    <span className="text-xs text-muted-foreground truncate capitalize">{option.role}</span>
+                  )}
+                </div>
                 {filters.assignedTo.includes(option.id) && (
-                  <div className="w-4 h-4 rounded bg-primary flex items-center justify-center">
+                  <div className="w-4 h-4 rounded bg-primary flex items-center justify-center shrink-0 ml-2">
                     <span className="text-white text-xs">✓</span>
                   </div>
                 )}

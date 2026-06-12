@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Trash2, ExternalLink, Edit2 } from "lucide-react";
+import { Trash2, ExternalLink, Edit2, CheckSquare } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -14,12 +14,14 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import Pagination from "@/components/shared/pagination";
+import { EmptyState, NoResultsState } from "@/components/shared/empty-state";
 import Link from "next/link";
 import type { TaskData } from "@/types/task";
 
 export interface TaskTablePresenterProps {
   tasks:               TaskData[];
   isLoading:           boolean;
+  searchQuery?:        string;
   onDeleteClick:       (id: string) => void;
   onEditClick:         (task: TaskData) => void;
   onToggleStatus:      (id: string) => void;
@@ -33,11 +35,13 @@ export interface TaskTablePresenterProps {
   onItemsPerPageChange:(items: number) => void;
   teamMembers?:        { id: string; name: string }[];
   onAssignTask?:       (taskId: string, assignedToId: string | undefined) => void;
+  onAddClick?:         () => void;
 }
 
 export function TaskTablePresenter({
   tasks,
   isLoading,
+  searchQuery = "",
   onDeleteClick,
   onEditClick,
   onToggleStatus,
@@ -49,6 +53,7 @@ export function TaskTablePresenter({
   itemsPerPage,
   onPageChange,
   onItemsPerPageChange,
+  onAddClick,
 }: TaskTablePresenterProps) {
 
   const formatDate = (dateString: string | null) => {
@@ -74,6 +79,24 @@ export function TaskTablePresenter({
       return false;
     }
   };
+
+  // Show empty state only when not loading and no search query
+  if (!isLoading && tasks.length === 0 && !searchQuery) {
+    return (
+      <EmptyState
+        icon={CheckSquare}
+        title="No tasks yet"
+        description="Stay organized by creating tasks for your leads. Set due dates, priorities, and assign team members to track your workflow."
+        actionLabel={onAddClick ? "Create first task" : undefined}
+        onAction={onAddClick}
+      />
+    );
+  }
+
+  // Show no results message only when not loading
+  if (!isLoading && tasks.length === 0 && searchQuery) {
+    return <NoResultsState searchQuery={searchQuery} entityName="tasks" />;
+  }
 
   return (
     <div className="bg-white border border-[#e2e6f0] overflow-hidden shadow-sm">
@@ -101,12 +124,6 @@ export function TaskTablePresenter({
             <TableBody>
               {isLoading ? (
                 <TaskTableSkeleton />
-              ) : tasks.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={8} className="py-12 text-center text-muted-foreground">
-                    No tasks found.
-                  </TableCell>
-                </TableRow>
               ) : (
                 tasks.map((task) => {
                   const overdue    = isOverdue(task.due_at, task.status);

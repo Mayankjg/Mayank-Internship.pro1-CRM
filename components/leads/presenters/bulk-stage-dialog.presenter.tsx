@@ -13,14 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-
-const STAGES = [
-  { value: "new", label: "New", variant: "green" as const },
-  { value: "contacted", label: "Contacted", variant: "blue" as const },
-  { value: "qualified", label: "Qualified", variant: "purple" as const },
-  { value: "won", label: "Won", variant: "green" as const },
-  { value: "lost", label: "Lost", variant: "red" as const },
-];
+import { LEAD_STAGE_OPTIONS_WITH_VARIANTS } from "@/types/lead/lead.constants";
 
 export interface BulkStageDialogPresenterProps {
   isOpen: boolean;
@@ -64,7 +57,7 @@ export function BulkStageDialogPresenter({
         </DialogHeader>
 
         <div className="space-y-2 py-4">
-          {STAGES.map((stage) => {
+          {LEAD_STAGE_OPTIONS_WITH_VARIANTS.map((stage) => {
             const isSelected = selectedStage === stage.value;
 
             return (

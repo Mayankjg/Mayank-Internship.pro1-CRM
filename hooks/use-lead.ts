@@ -57,11 +57,15 @@ export const leadKeys = {
    GET /v1/organizations/:orgId/leads
 ========================= */
 
-export function useLeads(orgId: string, params?: ListLeadsParams) {
+export function useLeads(
+  orgId: string, 
+  params?: ListLeadsParams,
+  options?: { enabled?: boolean }
+) {
   return useQuery({
     queryKey:        [...leadKeys.lists(orgId), params] as const,
     queryFn:         () => leadService.list(orgId, params).then((res) => res.data),
-    enabled:         !!orgId,
+    enabled:         (options?.enabled !== undefined ? options.enabled : true) && !!orgId,
     placeholderData: keepPreviousData,
     staleTime:       30 * 1000,
     select: (response) => {
@@ -90,7 +94,12 @@ export function useLead(orgId: string, id: string) {
     enabled:  !!orgId && !!id,
     select: (response) => {
       if (!response.success || !response.data?.lead) return null;
-      return toUILeadDetail(response.data.lead);
+      try {
+        return toUILeadDetail(response.data.lead);
+      } catch (err) {
+        console.error("Error mapping lead in useLead select:", err);
+        throw err;
+      }
     },
   });
 }

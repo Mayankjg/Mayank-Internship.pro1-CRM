@@ -1,3 +1,5 @@
+import type { PaginationData } from "../common";
+
 // ─── Shared base ─────────────────────────────────────────────────────────────
 
 /** Fields every category object always has. */
@@ -58,6 +60,7 @@ export interface CategoryWithChildrenSlim extends CategoryData {
 /** GET /v1/organizations/:orgId/categories */
 export interface ListCategoriesData {
   categories: CategoryWithChildren[];
+  pagination: PaginationData;
 }
 
 /** GET /v1/organizations/:orgId/categories/:id */

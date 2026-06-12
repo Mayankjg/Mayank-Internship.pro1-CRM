@@ -1,4 +1,5 @@
 import type { ReminderStatus } from "./reminder.constants";
+import type { PaginationData } from "../common";
 
 /**
  * Shapes of the `data` field inside ApiResponse<T> for reminder endpoints.
@@ -27,11 +28,8 @@ export interface ReminderData {
 // ─── GET /v1/organizations/:orgId/reminders → data ───────────────────────────
 
 export interface ListRemindersData {
-  reminders:   ReminderData[];
-  total:       number;
-  page:        number;
-  limit:       number;
-  total_pages: number;
+  reminders:  ReminderData[];
+  pagination: PaginationData;
 }
 
 // ─── GET /v1/organizations/:orgId/reminders/:reminderId → data ───────────────

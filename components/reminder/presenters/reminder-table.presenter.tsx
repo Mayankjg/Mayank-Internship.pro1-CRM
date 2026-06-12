@@ -12,6 +12,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { ReminderRowPresenter } from "./reminder-row.presenter";
 import Pagination from "@/components/shared/pagination";
+import { EmptyState, NoResultsState } from "@/components/shared/empty-state";
 import type { TeamMember } from "@/components/leads/presenters/lead-assign-dropdown.presenter";
 import type { ReminderData } from "@/types/reminder/reminder.api";
 
@@ -29,6 +30,7 @@ const COLUMN_HEADERS = [
 export interface ReminderTablePresenterProps {
   reminders:       ReminderData[];
   isLoading:       boolean;
+  searchQuery?:    string;
   teamMembers:     TeamMember[];
   onEdit:          (reminder: ReminderData) => void;
   onDelete:        (reminder: ReminderData) => void;
@@ -39,6 +41,7 @@ export interface ReminderTablePresenterProps {
   reopeningId?:    string | null;
   deletingId?:     string | null;
   assigningId?:    string | null;
+  onAddClick?:     () => void;
   // Pagination
   currentPage:          number;
   totalPages:           number;
@@ -51,6 +54,7 @@ export interface ReminderTablePresenterProps {
 export function ReminderTablePresenter({
   reminders,
   isLoading,
+  searchQuery = "",
   teamMembers,
   onEdit,
   onDelete,
@@ -61,6 +65,7 @@ export function ReminderTablePresenter({
   reopeningId,
   deletingId,
   assigningId,
+  onAddClick,
   currentPage,
   totalPages,
   totalItems,
@@ -68,6 +73,24 @@ export function ReminderTablePresenter({
   onPageChange,
   onItemsPerPageChange,
 }: ReminderTablePresenterProps) {
+  // Show empty state only when not loading and no search query
+  if (!isLoading && reminders.length === 0 && !searchQuery) {
+    return (
+      <EmptyState
+        icon={Bell}
+        title="No reminders yet"
+        description="Never miss a follow-up again. Create reminders to stay on top of your leads and important tasks."
+        actionLabel={onAddClick ? "Create first reminder" : undefined}
+        onAction={onAddClick}
+      />
+    );
+  }
+
+  // Show no results message only when not loading
+  if (!isLoading && reminders.length === 0 && searchQuery) {
+    return <NoResultsState searchQuery={searchQuery} entityName="reminders" />;
+  }
+
   return (
     <div className="bg-white border border-[#e2e6f0] overflow-hidden shadow-sm">
       <div className="data-table-container">
@@ -85,7 +108,7 @@ export function ReminderTablePresenter({
           <TableBody>
             {isLoading ? (
               <ReminderTableSkeleton />
-            ) : reminders.length > 0 ? (
+            ) : (
               reminders.map((reminder, index) => (
                 <ReminderRowPresenter
                   key={reminder.id}
@@ -103,13 +126,6 @@ export function ReminderTablePresenter({
                   isAssigning={assigningId === reminder.id}
                 />
               ))
-            ) : (
-              <TableRow>
-                <TableCell colSpan={8} className="h-32 text-center">
-                  <Bell className="mx-auto h-8 w-8 text-muted-foreground/40 mb-2" />
-                  <span className="text-muted-foreground">No reminders found</span>
-                </TableCell>
-              </TableRow>
             )}
           </TableBody>
         </Table>

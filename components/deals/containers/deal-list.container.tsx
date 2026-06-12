@@ -3,78 +3,67 @@
 import React, { useState, useMemo } from "react";
 import { toast } from "sonner";
 import { DragEndEvent, DragStartEvent } from "@dnd-kit/core";
-import type { Deal } from "@/types/deal";
-import { DealHeaderPresenter } from "../presenters/deal-header.presenter";
+import { DEFAULT_DEAL_STAGES, type Deal } from "@/types/deal";
+import { DealHeaderPresenter, type DealTab } from "../presenters/deal-header.presenter";
 import { DealFiltersPresenter } from "../presenters/deal-filters.presenter";
 import { DealTablePresenter } from "../presenters/deal-table.presenter";
 import { DealKanbanPresenter } from "../presenters/deal-kanban.presenter";
 import { DealFormDialogPresenter } from "../presenters/deal-form-dialog.presenter";
 import { DealDeleteDialogPresenter } from "../presenters/deal-delete-dialog.presenter";
 
-// Initial mock data matching the screenshot
-const INITIAL_DEALS: Deal[] = [
-  {
-    id: "5",
-    title: "Deal 5",
-    amount: 70000,
-    contact: "-",
-    activity: "-",
-    stage: "Negotiation",
-    status: "OPEN",
-    lastUpdated: "Apr 24, 2026",
-    deleted: false,
-  },
-  {
-    id: "4",
-    title: "Deal 4",
-    amount: 30000,
-    contact: "-",
-    activity: "-",
-    stage: "Contacted",
-    status: "OPEN",
-    lastUpdated: "Apr 24, 2026",
-    deleted: false,
-  },
-  {
-    id: "3",
-    title: "Deal 3",
-    amount: 99999,
-    contact: "-",
-    activity: "-",
-    stage: "Proposal",
-    status: "OPEN",
-    lastUpdated: "Apr 24, 2026",
-    deleted: false,
-  },
-  {
-    id: "2",
-    title: "Deal 2",
-    amount: 500000,
-    contact: "-",
-    activity: "-",
-    stage: "Contacted",
-    status: "OPEN",
-    lastUpdated: "Apr 24, 2026",
-    deleted: false,
-  },
-  {
-    id: "1",
-    title: "Deal 1",
-    amount: 200000,
-    contact: "-",
-    activity: "-",
-    stage: "New",
-    status: "OPEN",
-    lastUpdated: "Apr 24, 2026",
-    deleted: false,
-  },
-];
-
-const STAGES: Deal["stage"][] = ["New", "Contacted", "Proposal", "Negotiation", "Won", "Lost"];
+import { useOrgStore } from "@/stores/org-store";
+import {
+  useDeals,
+  useCreateDeal,
+  useUpdateDeal,
+  useUpdateDealStage,
+  useDeleteDeal,
+} from "@/hooks/use-deal";
 
 export function DealListContainer() {
-  const [deals, setDeals] = useState<Deal[]>(INITIAL_DEALS);
+  // Get active organization
+  const activeOrg = useOrgStore((state) => state.activeOrg);
+  const orgId = activeOrg?.id || "";
+
+  // View mode state
   const [viewMode, setViewMode] = useState<"kanban" | "table">("table");
+  const [activeTab, setActiveTab] = useState<DealTab>("All");
+
+  // Static stages (no API fetch)
+  const stages = DEFAULT_DEAL_STAGES;
+
+  // Fetch deals from API
+  const { data: dealsData = [], isLoading: isDealsLoading } = useDeals(orgId, undefined, stages);
+
+
+  // Extract contacts from deals data for Add/Edit Form
+  const contactsList = useMemo(() => {
+    const uniqueContactsMap = new Map<string, string>();
+    for (const deal of dealsData) {
+      if (deal.contactId) {
+        uniqueContactsMap.set(deal.contactId, deal.contact || "Unnamed Contact");
+      }
+    }
+    return Array.from(uniqueContactsMap.entries()).map(([id, name]) => ({
+      id,
+      name,
+    }));
+  }, [dealsData]);
+
+  const deals = dealsData;
+
+  const tabCounts = useMemo(() => ({
+    All: deals.length,
+    Open: deals.filter((deal) => deal.status === "OPEN").length,
+    Won: deals.filter((deal) => deal.status === "WON").length,
+    Lost: deals.filter((deal) => deal.status === "LOST").length,
+  }), [deals]);
+
+  // CRUD Mutations
+  const createDealMutation = useCreateDeal(orgId);
+  const updateDealMutation = useUpdateDeal(orgId);
+  const updateDealStageMutation = useUpdateDealStage(orgId);
+  const deleteDealMutation = useDeleteDeal(orgId);
 
   // Drag and Drop States
   const [draggedDealId, setDraggedDealId] = useState<string | null>(null);
@@ -83,7 +72,7 @@ export function DealListContainer() {
     setDraggedDealId(String(event.active.id));
   };
 
-  const handleDragEnd = (event: DragEndEvent) => {
+  const handleDragEnd = async (event: DragEndEvent) => {
     const { active, over } = event;
     setDraggedDealId(null);
     if (!over) return;
@@ -92,25 +81,43 @@ export function DealListContainer() {
     const overId = String(over.id);
 
     // Check if dropping directly onto a stage column
-    const isStage = STAGES.some((s) => s.toLowerCase() === overId.toLowerCase());
+    const isStage = stages.some((s) => String(s.id) === overId);
 
     if (isStage) {
-      const matchedStage = STAGES.find((s) => s.toLowerCase() === overId.toLowerCase());
+      const matchedStage = stages.find((s) => String(s.id) === overId);
       if (matchedStage) {
-        moveDealStage(dealId, matchedStage as Deal["stage"]);
+        await moveDealStage(dealId, String(matchedStage.id));
       }
     } else {
       // Dropped onto another deal card. Find that target deal's stage.
-      const targetDeal = deals.find((d) => d.id === overId);
+      const targetDeal = deals.find((d) => String(d.id) === overId);
       if (targetDeal) {
-        moveDealStage(dealId, targetDeal.stage);
+        await moveDealStage(dealId, targetDeal.stageId || "");
       }
+    }
+  };
+
+  // Move stage handler via API
+  const moveDealStage = async (dealId: string, newStageId: string) => {
+    if (!newStageId) return;
+    const matchedStage = stages.find((s) => String(s.id) === String(newStageId));
+    const stageName = matchedStage ? matchedStage.name.toLowerCase() : "";
+
+    try {
+      await updateDealStageMutation.mutateAsync({
+        id: dealId,
+        payload: { 
+          stage_id: newStageId,
+          stage: stageName,
+        },
+      });
+    } catch (err) {
+      console.error("Failed to update deal stage:", err);
     }
   };
 
   // Filters State
   const [searchQuery, setSearchQuery] = useState("");
-  const [pipelineFilter, setPipelineFilter] = useState("default");
   const [stageFilter, setStageFilter] = useState("all");
   const [showDeleted, setShowDeleted] = useState(false);
 
@@ -128,9 +135,9 @@ export function DealListContainer() {
   // Form Field States
   const [formTitle, setFormTitle] = useState("");
   const [formAmount, setFormAmount] = useState(0);
-  const [formContact, setFormContact] = useState("-");
-  const [formActivity, setFormActivity] = useState("-");
-  const [formStage, setFormStage] = useState<Deal["stage"]>("New");
+  const [formContact, setFormContact] = useState("none");
+  const [formActivity, setFormActivity] = useState("");
+  const [formStage, setFormStage] = useState("");
 
   // Delete dialog State
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
@@ -142,7 +149,11 @@ export function DealListContainer() {
       // Deleted filter
       if (deal.deleted !== showDeleted) return false;
 
-      // Search filter: matches title or contact
+      const matchesTab =
+        activeTab === "All" ||
+        deal.status === activeTab.toUpperCase();
+
+      // Search filter: matches title or contact name
       const matchesSearch =
         deal.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
         deal.contact.toLowerCase().includes(searchQuery.toLowerCase());
@@ -150,11 +161,11 @@ export function DealListContainer() {
       // Stage filter
       const matchesStage =
         stageFilter === "all" ||
-        deal.stage.toLowerCase() === stageFilter.toLowerCase();
+        String(deal.stageId) === String(stageFilter);
 
-      return matchesSearch && matchesStage;
+      return matchesTab && matchesSearch && matchesStage;
     });
-  }, [deals, searchQuery, stageFilter, showDeleted]);
+  }, [activeTab, deals, searchQuery, stageFilter, showDeleted]);
 
   // Paginated Deals slice
   const totalRows = filteredDeals.length;
@@ -194,9 +205,9 @@ export function DealListContainer() {
     setCurrentDeal(null);
     setFormTitle("");
     setFormAmount(0);
-    setFormContact("-");
-    setFormActivity("-");
-    setFormStage("New");
+    setFormContact("none");
+    setFormActivity("");
+    setFormStage(stages[0]?.id || "");
     setIsAddEditOpen(true);
   };
 
@@ -205,14 +216,14 @@ export function DealListContainer() {
     setCurrentDeal(deal);
     setFormTitle(deal.title);
     setFormAmount(deal.amount);
-    setFormContact(deal.contact);
-    setFormActivity(deal.activity);
-    setFormStage(deal.stage);
+    setFormContact(deal.contactId || "none");
+    setFormActivity(deal.activity === "-" ? "" : deal.activity);
+    setFormStage(deal.stageId || "");
     setIsAddEditOpen(true);
   };
 
   // Save Add/Edit Deal
-  const handleSaveDeal = (e: React.FormEvent) => {
+  const handleSaveDeal = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!formTitle.trim()) {
@@ -225,50 +236,45 @@ export function DealListContainer() {
       return;
     }
 
-    const today = new Date();
-    const formattedDate = today.toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    });
-
-    if (currentDeal) {
-      // Edit mode
-      setDeals((prev) =>
-        prev.map((d) =>
-          d.id === currentDeal.id
-            ? {
-                ...d,
-                title: formTitle,
-                amount: Number(formAmount),
-                contact: formContact,
-                activity: formActivity,
-                stage: formStage,
-                status: "OPEN",
-                lastUpdated: formattedDate,
-              }
-            : d
-        )
-      );
-      toast.success(`Deal "${formTitle}" updated successfully`);
-    } else {
-      // Add mode
-      const newDeal: Deal = {
-        id: (deals.length + 1).toString(),
-        title: formTitle,
-        amount: Number(formAmount),
-        contact: formContact,
-        activity: formActivity,
-        stage: formStage,
-        status: "OPEN",
-        lastUpdated: formattedDate,
-        deleted: false,
-      };
-      setDeals((prev) => [newDeal, ...prev]);
-      toast.success(`Deal "${formTitle}" created successfully`);
+    if (!formStage) {
+      toast.error("Stage is required");
+      return;
     }
 
-    setIsAddEditOpen(false);
+    const matchedStage = stages.find((s) => String(s.id) === String(formStage));
+    const stageName = matchedStage ? matchedStage.name.toLowerCase() : "";
+
+    const contactId = formContact && formContact !== "none" ? formContact : null;
+
+    try {
+      if (currentDeal) {
+        // Edit mode
+        await updateDealMutation.mutateAsync({
+          id: currentDeal.id,
+          payload: {
+            title: formTitle,
+            value: formAmount,
+            contact_id: contactId,
+            stage: stageName,
+            stage_id: formStage,
+            notes: formActivity || null,
+          },
+        });
+      } else {
+        // Add mode
+        await createDealMutation.mutateAsync({
+          title: formTitle,
+          value: formAmount,
+          contact_id: contactId,
+          stage: stageName,
+          stage_id: formStage,
+          notes: formActivity || null,
+        });
+      }
+      setIsAddEditOpen(false);
+    } catch (err) {
+      console.error("Failed to save deal:", err);
+    }
   };
 
   // Delete Deal trigger
@@ -277,81 +283,77 @@ export function DealListContainer() {
     setIsDeleteOpen(true);
   };
 
-  const handleConfirmDelete = () => {
+  const handleConfirmDelete = async () => {
     if (deleteDealId) {
-      const dealToDelete = deals.find((d) => d.id === deleteDealId);
-      setDeals((prev) =>
-        prev.map((d) =>
-          d.id === deleteDealId ? { ...d, deleted: true } : d
-        )
-      );
-      setSelectedIds((prev) => {
-        const next = new Set(prev);
-        next.delete(deleteDealId);
-        return next;
-      });
-      toast.success(`Deal "${dealToDelete?.title}" moved to trash`);
+      try {
+        await deleteDealMutation.mutateAsync(deleteDealId);
+        setSelectedIds((prev) => {
+          const next = new Set(prev);
+          next.delete(deleteDealId);
+          return next;
+        });
+      } catch (err) {
+        console.error("Failed to delete deal:", err);
+      }
     }
     setIsDeleteOpen(false);
     setDeleteDealId(null);
   };
 
-  // Move stage quick handler for Kanban
-  const moveDealStage = (dealId: string, newStage: Deal["stage"]) => {
-    setDeals((prev) =>
-      prev.map((d) => {
-        if (d.id === dealId) {
-          return {
-            ...d,
-            stage: newStage,
-            status: "OPEN",
-            lastUpdated: new Date().toLocaleDateString("en-US", {
-              month: "short",
-              day: "numeric",
-              year: "numeric",
-            }),
-          };
-        }
-        return d;
-      })
-    );
-    const deal = deals.find((d) => d.id === dealId);
-    toast.success(`Moved "${deal?.title}" to stage: ${newStage}`);
-  };
+  const isLoading = isDealsLoading;
 
   return (
-    <div className="flex flex-col gap-6">
-      {/* Header section */}
-      <DealHeaderPresenter
-        viewMode={viewMode}
-        onViewModeChange={setViewMode}
-        onAddClick={handleAddClick}
-      />
+    <div className="flex flex-col">
+      <div className="p-5 border border-[#e2e6f0] border-b-0 bg-white space-y-4">
+        <DealHeaderPresenter
+          viewMode={viewMode}
+          onViewModeChange={setViewMode}
+          activeTab={activeTab}
+          onTabChange={(tab) => {
+            setActiveTab(tab);
+            setCurrentPage(1);
+          }}
+          counts={tabCounts}
+          onAddClick={handleAddClick}
+        />
 
-      {/* Filters section */}
-      <DealFiltersPresenter
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        pipelineFilter={pipelineFilter}
-        onPipelineChange={setPipelineFilter}
-        stageFilter={stageFilter}
-        onStageChange={setStageFilter}
-        showDeleted={showDeleted}
-        onShowDeletedChange={setShowDeleted}
-        stages={STAGES}
-      />
+        <DealFiltersPresenter
+          searchQuery={searchQuery}
+          onSearchChange={(value) => {
+            setSearchQuery(value);
+            setCurrentPage(1);
+          }}
+          pipelineFilter=""
+          onPipelineChange={() => setStageFilter("all")}
+          stageFilter={stageFilter}
+          onStageChange={(value) => {
+            setStageFilter(value);
+            setCurrentPage(1);
+          }}
+          showDeleted={showDeleted}
+          onShowDeletedChange={(value) => {
+            setShowDeleted(value);
+            setCurrentPage(1);
+          }}
+          stages={stages}
+          pipelines={[]}
+        />
+      </div>
 
       {/* Main Content Area: Switch between Kanban and Table */}
       {viewMode === "table" ? (
         /* TABLE VIEW */
         <DealTablePresenter
           deals={paginatedDeals}
+          isLoading={isLoading}
+          searchQuery={searchQuery}
           selectedIds={selectedIds}
           isAllSelected={isAllSelected}
           onSelectAll={handleSelectAll}
           onSelectRow={handleSelectRow}
           onEdit={handleEditClick}
           onDelete={handleDeleteClick}
+          onAddClick={handleAddClick}
           currentPage={currentPage}
           totalPages={totalPages}
           totalItems={totalRows}
@@ -367,7 +369,7 @@ export function DealListContainer() {
         <DealKanbanPresenter
           filteredDeals={filteredDeals}
           deals={deals}
-          stages={STAGES}
+          stages={stages}
           draggedDealId={draggedDealId}
           onDragStart={handleDragStart}
           onDragEnd={handleDragEnd}
@@ -391,8 +393,10 @@ export function DealListContainer() {
         onFormActivityChange={setFormActivity}
         formStage={formStage}
         onFormStageChange={setFormStage}
-        stages={STAGES}
+        stages={stages}
+        contacts={contactsList}
         onSubmit={handleSaveDeal}
+        isSubmitting={createDealMutation.isPending || updateDealMutation.isPending}
       />
 
       {/* Delete Confirmation Dialog */}

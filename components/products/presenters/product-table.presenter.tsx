@@ -12,6 +12,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { ProductRowPresenter } from "./product-row.presenter";
 import Pagination from "@/components/shared/pagination";
+import { EmptyState, NoResultsState } from "@/components/shared/empty-state";
 import type { UIProduct } from "@/types";
 
 export interface ProductTablePresenterProps {
@@ -20,6 +21,7 @@ export interface ProductTablePresenterProps {
   isLoading: boolean;
   onEdit: (product: UIProduct) => void;
   onDelete: (product: UIProduct) => void;
+  onAddClick?: () => void;
   // Pagination props
   currentPage: number;
   totalPages: number;
@@ -35,6 +37,7 @@ export function ProductTablePresenter({
   isLoading,
   onEdit,
   onDelete,
+  onAddClick,
   currentPage,
   totalPages,
   totalItems,
@@ -42,6 +45,24 @@ export function ProductTablePresenter({
   onPageChange,
   onItemsPerPageChange,
 }: ProductTablePresenterProps) {
+  // Show empty state only when not loading and no search query
+  if (!isLoading && products.length === 0 && !searchQuery) {
+    return (
+      <EmptyState
+        icon={Package}
+        title="No products yet"
+        description="Start building your product catalog. Add products with pricing, descriptions, and inventory to streamline your sales process."
+        actionLabel={onAddClick ? "Create first product" : undefined}
+        onAction={onAddClick}
+      />
+    );
+  }
+
+  // Show no results message only when not loading
+  if (!isLoading && products.length === 0 && searchQuery) {
+    return <NoResultsState searchQuery={searchQuery} entityName="products" />;
+  }
+
   return (
     <div className="bg-white border border-[#e2e6f0] overflow-hidden shadow-sm">
       <div className="data-table-container">
@@ -60,7 +81,7 @@ export function ProductTablePresenter({
           <TableBody>
             {isLoading ? (
               <ProductTableSkeleton />
-            ) : products.length > 0 ? (
+            ) : (
               products.map((product) => (
                 <ProductRowPresenter
                   key={product.id}
@@ -69,17 +90,6 @@ export function ProductTablePresenter({
                   onDelete={onDelete}
                 />
               ))
-            ) : (
-              <TableRow>
-                <TableCell colSpan={7} className="h-24 text-center">
-                  <Package className="mx-auto h-8 w-8 text-muted-foreground/50 mb-2" />
-                  <span className="text-muted-foreground">
-                    {searchQuery
-                      ? `No products found matching "${searchQuery}"`
-                      : "No products found"}
-                  </span>
-                </TableCell>
-              </TableRow>
             )}
           </TableBody>
         </Table>

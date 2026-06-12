@@ -22,7 +22,7 @@ import type { Deal } from "@/types/deal";
 interface DealKanbanPresenterProps {
   filteredDeals: Deal[];
   deals: Deal[];
-  stages: Deal["stage"][];
+  stages: { id: string; name: string }[];
   draggedDealId: string | null;
   onDragStart: (event: DragStartEvent) => void;
   onDragEnd: (event: DragEndEvent) => void;
@@ -53,12 +53,13 @@ export function DealKanbanPresenter({
       <div className="flex flex-row overflow-x-auto gap-4 items-start w-full pb-4 kanban-scrollbar">
         {stages.map((stage) => {
           const stageDeals = filteredDeals.filter(
-            (deal) => deal.stage.toLowerCase() === stage.toLowerCase()
+            (deal) => deal.stageId === stage.id
           );
           return (
             <KanbanColumn
-              key={stage}
-              stage={stage}
+              key={stage.id}
+              stageId={stage.id}
+              stageName={stage.name}
               deals={stageDeals}
               openEditModal={openEditModal}
               triggerDelete={triggerDelete}
@@ -193,7 +194,8 @@ function KanbanCard({
 }
 
 interface KanbanColumnProps {
-  stage: string;
+  stageId: string;
+  stageName: string;
   deals: Deal[];
   openEditModal: (deal: Deal) => void;
   triggerDelete: (id: string) => void;
@@ -201,14 +203,15 @@ interface KanbanColumnProps {
 }
 
 function KanbanColumn({
-  stage,
+  stageId,
+  stageName,
   deals,
   openEditModal,
   triggerDelete,
   activeId,
 }: KanbanColumnProps) {
   const { setNodeRef, isOver } = useDroppable({
-    id: stage,
+    id: stageId,
   });
 
   const totalAmount = deals.reduce((sum, d) => sum + d.amount, 0);
@@ -226,7 +229,7 @@ function KanbanColumn({
       <div className="flex items-center justify-between pb-2 border-b border-slate-200/50">
         <div className="flex items-center gap-2">
           <span className="text-xs font-bold text-slate-800">
-            {stage}
+            {stageName}
           </span>
           <span className="text-[10px] font-semibold bg-slate-200/60 text-slate-600 px-2 py-0.5 rounded-full">
             {deals.length}

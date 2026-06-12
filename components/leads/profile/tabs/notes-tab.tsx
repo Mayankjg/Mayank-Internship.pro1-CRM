@@ -43,7 +43,7 @@ export function NotesTab({ notes, newNote, onNewNoteChange, onAdd }: NotesTabPro
         <div className="py-8 text-center text-sm text-muted-foreground/60">No notes yet.</div>
       ) : (
         notes.map((note) => (
-          <div key={note.id} className="rounded-[10px] border border-border bg-card p-3">
+          <div key={note.id} className="rounded-[10px] border border-border bg-card p-3 overflow-hidden">
             <div className="mb-2 flex items-center gap-2">
               <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
                 {note.authorInitials}
@@ -56,7 +56,7 @@ export function NotesTab({ notes, newNote, onNewNoteChange, onAdd }: NotesTabPro
                 <MoreHorizontal className="size-3.5" />
               </Button>
             </div>
-            <p className="text-xs-plus leading-relaxed text-muted-foreground">{note.content}</p>
+            <p className="text-xs-plus leading-relaxed text-muted-foreground break-all overflow-wrap-anywhere">{note.content}</p>
           </div>
         ))
       )}

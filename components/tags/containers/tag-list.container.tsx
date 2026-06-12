@@ -30,18 +30,23 @@ export function TagListContainer() {
   const deleteTag  = useDeleteTag(orgId);
 
   const [searchQuery, setSearchQuery] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(25);
 
-  // Build API params for server-side search
+  // Build API params for server-side search and pagination
   const apiParams = useMemo(() => {
-    const params: any = {};
+    const params: any = { page: currentPage, limit: itemsPerPage };
     if (searchQuery.trim()) {
       params.search = searchQuery.trim();
     }
     return params;
-  }, [searchQuery]);
+  }, [searchQuery, currentPage, itemsPerPage]);
 
   const tagsQuery  = useTags(orgId, apiParams);
-  const tags       = tagsQuery.data || [];
+  const tags       = tagsQuery.data?.tags || [];
+  const pagination = tagsQuery.data?.pagination;
+  const totalItems = pagination?.total ?? 0;
+  const totalPages = pagination?.total_pages ?? 1;
 
   const [isFormOpen, setIsFormOpen]           = useState(false);
   const [currentTag, setCurrentTag]           = useState<UITag | null>(null);
@@ -124,6 +129,12 @@ export function TagListContainer() {
     setDeleteTarget(null);
   };
 
+  const handlePageChange = (page: number) => setCurrentPage(page);
+  const handleItemsPerPageChange = (items: number) => {
+    setItemsPerPage(items);
+    setCurrentPage(1);
+  };
+
   // ─── Derived state ───────────────────────────────────────────────────────────
 
   const isSubmitting = currentTag ? updateTag.isUpdating : createTag.isCreating;
@@ -141,6 +152,12 @@ export function TagListContainer() {
         onEdit={handleEditClick}
         onDelete={handleDeleteClick}
         onAddClick={handleAddClick}
+        currentPage={currentPage}
+        totalPages={totalPages}
+        totalItems={totalItems}
+        itemsPerPage={itemsPerPage}
+        onPageChange={handlePageChange}
+        onItemsPerPageChange={handleItemsPerPageChange}
       />
 
       <TagFormDialogPresenter

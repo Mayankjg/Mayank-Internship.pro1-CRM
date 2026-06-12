@@ -118,7 +118,7 @@ export function LeadListContainer() {
 
   // Tags, members, products
   const tagsQuery      = useTags(orgId);
-  const tagOptions     = (tagsQuery.data ?? []).map((t) => ({ id: t.id, name: t.name, color: t.color }));
+  const tagOptions     = (tagsQuery.data?.tags ?? []).map((t) => ({ id: t.id, name: t.name, color: t.color }));
 
   const membersQuery = useMembers(orgId);
   const teamMembers: TeamMember[] = (membersQuery.data?.members ?? []).map((m) => ({
@@ -162,7 +162,7 @@ export function LeadListContainer() {
   const [formScore,         setFormScore]         = useState("");
   const [formSource,        setFormSource]        = useState("");
   const [formBudget,        setFormBudget]        = useState("");
-  const [formCurrency,      setFormCurrency]      = useState("USD");
+  const [formCurrency,      setFormCurrency]      = useState("INR");
   const [formExpectedClose, setFormExpectedClose] = useState("");
   const [formNotes,         setFormNotes]         = useState("");
   // Form fields — meta
@@ -288,8 +288,8 @@ export function LeadListContainer() {
     { title: "Today's Follow-Ups",   value: tabCounts.Today.toString(),          change: "0", color: "bg-yellow-100",  icon: "calendar"     },
     { title: "Missed Follow-Ups",    value: tabCounts.Missed.toString(),         change: "0", color: "bg-red-100",     icon: "alert-circle" },
     { title: "Hot Leads",            value: tabCounts.Hot.toString(),            change: "0", color: "bg-orange-100",  icon: "flame"        },
-    { title: "Won This Month",       value: tabCounts.Won.toString(),            change: "0", color: "bg-emerald-100", icon: "trophy"       },
-    { title: "Lost Leads",           value: tabCounts.Lost.toString(),           change: "0", color: "bg-cyan-100",    icon: "check-circle" },
+    { title: "CONVERTED",            value: tabCounts.Won.toString(),            change: "0", color: "bg-emerald-100", icon: "trophy"       },
+    { title: "UNQUALIFIED",           value: tabCounts.Lost.toString(),           change: "0", color: "bg-cyan-100",    icon: "check-circle" },
   ], [tabCounts]);
 
   // ─── Selection ─────────────────────────────────────────────────────────────
@@ -406,7 +406,7 @@ export function LeadListContainer() {
 
   const handleAddLeadClick = () => {
     setFormTitle(""); setFormStatus(""); setFormScore(""); setFormSource("");
-    setFormBudget(""); setFormCurrency("USD"); setFormExpectedClose("");
+    setFormBudget(""); setFormCurrency("INR"); setFormExpectedClose("");
     setFormNotes(""); setFormMetaIndustry(""); setFormMetaPriority("");
     setFormFirstName(""); setFormLastName(""); setFormEmail("");
     setFormCompany(""); setFormJobTitle(""); setFormContactSource("");
@@ -590,6 +590,7 @@ export function LeadListContainer() {
         <LeadTablePresenter
           leads={filteredLeads}
           isLoading={isLoading || isFetching}
+          searchQuery={searchValue}
           isAllSelected={isAllSelected}
           isIndeterminate={isIndeterminate}
           hasSelectedLeads={hasSelectedLeads}
@@ -613,6 +614,7 @@ export function LeadListContainer() {
           isDeleting={deleteLead.isDeleting}
           teamMembers={teamMembers}
           isAssigning={updateLead.isUpdating}
+          onAddClick={handleAddLeadClick}
           currentPage={currentPage}
           totalPages={totalPages}
           itemsPerPage={itemsPerPage}

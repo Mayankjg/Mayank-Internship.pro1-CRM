@@ -1,6 +1,6 @@
 "use client";
 
-import { SlidersHorizontal } from "lucide-react";
+import { Users } from "lucide-react";
 import {
   Table,
   TableHeader,
@@ -13,6 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ContactRowPresenter } from "./contact-row.presenter";
 import Pagination from "@/components/shared/pagination";
+import { EmptyState, NoResultsState } from "@/components/shared/empty-state";
 import type { UIContact } from "@/types/contact";
 
 export interface ContactTablePresenterProps {
@@ -20,11 +21,13 @@ export interface ContactTablePresenterProps {
   selectedIds: Set<string>;
   isAllSelected: boolean;
   isLoading: boolean;
+  searchQuery?: string;
   onSelectAll: (checked: boolean) => void;
   onSelectRow: (id: string, checked: boolean) => void;
   onEdit: (contact: UIContact) => void;
   onDelete: (contact: UIContact) => void;
   onCall: (contact: UIContact) => void;
+  onAddClick?: () => void;
   // Pagination
   currentPage: number;
   totalPages: number;
@@ -39,11 +42,13 @@ export function ContactTablePresenter({
   selectedIds,
   isAllSelected,
   isLoading,
+  searchQuery = "",
   onSelectAll,
   onSelectRow,
   onEdit,
   onDelete,
   onCall,
+  onAddClick,
   currentPage,
   totalPages,
   totalItems,
@@ -51,6 +56,24 @@ export function ContactTablePresenter({
   onPageChange,
   onItemsPerPageChange,
 }: ContactTablePresenterProps) {
+  // Show empty state only when not loading and no search query
+  if (!isLoading && contacts.length === 0 && !searchQuery) {
+    return (
+      <EmptyState
+        icon={Users}
+        title="No contacts yet"
+        description="Build your network by adding contacts. Store contact information, track interactions, and manage relationships all in one place."
+        actionLabel={onAddClick ? "Create first contact" : undefined}
+        onAction={onAddClick}
+      />
+    );
+  }
+
+  // Show no results message only when not loading
+  if (!isLoading && contacts.length === 0 && searchQuery) {
+    return <NoResultsState searchQuery={searchQuery} entityName="contacts" />;
+  }
+
   return (
     <div className="bg-white border border-[#e2e6f0] overflow-hidden shadow-sm">
       <div className="data-table-container">
@@ -76,7 +99,7 @@ export function ContactTablePresenter({
           <TableBody>
             {isLoading ? (
               <ContactTableSkeleton />
-            ) : contacts.length > 0 ? (
+            ) : (
               contacts.map((contact) => (
                 <ContactRowPresenter
                   key={contact.id}
@@ -88,13 +111,6 @@ export function ContactTablePresenter({
                   onCall={onCall}
                 />
               ))
-            ) : (
-              <TableRow>
-                <TableCell colSpan={8} className="h-24 text-center">
-                  <SlidersHorizontal className="mx-auto h-8 w-8 text-muted-foreground/50 mb-2" />
-                  <span className="text-muted-foreground">No contacts found matching criteria.</span>
-                </TableCell>
-              </TableRow>
             )}
           </TableBody>
         </Table>

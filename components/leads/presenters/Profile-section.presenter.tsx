@@ -1,11 +1,10 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { ProfileHero } from "@/components/leads/profile/profile-hero";
 import { ProfileLeftColumn } from "@/components/leads/profile/profile-left-column";
 import { ProfileKpiBar, ProfileTabsPanel } from "@/components/leads/profile/profile-middle-column";
 import { ProfileRightColumn } from "@/components/leads/profile/profile-right-column";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   EditContactDialog,
   AddProductContent,
@@ -16,8 +15,6 @@ import {
 } from "@/components/leads/profile/dialogs";
 import type {
   ProfileSectionPresenterProps,
-  NoteItem,
-  ReminderItem,
   ContactFormData,
 } from "@/components/leads/profile/types";
 
@@ -36,17 +33,22 @@ export function ProfileSectionPresenter({
   priority,
   tasks,
   timeline,
-  reminders: initialReminders,
-  notes: initialNotes,
+  reminders,
+  notes,
   teamMembers = [],
   onTabChange,
   onPriorityChange,
+  onStageChange,
+  onSourceChange,
+  onAssigneeChange,
   onToggleTask,
   onToggleReminder,
   onAddNote,
   onContactSave,
   onProductAdd,
   onAddTag,
+  onRemoveTag,
+  onRemoveProduct,
   onAddTask,
   onChangePipeline,
   onQuickAction,
@@ -64,25 +66,7 @@ export function ProfileSectionPresenter({
   const [tagFormOpen, setTagFormOpen] = useState(false); // For nested tag create form
 
   // ─── Local state ──────────────────────────────────────────────────────────
-  const [notes, setNotes] = useState<NoteItem[]>(initialNotes);
   const [newNote, setNewNote] = useState("");
-  const [reminders, setReminders] = useState<ReminderItem[]>(initialReminders);
-  const [localTasks, setLocalTasks] = useState(tasks);
-
-  // Sync notes when prop changes (e.g., after API creates a new note)
-  useEffect(() => {
-    setNotes(initialNotes);
-  }, [initialNotes]);
-
-  // Sync reminders when prop changes (e.g., after API creates a new reminder)
-  useEffect(() => {
-    setReminders(initialReminders);
-  }, [initialReminders]);
-
-  // Sync tasks when prop changes (e.g., after API creates a new task)
-  useEffect(() => {
-    setLocalTasks(tasks);
-  }, [tasks]);
 
   // ─── Handlers ─────────────────────────────────────────────────────────────
   function handleAddNote() {
@@ -97,9 +81,6 @@ export function ProfileSectionPresenter({
   }
 
   function handleToggleTask(taskId: string) {
-    // Optimistically update UI
-    setLocalTasks((prev) => prev.map((t) => t.id === taskId ? { ...t, done: !t.done } : t));
-    // Call the parent handler which will update via API
     onToggleTask(taskId);
   }
 
@@ -124,11 +105,6 @@ export function ProfileSectionPresenter({
 
   const handleOpenAddReminder = () => {
     setIsAddingReminder(true);
-    setEditReminderOpen(true);
-  };
-
-  const handleOpenEditReminder = () => {
-    setIsAddingReminder(false);
     setEditReminderOpen(true);
   };
 
@@ -193,7 +169,16 @@ export function ProfileSectionPresenter({
       {/* ─── Layout ───────────────────────────────────────────────────────── */}
       <div style={{ transform: "scale(0.95)", transformOrigin: "top left", width: `${(1 / 0.95) * 100}%`, fontWeight: 500 }}>
         <div className="flex-1 overflow-auto p-1">
-          <ProfileHero lead={lead} />
+          <ProfileHero
+            lead={lead}
+            teamMembers={teamMembers}
+            onStageChange={onStageChange}
+            onPriorityChange={onPriorityChange}
+            onWebsiteClick={() => setEditContactOpen(true)}
+            onSourceChange={onSourceChange}
+            onAssigneeChange={onAssigneeChange}
+            onAddTag={onAddTag}
+          />
 
           <div className="grid grid-cols-1 gap-3 xl:grid-cols-[minmax(220px,0.8fr)_minmax(420px,1.7fr)_minmax(220px,0.8fr)]">
             <ProfileLeftColumn
@@ -218,6 +203,8 @@ export function ProfileSectionPresenter({
                 onAddTag?.(tagId, tagName);
                 setAddTagOpen(false);
               }}
+              onRemoveTag={onRemoveTag}
+              onRemoveProduct={onRemoveProduct}
             />
 
             <div className="flex min-w-0 flex-col gap-3">
@@ -230,7 +217,7 @@ export function ProfileSectionPresenter({
               <ProfileTabsPanel
                 tabs={tabs}
                 activeTab={activeTab}
-                localTasks={localTasks}
+                localTasks={tasks}
                 timeline={timeline}
                 notes={notes}
                 newNote={newNote}
@@ -248,7 +235,7 @@ export function ProfileSectionPresenter({
             <ProfileRightColumn
               lead={lead}
               priority={priority}
-              localTasks={localTasks}
+              localTasks={tasks}
               reminders={reminders}
               onPriorityChange={onPriorityChange}
               onToggleTask={handleToggleTask}

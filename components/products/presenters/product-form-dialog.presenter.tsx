@@ -247,9 +247,13 @@ export function ProductFormDialogPresenter({
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
+                      <SelectItem value="INR">INR</SelectItem>
                       <SelectItem value="USD">USD</SelectItem>
                       <SelectItem value="EUR">EUR</SelectItem>
                       <SelectItem value="GBP">GBP</SelectItem>
+                      <SelectItem value="AED">AED</SelectItem>
+                      <SelectItem value="SGD">SGD</SelectItem>
+                      <SelectItem value="AUD">AUD</SelectItem>
                       <SelectItem value="CAD">CAD</SelectItem>
                     </SelectContent>
                   </Select>

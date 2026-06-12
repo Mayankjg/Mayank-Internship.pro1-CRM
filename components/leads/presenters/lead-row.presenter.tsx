@@ -217,8 +217,8 @@ export function LeadRowPresenter({
       </TableCell>
 
       {/* Lead */}
-      <TableCell className="w-[300px] max-w-[300px]">
-        <div className="flex items-center gap-3 overflow-hidden mx-auto" style={{ width: 'fit-content' }}>
+      <TableCell className="w-[260px] max-w-[260px]">
+        <div className="flex items-center gap-3 overflow-hidden">
           <div
             className={cn(
               "w-9 h-9 min-w-9 min-h-9 rounded-full text-white flex items-center justify-center text-sm font-bold leading-none shrink-0 overflow-hidden",
@@ -227,7 +227,7 @@ export function LeadRowPresenter({
           >
             {initials}
           </div>
-          <div className="min-w-0 text-left">
+          <div className="min-w-0 flex-1 text-left">
             <p className="text-sm font-semibold text-foreground truncate">{name}</p>
             <p className="text-sm text-muted-foreground truncate">{business}</p>
             <p className="text-xs text-muted-foreground truncate">{lead.contact_email || "—"}</p>

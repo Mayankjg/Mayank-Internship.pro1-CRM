@@ -25,6 +25,8 @@ export interface TimelineGroup {
 }
 
 export interface LeadInfo {
+  id?:            string;
+  assignedToId?:  string | null;
   name:          string;
   initials:      string;
   company:       string;
@@ -47,8 +49,8 @@ export interface LeadInfo {
   activity:      string;
   estClose:      string;
   probability:   number;
-  tags:          string[];
-  products:      { name: string; icon: string }[];
+  tags:          { id: string; name: string; color: string }[];
+  products:      { id: string; name: string; icon: string }[];
   reminder: {
     title:       string;
     date:        string;
@@ -126,6 +128,9 @@ export interface ProfileSectionPresenterProps {
   teamMembers?: { id: string; name: string }[];
   onTabChange: (tab: ActiveTab) => void;
   onPriorityChange: (priority: Priority) => void;
+  onStageChange?: (stage: string) => void;
+  onSourceChange?: (source: string) => void;
+  onAssigneeChange?: (assigneeId: string | null) => void;
   onToggleTask: (taskId: string) => void;
   onToggleReminder?: (reminderId: string) => void;
   onAddNote: (content: string) => void;
@@ -134,6 +139,8 @@ export interface ProfileSectionPresenterProps {
   onContactSave?: (data: ContactFormData) => void;
   onProductAdd?: (data: ProductFormData) => void;
   onAddTag?: (tagId: string, tagName: string) => void;
+  onRemoveTag?: (tagId: string) => void;
+  onRemoveProduct?: (productId: string) => void;
   onAddTask?: (task: TaskFormData) => void;
   onChangePipeline?: (data: PipelineFormData) => void;
   onQuickAction?: (label: string) => void;
