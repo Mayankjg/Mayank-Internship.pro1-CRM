@@ -40,6 +40,7 @@ export interface UILead {
   voided_at:        string | null;
   voided_by:        string | null;
   void_reason:      string | null;
+  can_take_back:    boolean;
   created_at:       string;
   updated_at:       string;
 }
@@ -89,8 +90,8 @@ export interface UILeadProduct {
   billing_cycle:      string;
   is_recurring:       boolean;
   quantity:           number;
-  override_price:     number | null;
-  discount:           number;          // always a number, never null
+  unit_price:         number | null;
+  discount:           number;
   note:               string | null;
   created_at:         string;
   total_price:        number;
@@ -174,7 +175,7 @@ export interface UILeadTask {
 
 export interface UILeadDetail extends Omit<UILeadWithProducts, "notes"> {
   notes:               UILeadNote[];
-  tags:                UILeadTag[];     // proper typed tag shape
+  tags:                UILeadTag[];
   reminders:           UILeadReminder[];
   tasks:               UILeadTask[];
   activities:          UILeadActivity[];
@@ -208,6 +209,7 @@ export function toUILead(lead: LeadData): UILead {
     voided_at:        lead.voided_at,
     voided_by:        lead.voided_by,
     void_reason:      lead.void_reason,
+    can_take_back:    lead.can_take_back ?? false,
     created_at:       lead.created_at,
     updated_at:       lead.updated_at,
   };
@@ -246,6 +248,8 @@ export function toUILeadListItem(lead: LeadListItem): UILeadListItem {
 }
 
 export function toUILeadProduct(p: LeadProductData): UILeadProduct {
+  const unitPrice = p.unit_price ?? p.override_price ?? null;
+
   return {
     id:                 p.id,
     entity_type:        p.entity_type,
@@ -258,8 +262,8 @@ export function toUILeadProduct(p: LeadProductData): UILeadProduct {
     billing_cycle:      p.billing_cycle,
     is_recurring:       p.is_recurring === 1,
     quantity:           parseFloat(p.quantity),
-    override_price:     p.override_price ? parseFloat(p.override_price) : null,
-    discount:           parseFloat(p.discount),   // never null
+    unit_price:         unitPrice ? parseFloat(unitPrice) : null,
+    discount:           parseFloat(p.discount),
     note:               p.note,
     created_at:         p.created_at,
     total_price:        parseFloat(p.total_price),
@@ -341,20 +345,26 @@ export function toUILeadTask(t: LeadTaskData): UILeadTask {
   };
 }
 
+const DEFAULT_PAGINATION: PaginationData = {
+  total: 0, page: 1, limit: 25, total_pages: 1, has_next: false, has_prev: false,
+};
+
 export function toUILeadDetail(lead: LeadDetailData): UILeadDetail {
-  const withNullNotes: LeadWithProductsData = { ...lead, notes: null };
-  const base = toUILeadWithProducts(withNullNotes);
+  // notes override — cast to bypass TS conflict between string|null and LeadNoteData[]
+  const base = toUILeadWithProducts({ ...lead, notes: null } as LeadWithProductsData);
+
+  // reminders — API returns either flat array or { rows, total }
   const reminders = Array.isArray(lead.reminders)
     ? lead.reminders
-    : lead.reminders?.rows ?? [];
+    : (lead.reminders?.rows ?? []);
 
   return {
     ...base,
     notes:               (lead.notes || []).map(toUILeadNote),
     tags:                (lead.tags || []).map(toUILeadTag),
     reminders:           reminders.map(toUILeadReminder),
-    tasks:               (lead.tasks?.rows || []).map(toUILeadTask),  // tasks is { rows: [], total: N }
+    tasks:               (lead.tasks?.rows || []).map(toUILeadTask),
     activities:          (lead.activities || []).map(toUILeadActivity),
-    activity_pagination: lead.activity_pagination || { total: 0, page: 1, limit: 10, total_pages: 1, has_next: false, has_prev: false },
+    activity_pagination: lead.activity_pagination ?? DEFAULT_PAGINATION,
   };
 }

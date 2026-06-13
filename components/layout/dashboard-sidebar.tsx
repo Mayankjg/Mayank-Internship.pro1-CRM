@@ -178,15 +178,15 @@ export const DashboardSidebar = memo(function DashboardSidebar() {
     <>
       <aside className="hidden md:flex fixed left-0 top-0 z-40 h-screen w-[70px] bg-[#2B323A] flex-col">
         {/* Top Fixed Logo */}
-        <div className="h-14 flex items-center justify-center border-b border-gray-700 flex-shrink-0">
+        <div className="flex items-center justify-center border-b border-gray-700 flex-shrink-0">
           <Link href="/dashboard" className="flex items-center justify-center">
-            <div className="w-10 h-10 flex items-center justify-center">
+            <div className="flex items-center justify-center">
               <Image
-                src="/Foodchow CRM Logo.png"
+                src="/Foodchow CRM Logo.svg"
                 alt="FoodChow CRM"
                 width={40}
                 height={40}
-                className="w-10 h-10 object-contain"
+                className="w-15 h-15 object-contain"
                 priority
               />
             </div>
@@ -214,7 +214,7 @@ export const DashboardSidebar = memo(function DashboardSidebar() {
             {/* Top Fixed Logo */}
             <div className="flex items-center gap-3 p-4 border-b border-slate-200 dark:border-slate-700 flex-shrink-0">
               <Image
-                src="/Foodchow CRM Logo.png"
+                src="/Foodchow CRM Logo.svg"
                 alt="FoodChow CRM"
                 width={140}
                 height={40}

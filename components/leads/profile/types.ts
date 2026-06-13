@@ -50,7 +50,7 @@ export interface LeadInfo {
   estClose:      string;
   probability:   number;
   tags:          { id: string; name: string; color: string }[];
-  products:      { id: string; name: string; icon: string }[];
+  products:      { id: string; product_id: string; name: string; icon: string }[];
   reminder: {
     title:       string;
     date:        string;

@@ -5,6 +5,7 @@ import {
   Tag,
   RefreshCw,
   Calendar,
+  Ban,
 } from "lucide-react";
 
 export interface LeadActionsPresenterProps {
@@ -13,6 +14,7 @@ export interface LeadActionsPresenterProps {
   onAddTagClick?: () => void;
   onChangeStageClick?: () => void;
   onSetFollowUpClick?: () => void;
+  onVoidClick?: () => void;
 }
 
 export function LeadActionsPresenter({
@@ -21,6 +23,7 @@ export function LeadActionsPresenter({
   onAddTagClick,
   onChangeStageClick,
   onSetFollowUpClick,
+  onVoidClick,
 }: LeadActionsPresenterProps) {
   // Don't render anything if no leads are selected
   if (!hasSelectedLeads) {
@@ -52,6 +55,12 @@ export function LeadActionsPresenter({
         className="h-9 px-4 rounded-lg border border-[#e2e6f0] bg-white text-sm hover:bg-[#f4f6fb] transition-all duration-150 flex items-center gap-2 cursor-pointer"
       >
         <Calendar size={16} /> Set Follow-Up
+      </button>
+      <button
+        onClick={onVoidClick}
+        className="h-9 px-4 rounded-lg border border-[#e2e6f0] bg-white text-sm hover:bg-[#f4f6fb] transition-all duration-150 flex items-center gap-2 cursor-pointer"
+      >
+        <Ban size={16} /> Void
       </button>
     </div>
   );

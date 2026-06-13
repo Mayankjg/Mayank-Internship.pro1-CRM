@@ -21,6 +21,14 @@ export const taskKeys = {
   detail: (orgId: string, taskId: string) => ["tasks", orgId, taskId] as const,
 };
 
+function toTaskApiError(message: string | undefined, fallback: string): Error {
+  const error = new Error(message ?? fallback) as Error & {
+    response: { status: number; data: { success: false; message: string | undefined } };
+  };
+  error.response = { status: 400, data: { success: false, message } };
+  return error;
+}
+
 /* =========================
    useTasks
    GET /v1/organizations/:orgId/tasks
@@ -34,9 +42,15 @@ export function useTasks(orgId: string, params?: ListTasksParams) {
     enabled:  !!orgId,
     select:   (response) => {
       if (!response.success || !response.data?.tasks) {
-        return { tasks: [] };
+        return { tasks: [], total: 0, page: 1, limit: 20, total_pages: 1 };
       }
-      return { tasks: response.data.tasks };
+      return {
+        tasks:       response.data.tasks,
+        total:       response.data.total,
+        page:        response.data.page,
+        limit:       response.data.limit,
+        total_pages: response.data.total_pages,
+      };
     },
   });
 }
@@ -72,9 +86,7 @@ export function useCreateTask(orgId: string) {
       const res = await taskService.create(orgId, payload);
 
       if (!res.data.success) {
-        const error: any = new Error(res.data.message ?? "Failed to create task");
-        error.response = { status: 400, data: { success: false, message: res.data.message } };
-        throw error;
+        throw toTaskApiError(res.data.message, "Failed to create task");
       }
 
       return { data: res.data, leadId: payload.lead_id };
@@ -109,7 +121,6 @@ export function useUpdateTask(orgId: string) {
   const mutation = useMutation({
     mutationFn: async ({
       taskId,
-      leadId,
       payload,
     }: {
       taskId:  string;
@@ -119,9 +130,7 @@ export function useUpdateTask(orgId: string) {
       const res = await taskService.update(orgId, taskId, payload);
 
       if (!res.data.success) {
-        const error: any = new Error(res.data.message ?? "Failed to update task");
-        error.response = { status: 400, data: { success: false, message: res.data.message } };
-        throw error;
+        throw toTaskApiError(res.data.message, "Failed to update task");
       }
 
       return res.data;
@@ -157,7 +166,6 @@ export function useMarkTaskDone(orgId: string) {
   const mutation = useMutation({
     mutationFn: async ({
       taskId,
-      leadId,
     }: {
       taskId: string;
       leadId: string;
@@ -165,9 +173,7 @@ export function useMarkTaskDone(orgId: string) {
       const res = await taskService.markDone(orgId, taskId);
 
       if (!res.data.success) {
-        const error: any = new Error(res.data.message ?? "Failed to mark task as done");
-        error.response = { status: 400, data: { success: false, message: res.data.message } };
-        throw error;
+        throw toTaskApiError(res.data.message, "Failed to mark task as done");
       }
 
       return res.data;
@@ -202,7 +208,6 @@ export function useReopenTask(orgId: string) {
   const mutation = useMutation({
     mutationFn: async ({
       taskId,
-      leadId,
     }: {
       taskId: string;
       leadId: string;
@@ -210,9 +215,7 @@ export function useReopenTask(orgId: string) {
       const res = await taskService.reopen(orgId, taskId);
 
       if (!res.data.success) {
-        const error: any = new Error(res.data.message ?? "Failed to reopen task");
-        error.response = { status: 400, data: { success: false, message: res.data.message } };
-        throw error;
+        throw toTaskApiError(res.data.message, "Failed to reopen task");
       }
 
       return res.data;
@@ -246,7 +249,6 @@ export function useDeleteTask(orgId: string) {
   const mutation = useMutation({
     mutationFn: async ({
       taskId,
-      leadId,
     }: {
       taskId: string;
       leadId: string;
@@ -254,9 +256,7 @@ export function useDeleteTask(orgId: string) {
       const res = await taskService.delete(orgId, taskId);
 
       if (!res.data.success) {
-        const error: any = new Error(res.data.message ?? "Failed to delete task");
-        error.response = { status: 400, data: { success: false, message: res.data.message } };
-        throw error;
+        throw toTaskApiError(res.data.message, "Failed to delete task");
       }
 
       return res.data;

@@ -136,7 +136,7 @@ export function ProfileLeftColumn({
                 <button
                   type="button"
                   aria-label={`Remove product ${product.name}`}
-                  onClick={() => onRemoveProduct?.(product.id)}
+                  onClick={() => onRemoveProduct?.(product.product_id)}
                   className="size-7 flex items-center justify-center rounded-md text-muted-foreground/40 hover:text-destructive hover:bg-destructive/10 transition-colors"
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" className="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">

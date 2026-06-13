@@ -41,14 +41,20 @@ export const API_ENDPOINTS = {
     LIST:       (orgId: string) => `/api/v1/organizations/${orgId}/leads`,
     CREATE:     (orgId: string) => `/api/v1/organizations/${orgId}/leads`,
     BY_ID:      (orgId: string, id: string) => `/api/v1/organizations/${orgId}/leads/${id}`,
+    UPDATE:     (orgId: string, id: string) => `/api/v1/organizations/${orgId}/leads/${id}`,
     STATUS:     (orgId: string, leadId: string) => `/api/v1/organizations/${orgId}/leads/${leadId}/status`,
     VOID:       (orgId: string, leadId: string) => `/api/v1/organizations/${orgId}/leads/${leadId}/void`,
     RESTORE:    (orgId: string, leadId: string) => `/api/v1/organizations/${orgId}/leads/${leadId}/restore`,
     DELETE:     (orgId: string, leadId: string) => `/api/v1/organizations/${orgId}/leads/${leadId}`,
     ACTIVITIES: (orgId: string, id: string) => `/api/v1/organizations/${orgId}/leads/${id}/activities`,
     NOTES:      (orgId: string, leadId: string) => `/api/v1/organizations/${orgId}/leads/${leadId}/notes`,
-    PRODUCTS:   (orgId: string, leadId: string) => `/api/v1/organizations/${orgId}/leads/${leadId}/products`,
-    TAGS:       (orgId: string, leadId: string) => `/api/v1/organizations/${orgId}/lead/${leadId}/tags`,
+    ADD_PRODUCT:    (orgId: string, leadId: string) => `/api/v1/organizations/${orgId}/leads/${leadId}/products`,
+    REMOVE_PRODUCT: (orgId: string, leadId: string, productId: string) => `/api/v1/organizations/${orgId}/leads/${leadId}/products/${productId}`,
+    ADD_TAG:    (orgId: string, leadId: string) => `/api/v1/organizations/${orgId}/lead/${leadId}/tags`,
+    REMOVE_TAG: (orgId: string, leadId: string, tagId: string) => `/api/v1/organizations/${orgId}/lead/${leadId}/tags/${tagId}`,
+    BULK:       (orgId: string) => `/api/v1/organizations/${orgId}/leads/bulk`,
+    REMINDERS:  (orgId: string, leadId: string) => `/api/v1/organizations/${orgId}/leads/${leadId}/reminders`,
+    TASKS:      (orgId: string, leadId: string) => `/api/v1/organizations/${orgId}/leads/${leadId}/tasks`
   },
 
   CONTACTS: {

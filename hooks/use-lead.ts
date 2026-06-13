@@ -7,14 +7,13 @@ import {
   type UpdateLeadPayload,
   type ChangeLeadStatusPayload,
   type VoidLeadPayload,
+  type BulkLeadPayload,
   type CreateLeadNotePayload,
   type CreateLeadReminderPayload,
   type CreateLeadTaskPayload,
   type AttachLeadProductPayload,
   type AttachLeadTagPayload,
 } from "@/services/lead-service";
-import { reminderService } from "@/services/reminder-service";
-import { taskService } from "@/services/task-service";
 import {
   toUILeadListItem,
   toUILeadWithProducts,
@@ -34,6 +33,7 @@ export {
   type UpdateLeadPayload,
   type ChangeLeadStatusPayload,
   type VoidLeadPayload,
+  type BulkLeadPayload,
   type CreateLeadNotePayload,
   type CreateLeadReminderPayload,
   type CreateLeadTaskPayload,
@@ -52,13 +52,21 @@ export const leadKeys = {
   activities: (orgId: string, id: string) => ["leads", orgId, id, "activities"] as const,
 };
 
+function toLeadApiError(message: string | undefined, fallback: string): Error {
+  const error = new Error(message ?? fallback) as Error & {
+    response: { status: number; data: { success: false; message: string | undefined } };
+  };
+  error.response = { status: 400, data: { success: false, message } };
+  return error;
+}
+
 /* =========================
    useLeads
    GET /v1/organizations/:orgId/leads
 ========================= */
 
 export function useLeads(
-  orgId: string, 
+  orgId: string,
   params?: ListLeadsParams,
   options?: { enabled?: boolean }
 ) {
@@ -137,21 +145,15 @@ export function useCreateLead(orgId: string) {
   const mutation = useMutation({
     mutationFn: async (payload: CreateLeadPayload) => {
       const res = await leadService.create(orgId, payload);
-
       if (!res.data.success) {
-        const error: any = new Error(res.data.message ?? "Failed to create lead");
-        error.response = { status: 400, data: { success: false, message: res.data.message } };
-        throw error;
+        throw toLeadApiError(res.data.message, "Failed to create lead");
       }
-
       return res.data;
     },
-
     onSuccess: (response) => {
       queryClient.invalidateQueries({ queryKey: leadKeys.lists(orgId) });
       toast.success(response.message ?? "Lead created successfully.");
     },
-
     onError: (error) => {
       toast.error(getUserFriendlyError(error, "createLead"));
     },
@@ -177,22 +179,16 @@ export function useUpdateLead(orgId: string) {
   const mutation = useMutation({
     mutationFn: async ({ id, payload }: { id: string; payload: UpdateLeadPayload }) => {
       const res = await leadService.update(orgId, id, payload);
-
       if (!res.data.success) {
-        const error: any = new Error(res.data.message ?? "Failed to update lead");
-        error.response = { status: 400, data: { success: false, message: res.data.message } };
-        throw error;
+        throw toLeadApiError(res.data.message, "Failed to update lead");
       }
-
       return res.data;
     },
-
     onSuccess: (response, variables) => {
       queryClient.invalidateQueries({ queryKey: leadKeys.lists(orgId) });
       queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, variables.id) });
       toast.success(response.message ?? "Lead updated successfully.");
     },
-
     onError: (error) => {
       toast.error(getUserFriendlyError(error, "updateLead"));
     },
@@ -224,22 +220,16 @@ export function useUpdateLeadStatus(orgId: string) {
       payload: ChangeLeadStatusPayload;
     }) => {
       const res = await leadService.updateStatus(orgId, leadId, payload);
-
       if (!res.data.success) {
-        const error: any = new Error(res.data.message ?? "Failed to update lead status");
-        error.response = { status: 400, data: { success: false, message: res.data.message } };
-        throw error;
+        throw toLeadApiError(res.data.message, "Failed to update lead status");
       }
-
       return res.data;
     },
-
     onSuccess: (response, variables) => {
       queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, variables.leadId) });
       queryClient.invalidateQueries({ queryKey: leadKeys.lists(orgId) });
       toast.success(response.message ?? "Lead status updated successfully.");
     },
-
     onError: (error) => {
       toast.error(getUserFriendlyError(error, "updateLeadStatus"));
     },
@@ -271,22 +261,16 @@ export function useVoidLead(orgId: string) {
       payload?: VoidLeadPayload;
     }) => {
       const res = await leadService.void(orgId, leadId, payload);
-
       if (!res.data.success) {
-        const error: any = new Error(res.data.message ?? "Failed to void lead");
-        error.response = { status: 400, data: { success: false, message: res.data.message } };
-        throw error;
+        throw toLeadApiError(res.data.message, "Failed to void lead");
       }
-
       return res.data;
     },
-
     onSuccess: (response, variables) => {
       queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, variables.leadId) });
       queryClient.invalidateQueries({ queryKey: leadKeys.lists(orgId) });
       toast.success(response.message ?? "Lead marked as void.");
     },
-
     onError: (error) => {
       toast.error(getUserFriendlyError(error, "voidLead"));
     },
@@ -312,22 +296,16 @@ export function useRestoreLead(orgId: string) {
   const mutation = useMutation({
     mutationFn: async (leadId: string) => {
       const res = await leadService.restore(orgId, leadId);
-
       if (!res.data.success) {
-        const error: any = new Error(res.data.message ?? "Failed to restore lead");
-        error.response = { status: 400, data: { success: false, message: res.data.message } };
-        throw error;
+        throw toLeadApiError(res.data.message, "Failed to restore lead");
       }
-
       return res.data;
     },
-
     onSuccess: (response, leadId) => {
       queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, leadId) });
       queryClient.invalidateQueries({ queryKey: leadKeys.lists(orgId) });
       toast.success(response.message ?? "Lead restored successfully.");
     },
-
     onError: (error) => {
       toast.error(getUserFriendlyError(error, "restoreLead"));
     },
@@ -353,22 +331,16 @@ export function useDeleteLead(orgId: string) {
   const mutation = useMutation({
     mutationFn: async (leadId: string) => {
       const res = await leadService.delete(orgId, leadId);
-
       if (!res.data.success) {
-        const error: any = new Error(res.data.message ?? "Failed to delete lead");
-        error.response = { status: 400, data: { success: false, message: res.data.message } };
-        throw error;
+        throw toLeadApiError(res.data.message, "Failed to delete lead");
       }
-
       return res.data;
     },
-
     onSuccess: (response, leadId) => {
       queryClient.removeQueries({ queryKey: leadKeys.detail(orgId, leadId) });
       queryClient.invalidateQueries({ queryKey: leadKeys.lists(orgId) });
       toast.success(response.message ?? "Lead deleted successfully.");
     },
-
     onError: (error) => {
       toast.error(getUserFriendlyError(error, "deleteLead"));
     },
@@ -391,21 +363,15 @@ export function useCreateLeadNote(orgId: string, leadId: string) {
   const mutation = useMutation({
     mutationFn: async (payload: CreateLeadNotePayload) => {
       const res = await leadService.createNote(orgId, leadId, payload);
-
       if (!res.data.success) {
-        const error: any = new Error(res.data.message ?? "Failed to create note");
-        error.response = { status: 400, data: { success: false, message: res.data.message } };
-        throw error;
+        throw toLeadApiError(res.data.message, "Failed to create note");
       }
-
       return res.data;
     },
-
     onSuccess: (response) => {
       queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, leadId) });
       toast.success(response.message ?? "Note added successfully.");
     },
-
     onError: (error) => {
       toast.error(getUserFriendlyError(error, "createNote"));
     },
@@ -429,23 +395,18 @@ export function useCreateLeadReminder(orgId: string, leadId: string) {
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
+    // Uses leadService.createReminder — not reminderService.createForLead
     mutationFn: async (payload: CreateLeadReminderPayload) => {
-      const res = await reminderService.createForLead(orgId, leadId, payload as any);
-
+      const res = await leadService.createReminder(orgId, leadId, payload);
       if (!res.data.success) {
-        const error: any = new Error(res.data.message ?? "Failed to create reminder");
-        error.response = { status: 400, data: { success: false, message: res.data.message } };
-        throw error;
+        throw toLeadApiError(res.data.message, "Failed to create reminder");
       }
-
       return res.data;
     },
-
     onSuccess: (response) => {
       queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, leadId) });
       toast.success(response.message ?? "Reminder created successfully.");
     },
-
     onError: (error) => {
       toast.error(getUserFriendlyError(error, "createReminder"));
     },
@@ -469,23 +430,18 @@ export function useCreateLeadTask(orgId: string, leadId: string) {
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
+    // Uses leadService.createTask — not taskService.createForLead
     mutationFn: async (payload: CreateLeadTaskPayload) => {
-      const res = await taskService.createForLead(orgId, leadId, payload as any);
-
+      const res = await leadService.createTask(orgId, leadId, payload);
       if (!res.data.success) {
-        const error: any = new Error(res.data.message ?? "Failed to create task");
-        error.response = { status: 400, data: { success: false, message: res.data.message } };
-        throw error;
+        throw toLeadApiError(res.data.message, "Failed to create task");
       }
-
       return res.data;
     },
-
     onSuccess: (response) => {
       queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, leadId) });
       toast.success(response.message ?? "Task created successfully.");
     },
-
     onError: (error) => {
       toast.error(getUserFriendlyError(error, "createTask"));
     },
@@ -511,22 +467,16 @@ export function useAttachLeadProduct(orgId: string, leadId: string) {
   const mutation = useMutation({
     mutationFn: async (payload: AttachLeadProductPayload) => {
       const res = await leadService.attachProduct(orgId, leadId, payload);
-
       if (!res.data.success) {
-        const error: any = new Error(res.data.message ?? "Failed to attach product");
-        error.response = { status: 400, data: { success: false, message: res.data.message } };
-        throw error;
+        throw toLeadApiError(res.data.message, "Failed to attach product");
       }
-
       return res.data;
     },
-
     onSuccess: (response) => {
       queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, leadId) });
       queryClient.invalidateQueries({ queryKey: leadKeys.lists(orgId) });
       toast.success(response.message ?? "Product added successfully.");
     },
-
     onError: (error) => {
       toast.error(getUserFriendlyError(error, "attachProduct"));
     },
@@ -542,6 +492,38 @@ export function useAttachLeadProduct(orgId: string, leadId: string) {
 }
 
 /* =========================
+   useRemoveLeadProduct
+   DELETE /v1/organizations/:orgId/leads/:leadId/products/:productId
+========================= */
+
+export function useRemoveLeadProduct(orgId: string, leadId: string) {
+  const queryClient = useQueryClient();
+
+  const mutation = useMutation({
+    mutationFn: async (productId: string) => {
+      const res = await leadService.removeProduct(orgId, leadId, productId);
+      if (!res.data.success) {
+        throw toLeadApiError(res.data.message, "Failed to remove product");
+      }
+      return res.data;
+    },
+    onSuccess: (response) => {
+      queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, leadId) });
+      queryClient.invalidateQueries({ queryKey: leadKeys.lists(orgId) });
+      toast.success(response.message ?? "Product removed successfully.");
+    },
+    onError: (error) => {
+      toast.error(getUserFriendlyError(error, "removeProduct"));
+    },
+  });
+
+  return {
+    ...mutation,
+    isRemoving: mutation.isPending,
+  };
+}
+
+/* =========================
    useAttachLeadTag
    POST /v1/organizations/:orgId/lead/:leadId/tags
 ========================= */
@@ -552,22 +534,16 @@ export function useAttachLeadTag(orgId: string, leadId: string) {
   const mutation = useMutation({
     mutationFn: async (payload: AttachLeadTagPayload) => {
       const res = await leadService.attachTag(orgId, leadId, payload);
-
       if (!res.data.success) {
-        const error: any = new Error(res.data.message ?? "Failed to attach tag");
-        error.response = { status: 400, data: { success: false, message: res.data.message } };
-        throw error;
+        throw toLeadApiError(res.data.message, "Failed to attach tag");
       }
-
       return res.data;
     },
-
     onSuccess: (response) => {
       queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, leadId) });
       queryClient.invalidateQueries({ queryKey: leadKeys.lists(orgId) });
       toast.success(response.message ?? "Tag added successfully.");
     },
-
     onError: (error) => {
       toast.error(getUserFriendlyError(error, "attachTag"));
     },
@@ -575,10 +551,81 @@ export function useAttachLeadTag(orgId: string, leadId: string) {
 
   return {
     ...mutation,
-    // Returns [] when no mutation data yet — tags are a list, never null
     attachedTags: mutation.data?.data?.tags
       ? mutation.data.data.tags.map(toUILeadTag)
       : [],
     isAttaching: mutation.isPending,
+  };
+}
+
+/* =========================
+   useRemoveLeadTag
+   DELETE /v1/organizations/:orgId/leads/:leadId/tags/:tagId
+========================= */
+
+export function useRemoveLeadTag(orgId: string, leadId: string) {
+  const queryClient = useQueryClient();
+
+  const mutation = useMutation({
+    mutationFn: async (tagId: string) => {
+      const res = await leadService.removeTag(orgId, leadId, tagId);
+      if (!res.data.success) {
+        throw toLeadApiError(res.data.message, "Failed to remove tag");
+      }
+      return res.data;
+    },
+    onSuccess: (response) => {
+      queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, leadId) });
+      queryClient.invalidateQueries({ queryKey: leadKeys.lists(orgId) });
+      toast.success(response.message ?? "Tag removed successfully.");
+    },
+    onError: (error) => {
+      toast.error(getUserFriendlyError(error, "removeTag"));
+    },
+  });
+
+  return {
+    ...mutation,
+    isRemoving: mutation.isPending,
+  };
+}
+
+/* =========================
+   useBulkLeadAction
+   POST /v1/organizations/:orgId/leads/bulk
+   Supports: assign, add_tag, change_stage, set_reminder, void
+========================= */
+
+export function useBulkLeadAction(orgId: string) {
+  const queryClient = useQueryClient();
+
+  const mutation = useMutation({
+    // res.data → ApiResponse<BulkLeadData>
+    // = { success, message, data: { action, total, success_count, failed_count, results[] } }
+    mutationFn: async (payload: BulkLeadPayload) => {
+      const res = await leadService.bulk(orgId, payload);
+      if (!res.data.success) {
+        throw toLeadApiError(res.data.message, "Bulk action failed");
+      }
+      return res.data;
+    },
+    onSuccess: (response) => {
+      // Invalidate list so changes are reflected immediately
+      queryClient.invalidateQueries({ queryKey: leadKeys.lists(orgId) });
+      const d = response.data;
+      toast.success(
+        response.message ??
+        `Bulk action completed: ${d.success_count} succeeded, ${d.failed_count} failed.`
+      );
+    },
+    onError: (error) => {
+      toast.error(getUserFriendlyError(error, "bulkLeadAction"));
+    },
+  });
+
+  return {
+    ...mutation,
+    bulkResult: mutation.data?.data ?? null,
+    isProcessing: mutation.isPending,
   };
 }

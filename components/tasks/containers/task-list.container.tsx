@@ -12,6 +12,7 @@ import { TaskDeleteDialogPresenter } from "../presenters/task-delete-dialog.pres
 import { useMembers } from "@/hooks/use-member";
 import { useLeads } from "@/hooks/use-lead";
 import { useOrgStore } from "@/stores/org-store";
+import { useAuthStore } from "@/stores/auth-store";
 import {
   useTasks,
   useCreateTask,
@@ -23,16 +24,24 @@ import {
   type CreateTaskPayload,
 } from "@/hooks/use-task";
 import type { TaskData, TaskStatus } from "@/types/task";
-import type { DragStartEvent, DragEndEvent } from "@dnd-kit/core";
+import type { DragStartEvent } from "@dnd-kit/core";
 
 // ─── Local Kanban section state ───────────────────────────────────────────────
 // Reorder and sections are UI-only — no API equivalent exists yet
 
 const DEFAULT_SECTIONS = ["pending", "completed"];
 
+const formatDateParam = (date: Date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
+
 export function TaskListContainer() {
   const activeOrg = useOrgStore((state) => state.activeOrg);
   const orgId     = activeOrg?.id || "";
+  const currentUserId = useAuthStore((state) => state.user?.id);
 
   // ── Filter state ────────────────────────────────────────────────────────────
   const [filters, setFilters] = useState<TaskFilterValues>({
@@ -69,9 +78,45 @@ export function TaskListContainer() {
     if (filters.status !== "all")     params.status      = filters.status;
     if (filters.priority !== "all")   params.priority    = filters.priority;
     if (filters.assignedTo !== "all") params.assigned_to = filters.assignedTo;
+    if (filters.createdBy !== "all")  params.created_by  = filters.createdBy;
+    if (filters.search.trim())        params.search      = filters.search.trim();
+    if (filters.dueDateFrom)          params.due_date_from = filters.dueDateFrom;
+    if (filters.dueDateTo)            params.due_date_to   = filters.dueDateTo;
+
+    if (activeTab === "My Tasks" && currentUserId) {
+      params.assigned_to = currentUserId;
+    } else if (activeTab === "Overdue") {
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 1);
+      params.status = "pending";
+      params.due_date_to = formatDateParam(yesterday);
+    } else if (activeTab === "Today") {
+      const today = formatDateParam(new Date());
+      params.due_date_from = today;
+      params.due_date_to = today;
+    }
+
+    if (viewMode === "Table") {
+      params.sort_by = "due_at";
+      params.sort_order = sortOrder;
+    }
 
     return params;
-  }, [currentPage, itemsPerPage, filters.status, filters.priority, filters.assignedTo]);
+  }, [
+    activeTab,
+    currentPage,
+    currentUserId,
+    filters.assignedTo,
+    filters.createdBy,
+    filters.dueDateFrom,
+    filters.dueDateTo,
+    filters.priority,
+    filters.search,
+    filters.status,
+    itemsPerPage,
+    sortOrder,
+    viewMode,
+  ]);
 
   // ── API hooks ────────────────────────────────────────────────────────────────
   const tasksQuery = useTasks(orgId, apiParams);
@@ -104,78 +149,8 @@ export function TaskListContainer() {
 
   const allTasks  = tasksQuery.data?.tasks || [];
   const isLoading = tasksQuery.isLoading;
-
-  // ── Client-side filters not covered by API params ────────────────────────────
-  // (search, createdBy, date range, tab) — applied after server fetch
-  const filteredTasks = useMemo(() => {
-    let list = [...allTasks];
-
-    // Search
-    if (filters.search.trim()) {
-      const q = filters.search.toLowerCase();
-      list = list.filter(
-        (t) =>
-          t.title.toLowerCase().includes(q) ||
-          (t.description && t.description.toLowerCase().includes(q))
-      );
-    }
-
-    // Created by
-    if (filters.createdBy !== "all") {
-      list = list.filter((t) => t.created_by === filters.createdBy);
-    }
-
-    // Due date range
-    if (filters.dueDateFrom) {
-      const from = new Date(filters.dueDateFrom);
-      from.setHours(0, 0, 0, 0);
-      list = list.filter((t) => t.due_at && new Date(t.due_at) >= from);
-    }
-    if (filters.dueDateTo) {
-      const to = new Date(filters.dueDateTo);
-      to.setHours(23, 59, 59, 999);
-      list = list.filter((t) => t.due_at && new Date(t.due_at) <= to);
-    }
-
-    // Tab filter
-    const now          = new Date();
-    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const endOfToday   = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
-
-    if (activeTab === "My Tasks") {
-      // TODO: replace "myself" with current user id from auth store
-      list = list.filter((t) => t.assigned_to === "myself");
-    } else if (activeTab === "Overdue") {
-      list = list.filter(
-        (t) => t.status !== "completed" && t.due_at && new Date(t.due_at) < startOfToday
-      );
-    } else if (activeTab === "Today") {
-      list = list.filter((t) => {
-        if (!t.due_at) return false;
-        const d = new Date(t.due_at);
-        return d >= startOfToday && d <= endOfToday;
-      });
-    }
-
-    // Sort by due_at
-    if (viewMode === "Table") {
-      list.sort((a, b) => {
-        const dateA = a.due_at ? new Date(a.due_at).getTime() : 0;
-        const dateB = b.due_at ? new Date(b.due_at).getTime() : 0;
-        return sortOrder === "asc" ? dateA - dateB : dateB - dateA;
-      });
-    }
-
-    return list;
-  }, [allTasks, filters, activeTab, sortOrder, viewMode]);
-
-  // ── Pagination (client-side after server fetch) ───────────────────────────────
-  const paginatedTasks = useMemo(() => {
-    const start = (currentPage - 1) * itemsPerPage;
-    return filteredTasks.slice(start, start + itemsPerPage);
-  }, [filteredTasks, currentPage, itemsPerPage]);
-
-  const totalPages = Math.max(1, Math.ceil(filteredTasks.length / itemsPerPage));
+  const totalPages = tasksQuery.data?.total_pages ?? 1;
+  const totalItems = tasksQuery.data?.total ?? allTasks.length;
 
   // ── Handlers ─────────────────────────────────────────────────────────────────
 
@@ -199,6 +174,7 @@ export function TaskListContainer() {
 
   const handleToggleSort = () => {
     setSortOrder((prev) => (prev === "asc" ? "desc" : "asc"));
+    setCurrentPage(1);
   };
 
   const handleToggleStatus = async (id: string) => {
@@ -270,7 +246,7 @@ export function TaskListContainer() {
   };
 
   // Reorder is UI-only — not persisted to API
-  const handleReorderTasks = (_newTasks: TaskData[]) => {};
+  const handleReorderTasks = () => {};
 
   const handleDeleteTaskClick = (id: string) => {
     setTaskIdToDelete(id);
@@ -349,7 +325,7 @@ export function TaskListContainer() {
     setDraggedTaskId(String(event.active.id));
   };
 
-  const handleDragEnd = (_event: DragEndEvent) => {
+  const handleDragEnd = () => {
     setDraggedTaskId(null);
   };
 
@@ -437,7 +413,7 @@ export function TaskListContainer() {
         {/* Table or Kanban Content */}
         {viewMode === "Table" ? (
           <TaskTablePresenter
-            tasks={paginatedTasks}
+            tasks={allTasks}
             isLoading={isLoading}
             searchQuery={filters.search}
             onDeleteClick={handleDeleteTaskClick}
@@ -447,7 +423,7 @@ export function TaskListContainer() {
             onToggleSort={handleToggleSort}
             currentPage={currentPage}
             totalPages={totalPages}
-            totalItems={filteredTasks.length}
+            totalItems={totalItems}
             itemsPerPage={itemsPerPage}
             onPageChange={setCurrentPage}
             onItemsPerPageChange={setItemsPerPage}
@@ -456,7 +432,7 @@ export function TaskListContainer() {
         ) : (
           <TaskKanbanPresenter
             tasks={allTasks}
-            filteredTasks={filteredTasks}
+            filteredTasks={allTasks}
             draggedTaskId={draggedTaskId}
             onDragStart={handleDragStart}
             onDragEnd={handleDragEnd}

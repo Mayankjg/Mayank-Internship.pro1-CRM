@@ -12,6 +12,7 @@ import type {
   AttachLeadTagPayload,
   ChangeLeadStatusPayload,
   VoidLeadPayload,
+  BulkLeadPayload,
   ListLeadsData,
   GetLeadData,
   CreateLeadData,
@@ -25,7 +26,10 @@ import type {
   CreateLeadReminderData,
   CreateLeadTaskData,
   AttachLeadProductData,
+  RemoveLeadProductData,
   AddLeadTagData,
+  RemoveLeadTagData,
+  BulkLeadData,
 } from "@/types";
 
 export type {
@@ -34,6 +38,7 @@ export type {
   UpdateLeadPayload,
   ChangeLeadStatusPayload,
   VoidLeadPayload,
+  BulkLeadPayload,
   CreateLeadNotePayload,
   CreateLeadReminderPayload,
   CreateLeadTaskPayload,
@@ -56,6 +61,9 @@ export type CreateLeadReminderResponse = ApiResponse<CreateLeadReminderData>;
 export type CreateLeadTaskResponse     = ApiResponse<CreateLeadTaskData>;
 export type AttachLeadProductResponse  = ApiResponse<AttachLeadProductData>;
 export type AttachLeadTagResponse      = ApiResponse<AddLeadTagData>;
+export type RemoveLeadProductResponse  = ApiResponse<RemoveLeadProductData>;
+export type RemoveLeadTagResponse      = ApiResponse<RemoveLeadTagData>;
+export type BulkLeadResponse           = ApiResponse<BulkLeadData>;
 
 export const leadService = {
   // GET /v1/organizations/:orgId/leads?page=1&limit=20
@@ -72,7 +80,7 @@ export const leadService = {
 
   // PATCH /v1/organizations/:orgId/leads/:id
   update: (orgId: string, id: string, payload: UpdateLeadPayload) =>
-    api.patch<UpdateLeadResponse>(API_ENDPOINTS.LEADS.BY_ID(orgId, id), payload),
+    api.patch<UpdateLeadResponse>(API_ENDPOINTS.LEADS.UPDATE(orgId, id), payload),
 
   // PATCH /v1/organizations/:orgId/leads/:leadId/status
   updateStatus: (orgId: string, leadId: string, payload: ChangeLeadStatusPayload) =>
@@ -98,11 +106,32 @@ export const leadService = {
   createNote: (orgId: string, leadId: string, payload: CreateLeadNotePayload) =>
     api.post<CreateLeadNoteResponse>(API_ENDPOINTS.LEADS.NOTES(orgId, leadId), payload),
 
+  // POST /v1/organizations/:orgId/leads/:leadId/reminders
+  createReminder: (orgId: string, leadId: string, payload: CreateLeadReminderPayload) =>
+    api.post<CreateLeadReminderResponse>(API_ENDPOINTS.LEADS.REMINDERS(orgId, leadId), payload),
+
+  // POST /v1/organizations/:orgId/leads/:leadId/tasks
+  createTask: (orgId: string, leadId: string, payload: CreateLeadTaskPayload) =>
+    api.post<CreateLeadTaskResponse>(API_ENDPOINTS.LEADS.TASKS(orgId, leadId), payload),
+
   // POST /v1/organizations/:orgId/leads/:leadId/products
   attachProduct: (orgId: string, leadId: string, payload: AttachLeadProductPayload) =>
-    api.post<AttachLeadProductResponse>(API_ENDPOINTS.LEADS.PRODUCTS(orgId, leadId), payload),
+    api.post<AttachLeadProductResponse>(API_ENDPOINTS.LEADS.ADD_PRODUCT(orgId, leadId), payload),
+
+  // DELETE /v1/organizations/:orgId/leads/:leadId/products/:productId
+  removeProduct: (orgId: string, leadId: string, productId: string) =>
+    api.delete<RemoveLeadProductResponse>(API_ENDPOINTS.LEADS.REMOVE_PRODUCT(orgId, leadId, productId)),
 
   // POST /v1/organizations/:orgId/lead/:leadId/tags
   attachTag: (orgId: string, leadId: string, payload: AttachLeadTagPayload) =>
-    api.post<AttachLeadTagResponse>(API_ENDPOINTS.LEADS.TAGS(orgId, leadId), payload),
+    api.post<AttachLeadTagResponse>(API_ENDPOINTS.LEADS.ADD_TAG(orgId, leadId), payload),
+
+  // DELETE /v1/organizations/:orgId/leads/:leadId/tags/:tagId
+  removeTag: (orgId: string, leadId: string, tagId: string) =>
+    api.delete<RemoveLeadTagResponse>(API_ENDPOINTS.LEADS.REMOVE_TAG(orgId, leadId, tagId)),
+
+  // POST /v1/organizations/:orgId/leads/bulk
+  // Supports: assign, add_tag, change_stage, set_reminder, void
+  bulk: (orgId: string, payload: BulkLeadPayload) =>
+    api.post<BulkLeadResponse>(API_ENDPOINTS.LEADS.BULK(orgId), payload),
 };

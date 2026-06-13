@@ -13,7 +13,7 @@ export interface LeadToolbarPresenterProps {
   searchValue: string;
   onSearchChange: (value: string) => void;
   filters: FilterValues;
-  onFilterChange: (filterKey: keyof FilterValues, value: any) => void;
+  onFilterChange: (filterKey: keyof FilterValues, value: FilterValues[keyof FilterValues]) => void;
   onClearFilters: () => void;
   sourceOptions?: string[];
   stageOptions?: string[];
@@ -26,6 +26,7 @@ export interface LeadToolbarPresenterProps {
   onAddTagClick?: () => void;
   onChangeStageClick?: () => void;
   onSetFollowUpClick?: () => void;
+  onVoidClick?: () => void;
   onAddLeadClick?: () => void;
 }
 
@@ -48,6 +49,7 @@ export function LeadToolbarPresenter({
   onAddTagClick,
   onChangeStageClick,
   onSetFollowUpClick,
+  onVoidClick,
   onAddLeadClick,
 }: LeadToolbarPresenterProps) {
   return (
@@ -81,6 +83,7 @@ export function LeadToolbarPresenter({
         onAddTagClick={onAddTagClick}
         onChangeStageClick={onChangeStageClick}
         onSetFollowUpClick={onSetFollowUpClick}
+        onVoidClick={onVoidClick}
       />
     </div>
   );

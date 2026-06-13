@@ -31,5 +31,11 @@ export interface ListTasksParams {
   status?:      import("./task.constants").TaskStatus;
   priority?:    TaskPriority;
   assigned_to?: string;   // UUID — filter by assignee
+  created_by?:  string;   // UUID — filter by creator
   lead_id?:     string;   // UUID — filter by lead
+  search?:      string;
+  due_date_from?: string;
+  due_date_to?:   string;
+  sort_by?:       "due_at" | "created_at" | "updated_at";
+  sort_order?:    "asc" | "desc";
 }

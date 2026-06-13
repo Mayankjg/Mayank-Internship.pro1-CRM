@@ -14,6 +14,8 @@ export type {
   LeadDetailData,
   LeadTabCounts,
   ListLeadsData,
+  BulkLeadResultItem,
+  BulkLeadData,
   GetLeadData,
   CreateLeadData,
   UpdateLeadData,
@@ -26,7 +28,9 @@ export type {
   CreateLeadReminderData,
   CreateLeadTaskData,
   AttachLeadProductData,
+  RemoveLeadProductData,
   AddLeadTagData,
+  RemoveLeadTagData,
 } from "./lead.api";
 
 export type {
@@ -42,6 +46,13 @@ export type {
   CreateLeadTaskPayload,
   AttachLeadProductPayload,
   AttachLeadTagPayload,
+  BulkLeadAssignPayload,
+  BulkLeadAddTagPayload,
+  BulkLeadChangeStagePayload,
+  BulkLeadSetReminderPayload,
+  BulkLeadVoidPayload,
+  BulkLeadPayload,
+  RestoreLeadPayload,
 } from "./lead.payload";
 
 export type {

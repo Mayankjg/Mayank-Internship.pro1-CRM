@@ -1,7 +1,7 @@
 import type { PaginationData } from "@/types/common";
 import type { LeadStatus } from "./lead.constants";
 
-// ─── Lead tag (embedded in detail response) ───────────────────────────────────
+// ─── Lead tag ─────────────────────────────────────────────────────────────────
 
 export interface LeadTagData {
   id:          string;
@@ -27,7 +27,6 @@ export interface LeadListProductData {
 }
 
 // ─── Lead product — FULL shape ────────────────────────────────────────────────
-// Returned by: POST /leads, POST /leads/:id/products, PATCH /leads/:id/status
 
 export interface LeadProductData {
   id:                 string;
@@ -38,11 +37,12 @@ export interface LeadProductData {
   sku:                string;
   unit_price_default: string;
   currency:           string;
-  billing_cycle:      string;        // API always returns a string e.g. "one_time"
+  billing_cycle:      string;
   is_recurring:       0 | 1;
   quantity:           string;
-  override_price:     string | null;
-  discount:           string;        // always a string e.g. "0.00"
+  unit_price?:        string | null;
+  override_price?:    string | null;
+  discount:           string;
   note:               string | null;
   created_at:         string;
   total_price:        string;
@@ -82,6 +82,8 @@ export interface LeadReminderData {
   organization_id:  string;
   lead_id:          string;
   lead_title:       string;
+  contact_id?:      string | null;
+  contact_name?:    string | null;
   title:            string;
   description:      string | null;
   remind_at:        string;
@@ -102,6 +104,8 @@ export interface LeadTaskData {
   organization_id:  string;
   lead_id:          string;
   lead_title:       string;
+  contact_id?:      string | null;
+  contact_name?:    string | null;
   title:            string;
   description:      string | null;
   due_at:           string | null;
@@ -142,6 +146,7 @@ export interface LeadData {
   voided_at:        string | null;
   voided_by:        string | null;
   void_reason:      string | null;
+  can_take_back?:   boolean;
   created_at:       string;
   updated_at:       string;
 }
@@ -153,20 +158,20 @@ export interface LeadListItem extends LeadData {
 }
 
 // ─── Lead with full products ──────────────────────────────────────────────────
-// Used by: POST /leads, PATCH /leads/:id/status, PATCH /leads/:id/void, PATCH /leads/:id/restore
 
 export interface LeadWithProductsData extends LeadData {
   products?: LeadProductData[];
 }
 
 // ─── Lead detail ──────────────────────────────────────────────────────────────
-// GET /leads/:id — notes is LeadNoteData[], not string
+// reminders — API returns either a flat array or { rows, total } depending on context
+// tasks     — API always returns { rows: LeadTaskData[]; total: number }
 
 export interface LeadDetailData extends Omit<LeadWithProductsData, "notes"> {
   notes:               LeadNoteData[];
-  tags:                LeadTagData[];          // proper tag shape
+  tags:                LeadTagData[];
   reminders:           LeadReminderData[] | { rows: LeadReminderData[]; total: number };
-  tasks:               { rows: LeadTaskData[]; total: number }; // API returns paginated object, NOT a flat array
+  tasks:               { rows: LeadTaskData[]; total: number };
   activities:          LeadActivityData[];
   activity_pagination: PaginationData;
 }
@@ -174,15 +179,16 @@ export interface LeadDetailData extends Omit<LeadWithProductsData, "notes"> {
 // ─── Tab counts ───────────────────────────────────────────────────────────────
 
 export interface LeadTabCounts {
-  all:            number;
-  new:            number;
-  unassigned:     number;
-  today:          number;
-  missed:         number;
-  hot:            number;
-  won:            number;
-  lost:           number;
-  void:           number;
+  all:        number;
+  new:        number;
+  unassigned: number;
+  today:      number;
+  missed:     number;
+  hot:        number;
+  demo_scheduled: number;
+  won:        number;
+  lost:       number;
+  void:       number;
 }
 
 // ─── GET /v1/organizations/:orgId/leads → data ───────────────────────────────
@@ -192,6 +198,24 @@ export interface ListLeadsData {
   pagination: PaginationData;
   tab_counts: LeadTabCounts;
   _scope:     string;
+}
+
+// ─── POST /v1/organizations/:orgId/leads/bulk → data ─────────────────────────
+
+export interface BulkLeadResultItem {
+  lead_id:   string;
+  success:   boolean;
+  message?:  string;
+  lead?:     LeadWithProductsData;
+  reminder?: LeadReminderData;
+}
+
+export interface BulkLeadData {
+  action:        string;
+  total:         number;
+  success_count: number;
+  failed_count:  number;
+  results:       BulkLeadResultItem[];
 }
 
 // ─── GET /v1/organizations/:orgId/leads/:id → data ───────────────────────────
@@ -231,7 +255,6 @@ export interface RestoreLeadData {
 }
 
 // ─── DELETE /v1/organizations/:orgId/leads/:leadId → data ────────────────────
-// Returns no data payload — success + message only
 
 export type DeleteLeadData = Record<never, never>;
 
@@ -266,9 +289,14 @@ export interface AttachLeadProductData {
   product: LeadProductData;
 }
 
-// ─── POST /v1/organizations/:orgId/lead/:leadId/tags → data ──────────────────
-// Returns the full updated tag list on the lead
+export type RemoveLeadProductData = Record<string, never>;
+
+// ─── POST /v1/organizations/:orgId/leads/:leadId/tags → data ─────────────────
 
 export interface AddLeadTagData {
+  tags: LeadTagData[];
+}
+
+export interface RemoveLeadTagData {
   tags: LeadTagData[];
 }

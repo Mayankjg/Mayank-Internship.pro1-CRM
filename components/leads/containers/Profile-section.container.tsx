@@ -13,6 +13,8 @@ import {
   useCreateLeadNote,
   useAttachLeadProduct,
   useAttachLeadTag,
+  useRemoveLeadProduct,
+  useRemoveLeadTag,
   useUpdateLeadStatus,
   leadKeys,
 } from '@/hooks/use-lead';
@@ -94,6 +96,8 @@ export function ProfileSectionContainer() {
   const markReminderDone = useMarkReminderDone(orgId);
   const attachProduct    = useAttachLeadProduct(orgId, leadId);
   const attachTag        = useAttachLeadTag(orgId, leadId);
+  const removeProduct    = useRemoveLeadProduct(orgId, leadId);
+  const removeTag        = useRemoveLeadTag(orgId, leadId);
   const updateStatus     = useUpdateLeadStatus(orgId); // leadId passed per-call now
 
   const { data: membersData } = useMembers(orgId);
@@ -265,14 +269,8 @@ export function ProfileSectionContainer() {
 
   const handleRemoveTag = async (tagId: string) => {
     if (!lead) return;
-    const remainingTagIds = lead.tags
-      .filter((t) => t.id !== tagId)
-      .map((t) => t.id);
     try {
-      await updateLead.mutateAsync({
-        id: leadId,
-        payload: { tags: remainingTagIds },
-      });
+      await removeTag.mutateAsync(tagId);
     } catch (error) {
       console.error('Failed to remove tag:', error);
     }
@@ -282,14 +280,8 @@ export function ProfileSectionContainer() {
 
   const handleRemoveProduct = async (productId: string) => {
     if (!lead) return;
-    const remainingProductIds = lead.products
-      .filter((p) => p.id !== productId)
-      .map((p) => p.id);
     try {
-      await updateLead.mutateAsync({
-        id: leadId,
-        payload: { products: remainingProductIds },
-      });
+      await removeProduct.mutateAsync(productId);
     } catch (error) {
       console.error('Failed to remove product:', error);
     }
@@ -495,7 +487,7 @@ export function ProfileSectionContainer() {
     estClose:      lead.expected_close ? formatDate(lead.expected_close) : 'N/A',
     probability:   40,
     tags:     lead.tags.map((t) => ({ id: t.id, name: t.name, color: t.color })),        // preserve id + color from API
-    products: lead.products.map((p) => ({ id: p.id, name: p.product_name, icon: 'ti-box' })),
+    products: lead.products.map((p) => ({ id: p.id, product_id: p.product_id, name: p.product_name, icon: 'ti-box' })),
     reminder: nextReminder
       ? {
           title:       nextReminder.title,

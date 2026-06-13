@@ -134,7 +134,7 @@ export function ProfileHero({
               tone="amber"
               onValueChange={(value) => onPriorityChange?.(value as Priority)}
             />
-            <div className="flex items-center gap-1.5">
+            {/* <div className="flex items-center gap-1.5">
               <span className="text-xs font-semibold text-muted-foreground">Website:</span>
               <button
                 className="flex h-8 min-w-[76px] items-center justify-between gap-2 rounded-md border border-gray-200 bg-gray-50 px-3 text-xs font-semibold text-gray-700 shadow-sm transition-colors hover:bg-muted/50"
@@ -144,8 +144,8 @@ export function ProfileHero({
                 <span className="truncate">{lead.website || "N/A"}</span>
                 <ChevronDown className="size-3.5 shrink-0 opacity-70" />
               </button>
-            </div>
-            <HeadingSelect
+            </div> */}
+            {/* <HeadingSelect
               label="Source"
               value={sourceValue}
               options={
@@ -155,7 +155,7 @@ export function ProfileHero({
               }
               tone="blue"
               onValueChange={onSourceChange}
-            />
+            /> */}
             <HeadingSelect
               label="Assign To"
               value={assigneeValue}

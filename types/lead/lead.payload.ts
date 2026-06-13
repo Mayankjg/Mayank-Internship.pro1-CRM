@@ -71,8 +71,6 @@ export interface UpdateLeadPayload {
   expected_close?: string;
   notes?:          string;
   meta?:           Record<string, unknown>;
-  tags?:           string[];  // array of tag IDs — used to replace the lead's full tag list
-  products?:       string[];  // array of lead-product row IDs — used to replace the lead's full product list
 }
 
 // ─── PATCH /v1/organizations/:orgId/leads/:leadId/status ─────────────────────
@@ -98,7 +96,7 @@ export interface CreateLeadNotePayload {
 export interface CreateLeadReminderPayload {
   title:        string;
   description?: string;
-  remind_at:    string;   // ISO date string e.g. "2026-06-03T10:00:00.000Z"
+  remind_at:    string;   // ISO date string
   assigned_to?: string;
 }
 
@@ -125,5 +123,54 @@ export interface AttachLeadProductPayload {
 // ─── POST /v1/organizations/:orgId/leads/:leadId/tags ────────────────────────
 
 export interface AttachLeadTagPayload {
-  tag_id: string;  // Tag UUID
+  tag_id: string;
 }
+
+// ─── POST /v1/organizations/:orgId/leads/bulk ────────────────────────────────
+
+export interface BulkLeadAssignPayload {
+  lead_ids:    string[];
+  action:      "assign";
+  assigned_to: string | null;
+}
+
+export interface BulkLeadAddTagPayload {
+  lead_ids: string[];
+  action:   "add_tag";
+  tag_id:   string;
+}
+
+export interface BulkLeadChangeStagePayload {
+  lead_ids: string[];
+  action:   "change_stage";
+  stage:    LeadStatus;   // fixed: was string
+}
+
+export interface BulkLeadSetReminderPayload {
+  lead_ids: string[];
+  action:   "set_reminder";
+  reminder: {
+    title:        string;
+    description?: string;
+    remind_at:    string;   // ISO date string
+    assigned_to?: string;
+  };
+}
+
+export interface BulkLeadVoidPayload {
+  lead_ids: string[];
+  action:   "void";
+  reason?:  string;
+}
+
+export type BulkLeadPayload =
+  | BulkLeadAssignPayload
+  | BulkLeadAddTagPayload
+  | BulkLeadChangeStagePayload
+  | BulkLeadSetReminderPayload
+  | BulkLeadVoidPayload;
+
+// ─── PATCH /v1/organizations/:orgId/leads/:leadId/restore ────────────────────
+// No body needed — restore has no payload
+
+export type RestoreLeadPayload = Record<string, never>;
