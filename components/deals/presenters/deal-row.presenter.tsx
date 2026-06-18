@@ -20,6 +20,7 @@ interface DealRowPresenterProps {
   onSelect:   (id: string, checked: boolean) => void;
   onEdit:     (deal: UIDeal) => void;
   onDelete:   (id: string) => void;
+  onRowClick?: (deal: UIDeal) => void;
   onAssignDeal?: (dealId: string, memberId: string | null) => void;
   teamMembers?: TeamMember[];
   isAssigning?: boolean;
@@ -59,6 +60,7 @@ export function DealRowPresenter({
   onSelect,
   onEdit,
   onDelete,
+  onRowClick,
   onAssignDeal,
   teamMembers = [],
   isAssigning = false,
@@ -74,7 +76,7 @@ export function DealRowPresenter({
     : "-";
 
   return (
-    <TableRow className="cursor-pointer">
+    <TableRow onClick={() => onRowClick?.(deal)} className="cursor-pointer">
       <TableCell onClick={(e) => e.stopPropagation()} className="text-center">
         <Checkbox
           checked={isSelected}

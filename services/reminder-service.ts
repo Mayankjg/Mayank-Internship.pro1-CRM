@@ -34,7 +34,7 @@ export const reminderService = {
   // GET /v1/organizations/:orgId/leads/:leadId/reminders
   // res.data → { success, data: { reminders[] } }
   listByLead: (orgId: string, leadId: string, params?: ListRemindersParams) =>
-    api.get<ListRemindersResponse>(API_ENDPOINTS.REMINDERS.BY_LEAD(orgId, leadId), { params }),
+    api.get<ListRemindersResponse>(API_ENDPOINTS.LEADS.REMINDERS(orgId, leadId), { params }),
 
   // GET /v1/organizations/:orgId/reminders/:reminderId
   // res.data → { success, data: { reminder } }
@@ -49,7 +49,7 @@ export const reminderService = {
   // POST /v1/organizations/:orgId/leads/:leadId/reminders
   // res.data → { success, message, data: { reminder } }
   createForLead: (orgId: string, leadId: string, payload: Omit<CreateReminderPayload, 'lead_id'>) =>
-    api.post<CreateReminderResponse>(API_ENDPOINTS.REMINDERS.BY_LEAD(orgId, leadId), payload),
+    api.post<CreateReminderResponse>(API_ENDPOINTS.LEADS.REMINDERS(orgId, leadId), payload),
 
   // PATCH /v1/organizations/:orgId/reminders/:reminderId
   // res.data → { success, message, data: { reminder } }

@@ -16,3 +16,5 @@ export type {
   UpdateTaskPayload,
   ListTasksParams,
 } from "./task.payload";
+
+export type { UITask } from "./task.ui";

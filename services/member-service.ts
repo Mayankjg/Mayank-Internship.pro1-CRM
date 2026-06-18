@@ -10,5 +10,5 @@ export const memberService = {
   // GET /v1/organizations/:orgId/members
   // res.data → { success, message, data: { total_members, members[] } }
   list: (orgId: string) =>
-    api.get<ListMembersResponse>(API_ENDPOINTS.MEMBERS.LIST(orgId)),
+    api.get<ListMembersResponse>(API_ENDPOINTS.TEAMS.GET_ORG_MEMBERS(orgId)),
 };

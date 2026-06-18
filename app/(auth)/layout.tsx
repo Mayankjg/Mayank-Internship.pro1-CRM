@@ -20,7 +20,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
                     <div className="mb-8 flex items-center gap-3 lg:hidden">
                         <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-border/70 bg-muted/40 shadow-sm">
                             <Image
-                                src="/favicon.ico"
+                                src="/Foodchow CRM Logo.svg"
                                 alt=""
                                 width={40}
                                 height={40}

@@ -10,6 +10,8 @@ export * from "./invite";
 export * from "./tag";
 export * from "./role";
 export * from "./member";
+export * from "./team";
 export * from "./reminder";
 export * from "./task";
 export * from "./deal";
+export * from "./pipeline";

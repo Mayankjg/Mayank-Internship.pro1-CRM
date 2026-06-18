@@ -11,9 +11,9 @@ export const API_ENDPOINTS = {
   },
 
   ORGANIZATIONS: {
-    CREATE: "/api/v1/organizations/",        
-    MINE:   "/api/v1/organizations/mine",       
-    BY_ID:  (id: string) => `/api/v1/organizations/${id}`, 
+    CREATE: "/api/v1/organizations",
+    MINE:   "/api/v1/organizations/mine",
+    BY_ID:  (id: string) => `/api/v1/organizations/${id}`,
   },
 
   INVITE: {
@@ -26,8 +26,20 @@ export const API_ENDPOINTS = {
     JOIN_BY_EMAIL: "/api/v1/organizations/join/email",
   },
 
-  MEMBERS: {
-    LIST: (orgId: string) => `/api/v1/organizations/${orgId}/teams`,
+  TEAMS: {
+    GET_ORG_MEMBERS:    (orgId: string) => `/api/v1/organizations/${orgId}/teams`,
+    GET_TREE:           (orgId: string) => `/api/v1/organizations/${orgId}/teams/tree`,
+    GET_UNITS:          (orgId: string) => `/api/v1/organizations/${orgId}/teams/units`,
+    CREATE_UNIT:        (orgId: string) => `/api/v1/organizations/${orgId}/teams/units`,
+    UPDATE_UNIT:        (orgId: string, unitId: string) => `/api/v1/organizations/${orgId}/teams/units/${unitId}`,
+    MOVE_UNIT:          (orgId: string, unitId: string) => `/api/v1/organizations/${orgId}/teams/units/${unitId}/move`,
+    DELETE_UNIT:        (orgId: string, unitId: string) => `/api/v1/organizations/${orgId}/teams/units/${unitId}`,
+    GET_UNIT_MEMBERS:   (orgId: string, unitId: string) => `/api/v1/organizations/${orgId}/teams/units/${unitId}/members`,
+    ASSIGN_UNIT_MEMBER: (orgId: string, unitId: string) => `/api/v1/organizations/${orgId}/teams/units/${unitId}/members`,
+    REMOVE_UNIT_MEMBER: (orgId: string, unitId: string, userId: string) => `/api/v1/organizations/${orgId}/teams/units/${unitId}/members/${userId}`,
+    CHANGE_MEMBER_ROLE:   (orgId: string, teamMemberId: string) => `/api/v1/organizations/${orgId}/teams/${teamMemberId}/role`,
+    CHANGE_MEMBER_STATUS: (orgId: string, teamMemberId: string) => `/api/v1/organizations/${orgId}/teams/${teamMemberId}/status`,
+    DELETE_MEMBER:        (orgId: string, teamMemberId: string) => `/api/v1/organizations/${orgId}/teams/${teamMemberId}`,
   },
 
   ROLES: {
@@ -84,15 +96,14 @@ export const API_ENDPOINTS = {
   TAGS: {
     LIST:      (orgId: string) => `/api/v1/organizations/${orgId}/tags/`,
     CREATE:    (orgId: string) => `/api/v1/organizations/${orgId}/tags/`,
-    GET_BY_ID: (orgId: string, tagId: string) => `/api/v1/organizations/${orgId}/tags/${tagId}/`,
+    BY_ID:     (orgId: string, tagId: string) => `/api/v1/organizations/${orgId}/tags/${tagId}/`,
     UPDATE:    (orgId: string, tagId: string) => `/api/v1/organizations/${orgId}/tags/${tagId}/`,
     DELETE:    (orgId: string, tagId: string) => `/api/v1/organizations/${orgId}/tags/${tagId}/`,
   },
 
   REMINDERS: {
     LIST:      (orgId: string) => `/api/v1/organizations/${orgId}/reminders`,
-    CREATE:    (orgId: string) => `/api/v1/organizations/${orgId}/reminders`,                                           // added
-    BY_LEAD:   (orgId: string, leadId: string) => `/api/v1/organizations/${orgId}/leads/${leadId}/reminders`,           // GET + POST lead-scoped
+    CREATE:    (orgId: string) => `/api/v1/organizations/${orgId}/reminders`,
     BY_ID:     (orgId: string, reminderId: string) => `/api/v1/organizations/${orgId}/reminders/${reminderId}`,
     UPDATE:    (orgId: string, reminderId: string) => `/api/v1/organizations/${orgId}/reminders/${reminderId}`,
     DELETE:    (orgId: string, reminderId: string) => `/api/v1/organizations/${orgId}/reminders/${reminderId}`,
@@ -104,8 +115,6 @@ export const API_ENDPOINTS = {
     // Org-wide — not scoped to a lead
     LIST:      (orgId: string) => `/api/v1/organizations/${orgId}/tasks`,                                               // GET all tasks in org
     CREATE:    (orgId: string) => `/api/v1/organizations/${orgId}/tasks`,                                               // POST org-level create (added)
-    // Lead-scoped — use for listing tasks under a specific lead
-    BY_LEAD:   (orgId: string, leadId: string) => `/api/v1/organizations/${orgId}/leads/${leadId}/tasks`,               // GET lead-scoped list
     // Task-level operations
     BY_ID:     (orgId: string, taskId: string) => `/api/v1/organizations/${orgId}/tasks/${taskId}`,
     UPDATE:    (orgId: string, taskId: string) => `/api/v1/organizations/${orgId}/tasks/${taskId}`,
@@ -121,6 +130,34 @@ export const API_ENDPOINTS = {
     UPDATE:  (orgId: string, dealId: string) => `/api/v1/organizations/${orgId}/deals/${dealId}`,
     STAGE:   (orgId: string, dealId: string) => `/api/v1/organizations/${orgId}/deals/${dealId}/stage`,
     DELETE:  (orgId: string, dealId: string) => `/api/v1/organizations/${orgId}/deals/${dealId}`,
+
+    ACTIVITIES: (orgId: string, id: string) => `/api/v1/organizations/${orgId}/deals/${id}/activities`,
+    NOTES:      (orgId: string, dealId: string) => `/api/v1/organizations/${orgId}/deals/${dealId}/notes`,
+    ADD_PRODUCT:    (orgId: string, dealId: string) => `/api/v1/organizations/${orgId}/deals/${dealId}/products`,
+    REMOVE_PRODUCT: (orgId: string, dealId: string, productId: string) => `/api/v1/organizations/${orgId}/deals/${dealId}/products/${productId}`,
+    ADD_TAG:    (orgId: string, dealId: string) => `/api/v1/organizations/${orgId}/deals/${dealId}/tags`,
+    REMOVE_TAG: (orgId: string, dealId: string, tagId: string) => `/api/v1/organizations/${orgId}/deals/${dealId}/tags/${tagId}`,
+    REMINDERS:  (orgId: string, dealId: string) => `/api/v1/organizations/${orgId}/deals/${dealId}/reminders`,
+    TASKS:      (orgId: string, dealId: string) => `/api/v1/organizations/${orgId}/deals/${dealId}/tasks`
+  },
+
+  PIPELINES: {
+    LIST:   (orgId: string) => `/api/v1/organizations/${orgId}/pipelines`,
+    CREATE: (orgId: string) => `/api/v1/organizations/${orgId}/pipelines`,
+    BY_ID:  (orgId: string, pipelineId: string) => `/api/v1/organizations/${orgId}/pipelines/${pipelineId}`,
+    UPDATE: (orgId: string, pipelineId: string) => `/api/v1/organizations/${orgId}/pipelines/${pipelineId}`,
+    DELETE: (orgId: string, pipelineId: string) => `/api/v1/organizations/${orgId}/pipelines/${pipelineId}`,
+    STAGES: {
+      LIST:         (orgId: string, pipelineId: string) => `/api/v1/organizations/${orgId}/pipelines/${pipelineId}/stages`,
+      CREATE:       (orgId: string, pipelineId: string) => `/api/v1/organizations/${orgId}/pipelines/${pipelineId}/stages`,
+      UPDATE:       (orgId: string, pipelineId: string, stageId: string) => `/api/v1/organizations/${orgId}/pipelines/${pipelineId}/stages/${stageId}`,
+      DELETE:       (orgId: string, pipelineId: string, stageId: string) => `/api/v1/organizations/${orgId}/pipelines/${pipelineId}/stages/${stageId}`,
+      BATCH_UPDATE: (orgId: string, pipelineId: string) => `/api/v1/organizations/${orgId}/pipelines/${pipelineId}/stages/batch`,
+    },
+    DEALS: {
+      LIST:   (orgId: string, pipelineId: string) => `/api/v1/organizations/${orgId}/pipelines/${pipelineId}/deals`,
+      CREATE: (orgId: string, pipelineId: string) => `/api/v1/organizations/${orgId}/pipelines/${pipelineId}/deals`,
+    },
   },
   
 } as const;

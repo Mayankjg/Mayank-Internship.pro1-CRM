@@ -72,6 +72,10 @@ export function JoinHandler({ token }: JoinHandlerProps) {
     token &&
     form.fullName.trim().length >= 1 &&
     form.password.length >= 8 &&
+    /[A-Z]/.test(form.password) &&
+    /[a-z]/.test(form.password) &&
+    /[0-9]/.test(form.password) &&
+    /[^A-Za-z0-9]/.test(form.password) &&
     form.password === form.confirmPassword;
 
   const handleSubmit = () => {
@@ -259,7 +263,7 @@ export function JoinHandler({ token }: JoinHandlerProps) {
                   });
                   setForm((f) => ({ ...f, country_code: code, phone: "" }));
                 }}
-                className="[&>div]:!h-11"
+                className="[&>div]:h-11!"
               />
             </div>
             <Input

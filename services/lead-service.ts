@@ -66,7 +66,7 @@ export type RemoveLeadTagResponse      = ApiResponse<RemoveLeadTagData>;
 export type BulkLeadResponse           = ApiResponse<BulkLeadData>;
 
 export const leadService = {
-  // GET /v1/organizations/:orgId/leads?page=1&limit=20
+  // GET /v1/organizations/:orgId/leads?page=1&limit=25
   list: (orgId: string, params?: ListLeadsParams) =>
     api.get<ListLeadsResponse>(API_ENDPOINTS.LEADS.LIST(orgId), { params }),
 
@@ -126,7 +126,7 @@ export const leadService = {
   attachTag: (orgId: string, leadId: string, payload: AttachLeadTagPayload) =>
     api.post<AttachLeadTagResponse>(API_ENDPOINTS.LEADS.ADD_TAG(orgId, leadId), payload),
 
-  // DELETE /v1/organizations/:orgId/leads/:leadId/tags/:tagId
+  // DELETE /v1/organizations/:orgId/lead/:leadId/tags/:tagId
   removeTag: (orgId: string, leadId: string, tagId: string) =>
     api.delete<RemoveLeadTagResponse>(API_ENDPOINTS.LEADS.REMOVE_TAG(orgId, leadId, tagId)),
 

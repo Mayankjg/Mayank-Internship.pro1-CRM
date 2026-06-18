@@ -18,7 +18,6 @@ import type { LeadInfo, Priority } from "./types";
 import {
   LEAD_STAGE_OPTIONS,
   LEAD_PRIORITY_OPTIONS,
-  LEAD_SOURCE_OPTIONS,
 } from "@/types/lead/lead.constants";
 
 interface ProfileHeroProps {
@@ -36,7 +35,7 @@ interface HeadingSelectProps {
   label: string;
   value: string;
   placeholder?: string;
-  options: { value: string; label: string }[];
+  options: ReadonlyArray<{ value: string; label: string }>;
   tone?: "blue" | "amber" | "gray" | "purple";
   onValueChange?: (value: string) => void;
 }
@@ -87,17 +86,12 @@ export function ProfileHero({
   teamMembers = [],
   onStageChange,
   onPriorityChange,
-  onWebsiteClick,
-  onSourceChange,
   onAssigneeChange,
   onAddTag,
 }: ProfileHeroProps) {
   const [tagPickerOpen, setTagPickerOpen] = useState(false);
   const [tagFormOpen, setTagFormOpen] = useState(false);
   const stageValue = normalizeStage(lead.stage || "qualified");
-  const sourceValue = LEAD_SOURCE_OPTIONS.some((option) => option.value === lead.source)
-    ? lead.source
-    : "Unknown";
   const assigneeValue = lead.assignedToId || "unassigned";
   const assigneeOptions = [
     { value: "unassigned", label: "Unassigned" },
@@ -123,14 +117,14 @@ export function ProfileHero({
             <HeadingSelect
               label="Stage"
               value={stageValue}
-              options={LEAD_STAGE_OPTIONS as any}
+              options={LEAD_STAGE_OPTIONS}
               tone="blue"
               onValueChange={onStageChange}
             />
             <HeadingSelect
               label="Priority"
               value={lead.priority || "Warm"}
-              options={LEAD_PRIORITY_OPTIONS as any}
+              options={LEAD_PRIORITY_OPTIONS}
               tone="amber"
               onValueChange={(value) => onPriorityChange?.(value as Priority)}
             />

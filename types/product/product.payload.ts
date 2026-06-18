@@ -36,8 +36,7 @@ export interface CreateProductPayload {
   is_active?:    boolean;
 }
 
-// ─── PUT /v1/organizations/:orgId/products/:id ────────────────────────────────
-// All fields are optional for partial updates
+// ─── PATCH /v1/organizations/:orgId/products/:id ──────────────────────────────// All fields are optional for partial updates
 
 export interface UpdateProductPayload {
   name?:          string;

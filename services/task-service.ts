@@ -34,7 +34,7 @@ export const taskService = {
   // GET /v1/organizations/:orgId/leads/:leadId/tasks
   // res.data → { success, data: { tasks[], total, page, limit, total_pages } }
   listByLead: (orgId: string, leadId: string, params?: ListTasksParams) =>
-    api.get<ListTasksResponse>(API_ENDPOINTS.TASKS.BY_LEAD(orgId, leadId), { params }),
+    api.get<ListTasksResponse>(API_ENDPOINTS.LEADS.TASKS(orgId, leadId), { params }),
 
   // GET /v1/organizations/:orgId/tasks/:taskId
   // res.data → { success, data: { task } }
@@ -49,7 +49,7 @@ export const taskService = {
   // POST /v1/organizations/:orgId/leads/:leadId/tasks
   // res.data → { success, message, data: { task } }
   createForLead: (orgId: string, leadId: string, payload: Omit<CreateTaskPayload, 'lead_id'>) =>
-    api.post<CreateTaskResponse>(API_ENDPOINTS.TASKS.BY_LEAD(orgId, leadId), payload),
+    api.post<CreateTaskResponse>(API_ENDPOINTS.LEADS.TASKS(orgId, leadId), payload),
 
   // PATCH /v1/organizations/:orgId/tasks/:taskId
   // res.data → { success, message, data: { task } }

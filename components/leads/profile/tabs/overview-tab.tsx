@@ -5,13 +5,6 @@ interface OverviewTabProps {
   timeline: TimelineGroup[];
 }
 
-const ICON_MAP: Record<string, React.ElementType> = {
-  "ti-pencil": Pencil,
-  "ti-bell": Bell,
-  "ti-arrow-right": ArrowRight,
-  "ti-plus": Plus,
-};
-
 export function OverviewTab({ timeline }: OverviewTabProps) {
   return (
     <>

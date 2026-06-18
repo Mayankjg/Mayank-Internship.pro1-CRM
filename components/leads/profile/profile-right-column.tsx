@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, Check, GitBranch, Plus, ArrowRight, Bell as BellIcon, Package, Pencil, Tag } from "lucide-react";
+import { Bell, Check, GitBranch, Plus, ArrowRight, Package, Pencil, Tag } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -36,7 +36,6 @@ interface ProfileRightColumnProps {
 }
 
 export function ProfileRightColumn({
-  lead,
   priority,
   localTasks,
   reminders,

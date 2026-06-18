@@ -121,14 +121,11 @@ export function getCardTheme(color: string) {
 export function StatCardPresenter({
   title,
   value,
-  change,
-  description,
   color,
   icon,
   showConnector = false,
 }: Props) {
   const theme = getCardTheme(color);
-  const isNegative = change.includes("-");
   const IconComponent = icon ? iconMap[icon] : null;
 
   return (

@@ -10,7 +10,6 @@ import {
   AddProductContent,
   AddTaskDialog,
   AddTagContent,
-  ChangePipelineDialog,
   EditReminderDialog,
 } from "@/components/leads/profile/dialogs";
 import type {
@@ -53,6 +52,7 @@ export function ProfileSectionPresenter({
   onChangePipeline,
   onQuickAction,
   onEditReminder,
+  onBack,
 }: ProfileSectionPresenterProps) {
   // ─── Dialog open state ────────────────────────────────────────────────────
   const [editContactOpen, setEditContactOpen] = useState(false);
@@ -136,7 +136,6 @@ export function ProfileSectionPresenter({
       {/* ─── Dialogs ──────────────────────────────────────────────────────── */}
       <EditContactDialog open={editContactOpen} onOpenChange={setEditContactOpen} initial={contactInitial} onSave={(d) => onContactSave?.(d)} />
       <AddTaskDialog open={addTaskOpen} onOpenChange={setAddTaskOpen} onAdd={handleAddLocalTask} teamMembers={teamMembers} />
-      <ChangePipelineDialog open={changePipelineOpen} onOpenChange={setChangePipelineOpen} initial={{ pipeline: lead.pipeline, stage: lead.stage }} onSave={(d) => onChangePipeline?.(d)} />
       <EditReminderDialog 
         open={editReminderOpen} 
         onOpenChange={setEditReminderOpen} 
@@ -169,6 +168,18 @@ export function ProfileSectionPresenter({
       {/* ─── Layout ───────────────────────────────────────────────────────── */}
       <div style={{ transform: "scale(0.95)", transformOrigin: "top left", width: `${(1 / 0.95) * 100}%`, fontWeight: 500 }}>
         <div className="flex-1 overflow-auto p-1">
+          {/* ─── Back Button ──────────────────────────────────────────────── */}
+          <button
+            type="button"
+            onClick={onBack}
+            className="mb-3 flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M19 12H5M12 5l-7 7 7 7"/>
+            </svg>
+            Back to Leads
+          </button>
+
           <ProfileHero
             lead={lead}
             teamMembers={teamMembers}
@@ -185,7 +196,6 @@ export function ProfileSectionPresenter({
               lead={lead}
               onEditContact={() => setEditContactOpen(true)}
               onAddProduct={handleLeftColumnAddProduct}
-              onChangePipeline={() => setChangePipelineOpen(true)}
               onAddTag={handleLeftColumnAddTag}
               addProductOpen={addProductOpen}
               setAddProductOpen={setAddProductOpen}
@@ -205,6 +215,9 @@ export function ProfileSectionPresenter({
               }}
               onRemoveTag={onRemoveTag}
               onRemoveProduct={onRemoveProduct}
+              changePipelineOpen={changePipelineOpen}
+              setChangePipelineOpen={setChangePipelineOpen}
+              onStageSelect={(stage) => onChangePipeline?.({ pipeline: lead.pipeline, stage })}
             />
 
             <div className="flex min-w-0 flex-col gap-3">

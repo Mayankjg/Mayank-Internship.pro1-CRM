@@ -12,6 +12,7 @@ import {
   useCreateProduct,
   useUpdateProduct,
   useDeleteProduct,
+  type ListProductsParams,
   type CreateProductPayload,
   type UpdateProductPayload,
 } from "@/hooks/use-product";
@@ -29,8 +30,8 @@ export function ProductListContainer() {
   const [itemsPerPage, setItemsPerPage] = useState(25);
 
   // Build API params
-  const apiParams = useMemo(() => {
-    const params: any = {
+  const apiParams = useMemo<ListProductsParams>(() => {
+    const params: ListProductsParams = {
       page: currentPage,
       limit: itemsPerPage,
     };

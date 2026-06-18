@@ -1,4 +1,5 @@
 export * from "./lead.constants";
+export * from "./lead.schema";
 
 export type {
   LeadTagData,
@@ -52,7 +53,6 @@ export type {
   BulkLeadSetReminderPayload,
   BulkLeadVoidPayload,
   BulkLeadPayload,
-  RestoreLeadPayload,
 } from "./lead.payload";
 
 export type {

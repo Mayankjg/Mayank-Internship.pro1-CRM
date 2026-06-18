@@ -205,9 +205,11 @@ export interface ListLeadsData {
 export interface BulkLeadResultItem {
   lead_id:   string;
   success:   boolean;
+  skipped?:  boolean;
   message?:  string;
   lead?:     LeadWithProductsData;
   reminder?: LeadReminderData;
+  tags?:     LeadTagData[];
 }
 
 export interface BulkLeadData {

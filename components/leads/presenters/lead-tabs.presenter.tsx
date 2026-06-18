@@ -53,7 +53,7 @@ export function LeadTabsPresenter({
           const isActive = activeTab === tab;
           const countColorClass = TAB_COUNT_COLORS[tab];
           
-          const displayCount = count > 99 ? '99+' : count;
+          const displayCount = count > 99 ? '99+' : count.toString();
           
           return (
             <button

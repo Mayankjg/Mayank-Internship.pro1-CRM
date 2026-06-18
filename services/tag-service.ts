@@ -32,7 +32,7 @@ export const tagService = {
 
   // GET /v1/organizations/:orgId/tags/:id
   getById: (orgId: string, tagId: string) =>
-    api.get<GetTagResponse>(API_ENDPOINTS.TAGS.GET_BY_ID(orgId, tagId)),
+    api.get<GetTagResponse>(API_ENDPOINTS.TAGS.BY_ID(orgId, tagId)),
 
   // PATCH /v1/organizations/:orgId/tags/:id
   update: (orgId: string, tagId: string, payload: UpdateTagPayload) =>

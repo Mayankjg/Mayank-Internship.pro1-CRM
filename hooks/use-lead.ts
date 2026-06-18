@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
+import { ZodError, type ZodType } from "zod";
 import { toast } from "sonner";
 import {
   leadService,
@@ -24,6 +25,17 @@ import {
   toUILeadTask,
   toUILeadProduct,
   toUILeadTag,
+  listLeadsParamsSchema,
+  createLeadPayloadSchema,
+  updateLeadPayloadSchema,
+  changeLeadStatusPayloadSchema,
+  voidLeadPayloadSchema,
+  createLeadNotePayloadSchema,
+  createLeadReminderPayloadSchema,
+  createLeadTaskPayloadSchema,
+  attachLeadProductPayloadSchema,
+  attachLeadTagPayloadSchema,
+  bulkLeadPayloadSchema,
 } from "@/types";
 import { getUserFriendlyError } from "@/lib/errors";
 
@@ -60,6 +72,25 @@ function toLeadApiError(message: string | undefined, fallback: string): Error {
   return error;
 }
 
+function formatZodError(error: ZodError): string {
+  const issue = error.issues[0];
+  if (!issue) return "Invalid lead payload";
+
+  const path = issue.path.length > 0 ? `${issue.path.join(".")}: ` : "";
+  return `${path}${issue.message}`;
+}
+
+function validateLeadPayload<T>(schema: ZodType<T>, payload: unknown): T {
+  try {
+    return schema.parse(payload);
+  } catch (error) {
+    if (error instanceof ZodError) {
+      throw toLeadApiError(formatZodError(error), "Invalid lead payload");
+    }
+    throw error;
+  }
+}
+
 /* =========================
    useLeads
    GET /v1/organizations/:orgId/leads
@@ -72,7 +103,10 @@ export function useLeads(
 ) {
   return useQuery({
     queryKey:        [...leadKeys.lists(orgId), params] as const,
-    queryFn:         () => leadService.list(orgId, params).then((res) => res.data),
+    queryFn:         () => leadService.list(
+      orgId,
+      params ? validateLeadPayload(listLeadsParamsSchema, params) : undefined
+    ).then((res) => res.data),
     enabled:         (options?.enabled !== undefined ? options.enabled : true) && !!orgId,
     placeholderData: keepPreviousData,
     staleTime:       30 * 1000,
@@ -144,7 +178,8 @@ export function useCreateLead(orgId: string) {
 
   const mutation = useMutation({
     mutationFn: async (payload: CreateLeadPayload) => {
-      const res = await leadService.create(orgId, payload);
+      const parsedPayload = validateLeadPayload(createLeadPayloadSchema, payload);
+      const res = await leadService.create(orgId, parsedPayload);
       if (!res.data.success) {
         throw toLeadApiError(res.data.message, "Failed to create lead");
       }
@@ -178,7 +213,8 @@ export function useUpdateLead(orgId: string) {
 
   const mutation = useMutation({
     mutationFn: async ({ id, payload }: { id: string; payload: UpdateLeadPayload }) => {
-      const res = await leadService.update(orgId, id, payload);
+      const parsedPayload = validateLeadPayload(updateLeadPayloadSchema, payload);
+      const res = await leadService.update(orgId, id, parsedPayload);
       if (!res.data.success) {
         throw toLeadApiError(res.data.message, "Failed to update lead");
       }
@@ -219,7 +255,8 @@ export function useUpdateLeadStatus(orgId: string) {
       leadId:  string;
       payload: ChangeLeadStatusPayload;
     }) => {
-      const res = await leadService.updateStatus(orgId, leadId, payload);
+      const parsedPayload = validateLeadPayload(changeLeadStatusPayloadSchema, payload);
+      const res = await leadService.updateStatus(orgId, leadId, parsedPayload);
       if (!res.data.success) {
         throw toLeadApiError(res.data.message, "Failed to update lead status");
       }
@@ -260,7 +297,8 @@ export function useVoidLead(orgId: string) {
       leadId:   string;
       payload?: VoidLeadPayload;
     }) => {
-      const res = await leadService.void(orgId, leadId, payload);
+      const parsedPayload = validateLeadPayload(voidLeadPayloadSchema, payload ?? {});
+      const res = await leadService.void(orgId, leadId, parsedPayload);
       if (!res.data.success) {
         throw toLeadApiError(res.data.message, "Failed to void lead");
       }
@@ -362,7 +400,8 @@ export function useCreateLeadNote(orgId: string, leadId: string) {
 
   const mutation = useMutation({
     mutationFn: async (payload: CreateLeadNotePayload) => {
-      const res = await leadService.createNote(orgId, leadId, payload);
+      const parsedPayload = validateLeadPayload(createLeadNotePayloadSchema, payload);
+      const res = await leadService.createNote(orgId, leadId, parsedPayload);
       if (!res.data.success) {
         throw toLeadApiError(res.data.message, "Failed to create note");
       }
@@ -397,7 +436,8 @@ export function useCreateLeadReminder(orgId: string, leadId: string) {
   const mutation = useMutation({
     // Uses leadService.createReminder — not reminderService.createForLead
     mutationFn: async (payload: CreateLeadReminderPayload) => {
-      const res = await leadService.createReminder(orgId, leadId, payload);
+      const parsedPayload = validateLeadPayload(createLeadReminderPayloadSchema, payload);
+      const res = await leadService.createReminder(orgId, leadId, parsedPayload);
       if (!res.data.success) {
         throw toLeadApiError(res.data.message, "Failed to create reminder");
       }
@@ -432,7 +472,8 @@ export function useCreateLeadTask(orgId: string, leadId: string) {
   const mutation = useMutation({
     // Uses leadService.createTask — not taskService.createForLead
     mutationFn: async (payload: CreateLeadTaskPayload) => {
-      const res = await leadService.createTask(orgId, leadId, payload);
+      const parsedPayload = validateLeadPayload(createLeadTaskPayloadSchema, payload);
+      const res = await leadService.createTask(orgId, leadId, parsedPayload);
       if (!res.data.success) {
         throw toLeadApiError(res.data.message, "Failed to create task");
       }
@@ -466,7 +507,8 @@ export function useAttachLeadProduct(orgId: string, leadId: string) {
 
   const mutation = useMutation({
     mutationFn: async (payload: AttachLeadProductPayload) => {
-      const res = await leadService.attachProduct(orgId, leadId, payload);
+      const parsedPayload = validateLeadPayload(attachLeadProductPayloadSchema, payload);
+      const res = await leadService.attachProduct(orgId, leadId, parsedPayload);
       if (!res.data.success) {
         throw toLeadApiError(res.data.message, "Failed to attach product");
       }
@@ -533,7 +575,8 @@ export function useAttachLeadTag(orgId: string, leadId: string) {
 
   const mutation = useMutation({
     mutationFn: async (payload: AttachLeadTagPayload) => {
-      const res = await leadService.attachTag(orgId, leadId, payload);
+      const parsedPayload = validateLeadPayload(attachLeadTagPayloadSchema, payload);
+      const res = await leadService.attachTag(orgId, leadId, parsedPayload);
       if (!res.data.success) {
         throw toLeadApiError(res.data.message, "Failed to attach tag");
       }
@@ -603,7 +646,8 @@ export function useBulkLeadAction(orgId: string) {
     // res.data → ApiResponse<BulkLeadData>
     // = { success, message, data: { action, total, success_count, failed_count, results[] } }
     mutationFn: async (payload: BulkLeadPayload) => {
-      const res = await leadService.bulk(orgId, payload);
+      const parsedPayload = validateLeadPayload(bulkLeadPayloadSchema, payload);
+      const res = await leadService.bulk(orgId, parsedPayload);
       if (!res.data.success) {
         throw toLeadApiError(res.data.message, "Bulk action failed");
       }

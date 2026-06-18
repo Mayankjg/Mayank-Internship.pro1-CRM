@@ -1,5 +1,7 @@
 "use client";
 
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import {
   User,
   Mail,
@@ -37,6 +39,8 @@ import {
 } from "@/components/ui/select";
 import { LEAD_STATUS } from "@/types/lead/lead.constants";
 import type { LeadStatus } from "@/types/lead/lead.constants";
+import { leadCreateFormSchema } from "@/types";
+import type { LeadCreateFormValues } from "@/types";
 import type { CountryCodeOption } from "@/components/ui/searchable-country-code";
 
 // ─── Product row shape ────────────────────────────────────────────────────────
@@ -98,7 +102,6 @@ export interface LeadFormDialogPresenterProps {
   // Lead handlers
   onFormTitleChange: (value: string) => void;
   onFormStatusChange: (value: LeadStatus | "") => void;
-  onFormScoreChange: (value: string) => void;
   onFormSourceChange: (value: string) => void;
   onFormBudgetChange: (value: string) => void;
   onFormCurrencyChange: (value: string) => void;
@@ -128,7 +131,7 @@ export interface LeadFormDialogPresenterProps {
   onRemoveProduct: (index: number) => void;
   onProductChange: (index: number, field: keyof ProductRowValue, value: string) => void;
 
-  onSubmit: (e: React.FormEvent<HTMLFormElement>) => void;
+  onSubmit: (values: LeadCreateFormValues) => void;
   isSubmitting?: boolean;
 }
 
@@ -162,7 +165,6 @@ export function LeadFormDialogPresenter({
   productOptions = [],
   onFormTitleChange,
   onFormStatusChange,
-  onFormScoreChange,
   onFormSourceChange,
   onFormBudgetChange,
   onFormCurrencyChange,
@@ -186,6 +188,55 @@ export function LeadFormDialogPresenter({
   onSubmit,
   isSubmitting = false,
 }: LeadFormDialogPresenterProps) {
+  const form = useForm<LeadCreateFormValues>({
+    resolver: zodResolver(leadCreateFormSchema),
+    mode: "onSubmit",
+    values: {
+      formTitle,
+      formStatus,
+      formScore,
+      formSource,
+      formBudget,
+      formCurrency,
+      formExpectedClose,
+      formNotes,
+      formMetaIndustry,
+      formMetaPriority,
+      formFirstName,
+      formLastName,
+      formEmail,
+      formPhone,
+      formMobile,
+      formCompany,
+      formJobTitle,
+      formContactSource,
+      formProducts,
+    },
+  });
+
+  const errors = form.formState.errors;
+  const syncStringField = (
+    name:
+      | "formTitle"
+      | "formFirstName"
+      | "formLastName"
+      | "formEmail"
+      | "formBudget",
+    value: string,
+  ) => {
+    form.setValue(name, value, { shouldValidate: form.formState.isSubmitted });
+  };
+
+  const handleAddProductClick = () => {
+    onAddProduct();
+    form.clearErrors("formProducts");
+  };
+
+  const handleRemoveProductClick = (index: number) => {
+    onRemoveProduct(index);
+    form.clearErrors("formProducts");
+  };
+
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="bg-white border border-gray-200 p-6 rounded-2xl sm:max-w-2xl w-full shadow-lg max-h-[90vh]">
@@ -199,7 +250,7 @@ export function LeadFormDialogPresenter({
         </DialogHeader>
 
         <div className="max-h-[calc(90vh-200px)] overflow-y-auto scrollbar-hide">
-          <form onSubmit={onSubmit} className="flex flex-col gap-4 px-1">
+          <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4 px-1">
 
             {/* ── Lead Title ─────────────────────────────────────────────── */}
             <div className="flex flex-col gap-1.5">
@@ -209,10 +260,16 @@ export function LeadFormDialogPresenter({
               <Input
                 required
                 value={formTitle}
-                onChange={(e) => onFormTitleChange(e.target.value)}
+                onChange={(e) => {
+                  onFormTitleChange(e.target.value);
+                  syncStringField("formTitle", e.target.value);
+                }}
                 placeholder="e.g. Enterprise CRM Solution"
                 className="h-9 border-[#e2e6f0] rounded-lg text-sm bg-white"
               />
+              {errors.formTitle && (
+                <p className="text-xs text-red-500">{errors.formTitle.message}</p>
+              )}
             </div>
 
             {/* ── Contact Information ────────────────────────────────────── */}
@@ -230,11 +287,17 @@ export function LeadFormDialogPresenter({
                     <Input
                       required
                       value={formFirstName}
-                      onChange={(e) => onFormFirstNameChange(e.target.value)}
+                      onChange={(e) => {
+                        onFormFirstNameChange(e.target.value);
+                        syncStringField("formFirstName", e.target.value);
+                      }}
                       placeholder="e.g. Rahul"
                       className="pl-9 h-9 border-[#e2e6f0] rounded-lg text-sm bg-white"
                     />
                   </div>
+                  {errors.formFirstName && (
+                    <p className="text-xs text-red-500">{errors.formFirstName.message}</p>
+                  )}
                 </div>
 
                 <div className="flex flex-col gap-1.5">
@@ -244,10 +307,16 @@ export function LeadFormDialogPresenter({
                   <Input
                     required
                     value={formLastName}
-                    onChange={(e) => onFormLastNameChange(e.target.value)}
+                    onChange={(e) => {
+                      onFormLastNameChange(e.target.value);
+                      syncStringField("formLastName", e.target.value);
+                    }}
                     placeholder="e.g. Sharma"
                     className="h-9 border-[#e2e6f0] rounded-lg text-sm bg-white"
                   />
+                  {errors.formLastName && (
+                    <p className="text-xs text-red-500">{errors.formLastName.message}</p>
+                  )}
                 </div>
               </div>
 
@@ -261,12 +330,18 @@ export function LeadFormDialogPresenter({
                   <Input
                     type="email"
                     value={formEmail}
-                    onChange={(e) => onFormEmailChange(e.target.value)}
-                    placeholder="e.g. rahul.sharma@example.com"
-                    className="pl-9 h-9 border-[#e2e6f0] rounded-lg text-sm bg-white"
-                  />
-                </div>
+                    onChange={(e) => {
+                      onFormEmailChange(e.target.value);
+                      syncStringField("formEmail", e.target.value);
+                    }}
+                  placeholder="e.g. rahul.sharma@example.com"
+                  className="pl-9 h-9 border-[#e2e6f0] rounded-lg text-sm bg-white"
+                />
               </div>
+              {errors.formEmail && (
+                <p className="text-xs text-red-500">{errors.formEmail.message}</p>
+              )}
+            </div>
 
               {/* Phone & Mobile */}
               <div className="grid grid-cols-2 gap-4 mb-4">
@@ -445,11 +520,17 @@ export function LeadFormDialogPresenter({
                       type="number"
                       min={0}
                       value={formBudget}
-                      onChange={(e) => onFormBudgetChange(e.target.value)}
+                      onChange={(e) => {
+                        onFormBudgetChange(e.target.value);
+                        syncStringField("formBudget", e.target.value);
+                      }}
                       placeholder="e.g. 15000"
                       className="pl-9 !h-10 border-[#e2e6f0] rounded-lg text-sm bg-white"
                     />
                   </div>
+                  {errors.formBudget && (
+                    <p className="text-xs text-red-500">{errors.formBudget.message}</p>
+                  )}
                 </div>
 
                 <div className="flex flex-col gap-1.5">
@@ -555,7 +636,7 @@ export function LeadFormDialogPresenter({
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={onAddProduct}
+                  onClick={handleAddProductClick}
                   className="h-7 text-xs rounded-lg border-gray-200 cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5 mr-1" />
@@ -583,7 +664,7 @@ export function LeadFormDialogPresenter({
                       type="button"
                       variant="ghost"
                       size="sm"
-                      onClick={() => onRemoveProduct(index)}
+                      onClick={() => handleRemoveProductClick(index)}
                       className="h-6 w-6 p-0 text-red-400 hover:text-red-600 hover:bg-red-50 rounded cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -601,10 +682,16 @@ export function LeadFormDialogPresenter({
                         
                         // Update product_id
                         onProductChange(index, "product_id", value);
+                        form.setValue(`formProducts.${index}.product_id`, value, {
+                          shouldValidate: form.formState.isSubmitted,
+                        });
                         
                         // Auto-fill unit_price with the product's default price
                         if (selectedProduct && !product.unit_price) {
                           onProductChange(index, "unit_price", selectedProduct.price);
+                          form.setValue(`formProducts.${index}.unit_price`, selectedProduct.price, {
+                            shouldValidate: form.formState.isSubmitted,
+                          });
                         }
                       }}
                     >
@@ -630,6 +717,11 @@ export function LeadFormDialogPresenter({
                         )}
                       </SelectContent>
                     </Select>
+                    {errors.formProducts?.[index]?.product_id && (
+                      <p className="text-xs text-red-500">
+                        {errors.formProducts[index]?.product_id?.message}
+                      </p>
+                    )}
                   </div>
 
                   {/* Quantity, Unit Price, Discount */}
@@ -641,10 +733,20 @@ export function LeadFormDialogPresenter({
                         min={1}
                         required={formProducts.length > 0}
                         value={product.quantity}
-                        onChange={(e) => onProductChange(index, "quantity", e.target.value)}
+                        onChange={(e) => {
+                          onProductChange(index, "quantity", e.target.value);
+                          form.setValue(`formProducts.${index}.quantity`, Number(e.target.value), {
+                            shouldValidate: form.formState.isSubmitted,
+                          });
+                        }}
                         placeholder="1"
                         className="h-8 border-[#e2e6f0] rounded-lg text-xs bg-white"
                       />
+                      {errors.formProducts?.[index]?.quantity && (
+                        <p className="text-xs text-red-500">
+                          {errors.formProducts[index]?.quantity?.message}
+                        </p>
+                      )}
                     </div>
 
                     <div className="flex flex-col gap-1.5">
@@ -654,10 +756,20 @@ export function LeadFormDialogPresenter({
                         min={0}
                         step="0.01"
                         value={product.unit_price}
-                        onChange={(e) => onProductChange(index, "unit_price", e.target.value)}
+                        onChange={(e) => {
+                          onProductChange(index, "unit_price", e.target.value);
+                          form.setValue(`formProducts.${index}.unit_price`, e.target.value, {
+                            shouldValidate: form.formState.isSubmitted,
+                          });
+                        }}
                         placeholder="0.00"
                         className="h-8 border-[#e2e6f0] rounded-lg text-xs bg-white"
                       />
+                      {errors.formProducts?.[index]?.unit_price && (
+                        <p className="text-xs text-red-500">
+                          {errors.formProducts[index]?.unit_price?.message}
+                        </p>
+                      )}
                     </div>
 
                     <div className="flex flex-col gap-1.5">
@@ -667,10 +779,20 @@ export function LeadFormDialogPresenter({
                         min={0}
                         max={100}
                         value={product.discount}
-                        onChange={(e) => onProductChange(index, "discount", e.target.value)}
+                        onChange={(e) => {
+                          onProductChange(index, "discount", e.target.value);
+                          form.setValue(`formProducts.${index}.discount`, e.target.value, {
+                            shouldValidate: form.formState.isSubmitted,
+                          });
+                        }}
                         placeholder="0"
                         className="h-8 border-[#e2e6f0] rounded-lg text-xs bg-white"
                       />
+                      {errors.formProducts?.[index]?.discount && (
+                        <p className="text-xs text-red-500">
+                          {errors.formProducts[index]?.discount?.message}
+                        </p>
+                      )}
                     </div>
                   </div>
 

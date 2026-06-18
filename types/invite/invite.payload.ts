@@ -14,8 +14,8 @@ export interface SendEmailInvitePayload {
 // ─── POST /v1/organizations/:orgId/invite/code ───────────────────────────────
 
 export interface CreateInviteCodePayload {
-  email: string;
-  role:  OrgRole;
+  role:     OrgRole;
+  max_uses: number | null;
 }
 
 // ─── POST /v1/organizations/join/code ────────────────────────────────────────

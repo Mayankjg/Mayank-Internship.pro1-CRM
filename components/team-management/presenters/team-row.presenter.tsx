@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -12,9 +13,10 @@ import type { UIMember } from "@/types";
 
 interface TeamRowPresenterProps {
   member: UIMember;
+  children?: ReactNode;
 }
 
-export function TeamRowPresenter({ member }: TeamRowPresenterProps) {
+export function TeamRowPresenter({ member, children }: TeamRowPresenterProps) {
   const initials = member.user.name
     .split(" ")
     .map((n) => n.charAt(0))
@@ -33,7 +35,7 @@ export function TeamRowPresenter({ member }: TeamRowPresenterProps) {
     });
 
   return (
-    <TableRow>
+    <TableRow className="hover:bg-muted/40">
       {/* Member */}
       <TableCell className="text-left min-w-[280px]">
         <div className="flex items-center gap-3">
@@ -44,7 +46,7 @@ export function TeamRowPresenter({ member }: TeamRowPresenterProps) {
             <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <span className="text-xs-plus font-semibold text-primary-dark truncate block max-w-[180px] cursor-help">
+                  <span className="block max-w-[180px] cursor-help truncate text-sm font-medium text-foreground">
                     {member.user.name}
                   </span>
                 </TooltipTrigger>
@@ -53,7 +55,7 @@ export function TeamRowPresenter({ member }: TeamRowPresenterProps) {
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>
-            <span className="text-2xs text-label mt-0.5 truncate">
+            <span className="mt-0.5 truncate text-xs text-muted-foreground">
               {member.user.email}
             </span>
           </div>
@@ -62,11 +64,13 @@ export function TeamRowPresenter({ member }: TeamRowPresenterProps) {
 
       {/* Role */}
       <TableCell className="text-left min-w-[120px]">
-        <Badge variant="blue">{member.role.name}</Badge>
+        <Badge variant={member.role.name === "admin" ? "purple" : "blue"}>
+          {member.role.name}
+        </Badge>
       </TableCell>
 
       {/* Phone */}
-      <TableCell className="text-left text-xs-plus text-primary-dark min-w-[140px]">
+      <TableCell className="text-left text-sm text-muted-foreground min-w-[140px]">
         {member.user.phone || "—"}
       </TableCell>
 
@@ -77,10 +81,12 @@ export function TeamRowPresenter({ member }: TeamRowPresenterProps) {
 
       {/* Joined */}
       <TableCell className="text-left min-w-[140px]">
-        <span className="text-xs-plus text-primary-dark">
+        <span className="text-sm text-muted-foreground">
           {formatDate(member.joined_at)}
         </span>
       </TableCell>
+
+      {children}
     </TableRow>
   );
 }

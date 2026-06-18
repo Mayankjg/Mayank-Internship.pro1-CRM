@@ -86,17 +86,17 @@ export function ReminderListContainer() {
           const tomorrow = new Date(today);
           tomorrow.setDate(tomorrow.getDate() + 1);
           if (remDay.getTime() !== tomorrow.getTime()) return false;
-        } else if (filters.timing === "this-week") {
-          const nextWeek = new Date(today);
-          nextWeek.setDate(nextWeek.getDate() + 7);
-          if (remDay < today || remDay > nextWeek) return false;
-        } else if (filters.timing === "next-week") {
-          const nextWeek = new Date(today);
-          nextWeek.setDate(nextWeek.getDate() + 7);
-          const weekAfter = new Date(today);
-          weekAfter.setDate(weekAfter.getDate() + 14);
-          if (remDay < nextWeek || remDay > weekAfter) return false;
-        }
+      } else if (filters.timing === "this-week") {
+        const nextWeek = new Date(today);
+        nextWeek.setDate(nextWeek.getDate() + 7);
+        if (remDay < today || remDay >= nextWeek) return false;
+      } else if (filters.timing === "next-week") {
+        const nextWeek = new Date(today);
+        nextWeek.setDate(nextWeek.getDate() + 7);
+        const weekAfter = new Date(today);
+        weekAfter.setDate(weekAfter.getDate() + 14);
+        if (remDay < nextWeek || remDay > weekAfter) return false;
+      }
       }
 
       return true;
@@ -231,7 +231,12 @@ export function ReminderListContainer() {
       toast.error("Title, date and time are required.");
       return;
     }
-    const remind_at = new Date(`${formRemindDate}T${formRemindTime}:00`).toISOString();
+    const remindAtDate = new Date(`${formRemindDate}T${formRemindTime}:00`);
+    if (isNaN(remindAtDate.getTime())) {
+      toast.error("Invalid date or time format.");
+      return;
+    }
+    const remind_at = remindAtDate.toISOString();
 
     if (currentReminder) {
       await updateReminder.mutateAsync({

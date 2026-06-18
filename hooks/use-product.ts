@@ -111,9 +111,8 @@ export function useCreateProduct(orgId: string) {
 
 /* =========================
    useUpdateProduct
-   PUT /v1/organizations/:orgId/products/:id
+   PATCH /v1/organizations/:orgId/products/:id
 ========================= */
-
 export function useUpdateProduct(orgId: string, id: string) {
   const queryClient = useQueryClient();
 

@@ -57,8 +57,7 @@ export function SearchableCountryCode({
     } else {
       setHighlightedIndex(-1);
     }
-  }, [filteredOptions, isOpen]);
-
+  }, [filteredOptions, isOpen, value]);
   // Scroll highlighted item into view
   React.useEffect(() => {
     if (isOpen && listRef.current && highlightedIndex >= 0) {
@@ -169,7 +168,7 @@ export function SearchableCountryCode({
                   width="20"
                   height="15"
                   alt={selectedOption.name || selectedOption.id}
-                  className="flex-shrink-0"
+                  className="shrink-0"
                 />
                 <span>{selectedOption.code}</span>
               </span>

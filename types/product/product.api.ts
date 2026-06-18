@@ -50,8 +50,7 @@ export interface GetProductData {
   product: ProductData;
 }
 
-// ─── PUT /v1/organizations/:orgId/products/:id → data ────────────────────────
-
+// ─── PATCH /v1/organizations/:orgId/products/:id → data ──────────────────────
 export interface UpdateProductData {
   product: ProductData;
 }

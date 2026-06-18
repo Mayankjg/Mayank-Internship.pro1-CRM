@@ -37,11 +37,10 @@ export const productService = {
   create: (orgId: string, payload: CreateProductPayload) =>
     api.post<CreateProductResponse>(API_ENDPOINTS.PRODUCTS.CREATE(orgId), payload),
 
-  // PUT /v1/organizations/:orgId/products/:id
+  // PATCH /v1/organizations/:orgId/products/:id
   // res.data → { success, message, data: { product } }
   update: (orgId: string, id: string, payload: UpdateProductPayload) =>
     api.patch<UpdateProductResponse>(API_ENDPOINTS.PRODUCTS.UPDATE(orgId, id), payload),
-
   // DELETE /v1/organizations/:orgId/products/:id
   // res.data → { success, message, data: { message } }
   delete: (orgId: string, id: string) =>

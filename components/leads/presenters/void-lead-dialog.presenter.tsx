@@ -32,7 +32,13 @@ export function VoidLeadDialogPresenter({
 
   const handleConfirm = () => {
     onConfirm(reason.trim());
-    setReason(""); // Reset after confirmation
+  };
+
+  const handleOpenChange = (open: boolean) => {
+    if (!open) {
+      setReason("");
+    }
+    onOpenChange(open);
   };
 
   const handleCancel = () => {
@@ -41,8 +47,8 @@ export function VoidLeadDialogPresenter({
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[500px]">
+    <Dialog open={isOpen} onOpenChange={handleOpenChange}>
+      <DialogContent className="sm:max-w-125">
         <DialogHeader>
           <DialogTitle>Mark Lead as Void</DialogTitle>
           <DialogDescription>

@@ -1,0 +1,423 @@
+{
+  "info": {
+    "_postman_id": "2c68c0e0-4422-4e6c-bb3b-foodchowteams",
+    "name": "FoodChow CRM - Teams API",
+    "description": "Postman collection for /api/v1/organizations/:orgId/teams endpoints.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{jwtToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test('Status code is below 500', function () {",
+          "  pm.expect(pm.response.code).to.be.below(500);",
+          "});"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "teamsBase",
+      "value": "{{baseUrl}}/api/v1/organizations/{{orgId}}/teams"
+    }
+  ],
+  "item": [
+    {
+      "name": "Units",
+      "item": [
+        {
+          "name": "Get Teams Root",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/organizations/{{orgId}}/teams/"
+          }
+        },
+        {
+          "name": "Get Teams Tree",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/organizations/{{orgId}}/teams/tree"
+          }
+        },
+        {
+          "name": "Get Team Units",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/organizations/{{orgId}}/teams/units"
+          }
+        },
+        {
+          "name": "Create Team Unit",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let json = {};",
+                  "try { json = pm.response.json(); } catch (e) {}",
+                  "const id = json.id || json.unit_id || json.unit?.id || json.data?.id || json.data?.unit?.id;",
+                  "if (id) {",
+                  "  pm.environment.set('unitId', id);",
+                  "  pm.environment.set('parentTeamId', id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Surat Sales Team\",\n  \"team_type\": \"team\",\n  \"parent_team_id\": null,\n  \"manager_user_id\": \"{{managerUserId}}\",\n  \"description\": \"Handles Surat sales leads\",\n  \"is_active\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/organizations/{{orgId}}/teams/units"
+          }
+        },
+        {
+          "name": "Create Child Team",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let json = {};",
+                  "try { json = pm.response.json(); } catch (e) {}",
+                  "const id = json.id || json.unit_id || json.unit?.id || json.data?.id || json.data?.unit?.id;",
+                  "if (id) pm.environment.set('childUnitId', id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Restaurant POS Sub Team\",\n  \"team_type\": \"sub_team\",\n  \"parent_team_id\": \"{{parentTeamId}}\",\n  \"manager_user_id\": \"{{managerUserId}}\",\n  \"description\": \"Restaurant POS follow-up team\",\n  \"is_active\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/organizations/{{orgId}}/teams/units"
+          }
+        },
+        {
+          "name": "Update Team",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated Team Name\",\n  \"team_type\": \"branch\",\n  \"parent_team_id\": \"{{parentTeamId}}\",\n  \"manager_user_id\": \"{{managerUserId}}\",\n  \"description\": \"Updated description\",\n  \"is_active\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/organizations/{{orgId}}/teams/units/{{unitId}}"
+          }
+        },
+        {
+          "name": "Move Team",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"parent_team_id\": \"{{parentTeamId}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/organizations/{{orgId}}/teams/units/{{unitId}}/move"
+          }
+        },
+        {
+          "name": "Move Team To Root",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"parent_team_id\": null\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/organizations/{{orgId}}/teams/units/{{unitId}}/move"
+          }
+        },
+        {
+          "name": "Delete Team Unit",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/organizations/{{orgId}}/teams/units/{{unitId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Members",
+      "item": [
+        {
+          "name": "Get Unit Members",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/organizations/{{orgId}}/teams/units/{{unitId}}/members"
+          }
+        },
+        {
+          "name": "Assign Member To Team",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let json = {};",
+                  "try { json = pm.response.json(); } catch (e) {}",
+                  "const id = json.id || json.team_member_id || json.member?.id || json.data?.id || json.data?.member?.id;",
+                  "if (id) pm.environment.set('teamMemberId', id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": \"{{userId}}\",\n  \"reports_to\": \"{{managerUserId}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/organizations/{{orgId}}/teams/units/{{unitId}}/members"
+          }
+        },
+        {
+          "name": "Assign Member Without Reporting Manager",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": \"{{userId}}\",\n  \"reports_to\": null\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/organizations/{{orgId}}/teams/units/{{unitId}}/members"
+          }
+        },
+        {
+          "name": "Remove Member From Team",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/organizations/{{orgId}}/teams/units/{{unitId}}/members/{{userId}}"
+          }
+        },
+        {
+          "name": "Change Member Role",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"manager\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/organizations/{{orgId}}/teams/{{teamMemberId}}/role"
+          }
+        },
+        {
+          "name": "Suspend Member",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"is_active\": false\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/organizations/{{orgId}}/teams/{{teamMemberId}}/status"
+          }
+        },
+        {
+          "name": "Activate Member",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"is_active\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/organizations/{{orgId}}/teams/{{teamMemberId}}/status"
+          }
+        },
+        {
+          "name": "Delete Team Membership",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/organizations/{{orgId}}/teams/{{teamMemberId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Invites",
+      "item": [
+        {
+          "name": "Invite By Email",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{inviteEmail}}\",\n  \"role\": \"user\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/organizations/{{orgId}}/teams/invite/email"
+          }
+        },
+        {
+          "name": "Get Email Invites",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/organizations/{{orgId}}/teams/invite/email"
+          }
+        },
+        {
+          "name": "Create Invite Code",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let json = {};",
+                  "try { json = pm.response.json(); } catch (e) {}",
+                  "const code = json.code || json.invite_code || json.data?.code || json.data?.invite_code;",
+                  "if (code) pm.environment.set('inviteCode', code);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"sales\",\n  \"max_uses\": 10\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/organizations/{{orgId}}/teams/invite/code"
+          }
+        },
+        {
+          "name": "Create Invite Code No Max",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"sales\",\n  \"max_uses\": null\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/organizations/{{orgId}}/teams/invite/code"
+          }
+        },
+        {
+          "name": "Get Invite Codes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/organizations/{{orgId}}/teams/invite/codes"
+          }
+        },
+        {
+          "name": "Join By Code",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{inviteCode}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/organizations/{{orgId}}/teams/join/code"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,176 +1,57 @@
-import type { LeadStatus } from "./lead.constants";
+import type { z } from "zod";
+import type {
+  attachLeadProductPayloadSchema,
+  attachLeadTagPayloadSchema,
+  bulkLeadAddTagPayloadSchema,
+  bulkLeadAssignPayloadSchema,
+  bulkLeadChangeStagePayloadSchema,
+  bulkLeadPayloadSchema,
+  bulkLeadSetReminderPayloadSchema,
+  bulkLeadVoidPayloadSchema,
+  changeLeadStatusPayloadSchema,
+  createLeadNotePayloadSchema,
+  createLeadPayloadSchema,
+  createLeadReminderPayloadSchema,
+  createLeadTaskPayloadSchema,
+  leadContactPayloadSchema,
+  leadProductPayloadSchema,
+  listLeadsParamsSchema,
+  updateLeadPayloadSchema,
+  voidLeadPayloadSchema,
+} from "./lead.schema";
 
-// ─── Query params for GET /leads ──────────────────────────────────────────────
+export type ListLeadsParams = z.infer<typeof listLeadsParamsSchema>;
 
-export interface ListLeadsParams {
-  page?:           number;
-  limit?:          number;
-  search?:         string;
-  tab?:            string;
-  source?:         string;
-  status?:         string;
-  priority?:       string;
-  product_id?:     string;
-  assigned_to?:    string;
-  follow_up_date?: string;
-  follow_up_from?: string;
-  follow_up_to?:   string;
-}
+export type LeadContactPayload = z.infer<typeof leadContactPayloadSchema>;
 
-// ─── Nested contact shape inside CreateLeadPayload ────────────────────────────
+export type LeadProductPayload = z.infer<typeof leadProductPayloadSchema>;
 
-export interface LeadContactPayload {
-  first_name: string;
-  last_name:  string;
-  email?:     string;
-  phone?:     string;
-  mobile?:    string;
-  company?:   string;
-  job_title?: string;
-  source?:    string;
-}
+export type CreateLeadPayload = z.infer<typeof createLeadPayloadSchema>;
 
-// ─── Product item inside CreateLeadPayload ────────────────────────────────────
+export type UpdateLeadPayload = z.infer<typeof updateLeadPayloadSchema>;
 
-export interface LeadProductPayload {
-  product_id:  string;
-  quantity:    number;
-  unit_price?: number;
-  discount?:   number;
-  note?:       string;
-}
+export type ChangeLeadStatusPayload = z.infer<typeof changeLeadStatusPayloadSchema>;
 
-// ─── POST /v1/organizations/:orgId/leads ─────────────────────────────────────
+export type VoidLeadPayload = z.infer<typeof voidLeadPayloadSchema>;
 
-export interface CreateLeadPayload {
-  title:           string;
-  contact:         LeadContactPayload;
-  assigned_to?:    string;
-  status?:         LeadStatus;
-  score?:          number;
-  source?:         string;
-  budget?:         number;
-  currency?:       string;
-  expected_close?: string;
-  notes?:          string;
-  meta?:           Record<string, unknown>;
-  products?:       LeadProductPayload[];
-}
+export type CreateLeadNotePayload = z.infer<typeof createLeadNotePayloadSchema>;
 
-// ─── PATCH /v1/organizations/:orgId/leads/:id ────────────────────────────────
+export type CreateLeadReminderPayload = z.infer<typeof createLeadReminderPayloadSchema>;
 
-export interface UpdateLeadPayload {
-  title?:          string;
-  assigned_to?:    string;
-  status?:         LeadStatus;
-  priority?:       string;
-  score?:          number;
-  source?:         string;
-  budget?:         number;
-  currency?:       string;
-  expected_close?: string;
-  notes?:          string;
-  meta?:           Record<string, unknown>;
-}
+export type CreateLeadTaskPayload = z.infer<typeof createLeadTaskPayloadSchema>;
 
-// ─── PATCH /v1/organizations/:orgId/leads/:leadId/status ─────────────────────
+export type AttachLeadProductPayload = z.infer<typeof attachLeadProductPayloadSchema>;
 
-export interface ChangeLeadStatusPayload {
-  status: LeadStatus;
-}
+export type AttachLeadTagPayload = z.infer<typeof attachLeadTagPayloadSchema>;
 
-// ─── PATCH /v1/organizations/:orgId/leads/:leadId/void ───────────────────────
+export type BulkLeadAssignPayload = z.infer<typeof bulkLeadAssignPayloadSchema>;
 
-export interface VoidLeadPayload {
-  void_reason?: string;
-}
+export type BulkLeadAddTagPayload = z.infer<typeof bulkLeadAddTagPayloadSchema>;
 
-// ─── POST /v1/organizations/:orgId/leads/:leadId/notes ───────────────────────
+export type BulkLeadChangeStagePayload = z.infer<typeof bulkLeadChangeStagePayloadSchema>;
 
-export interface CreateLeadNotePayload {
-  content: string;
-}
+export type BulkLeadSetReminderPayload = z.infer<typeof bulkLeadSetReminderPayloadSchema>;
 
-// ─── POST /v1/organizations/:orgId/leads/:leadId/reminders ───────────────────
+export type BulkLeadVoidPayload = z.infer<typeof bulkLeadVoidPayloadSchema>;
 
-export interface CreateLeadReminderPayload {
-  title:        string;
-  description?: string;
-  remind_at:    string;   // ISO date string
-  assigned_to?: string;
-}
-
-// ─── POST /v1/organizations/:orgId/leads/:leadId/tasks ───────────────────────
-
-export interface CreateLeadTaskPayload {
-  title:        string;
-  description?: string;
-  due_at?:      string;   // ISO date string
-  priority?:    string;   // "high" | "medium" | "low"
-  assigned_to?: string;
-}
-
-// ─── POST /v1/organizations/:orgId/leads/:leadId/products ────────────────────
-
-export interface AttachLeadProductPayload {
-  product_id:  string;
-  quantity?:   number;
-  unit_price?: number;
-  discount?:   number;
-  note?:       string;
-}
-
-// ─── POST /v1/organizations/:orgId/leads/:leadId/tags ────────────────────────
-
-export interface AttachLeadTagPayload {
-  tag_id: string;
-}
-
-// ─── POST /v1/organizations/:orgId/leads/bulk ────────────────────────────────
-
-export interface BulkLeadAssignPayload {
-  lead_ids:    string[];
-  action:      "assign";
-  assigned_to: string | null;
-}
-
-export interface BulkLeadAddTagPayload {
-  lead_ids: string[];
-  action:   "add_tag";
-  tag_id:   string;
-}
-
-export interface BulkLeadChangeStagePayload {
-  lead_ids: string[];
-  action:   "change_stage";
-  stage:    LeadStatus;   // fixed: was string
-}
-
-export interface BulkLeadSetReminderPayload {
-  lead_ids: string[];
-  action:   "set_reminder";
-  reminder: {
-    title:        string;
-    description?: string;
-    remind_at:    string;   // ISO date string
-    assigned_to?: string;
-  };
-}
-
-export interface BulkLeadVoidPayload {
-  lead_ids: string[];
-  action:   "void";
-  reason?:  string;
-}
-
-export type BulkLeadPayload =
-  | BulkLeadAssignPayload
-  | BulkLeadAddTagPayload
-  | BulkLeadChangeStagePayload
-  | BulkLeadSetReminderPayload
-  | BulkLeadVoidPayload;
-
-// ─── PATCH /v1/organizations/:orgId/leads/:leadId/restore ────────────────────
-// No body needed — restore has no payload
-
-export type RestoreLeadPayload = Record<string, never>;
+export type BulkLeadPayload = z.infer<typeof bulkLeadPayloadSchema>;

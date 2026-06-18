@@ -64,7 +64,7 @@ export function ReminderRowPresenter({
   const assignedName = reminder.assigned_to_name || "Unassigned";
   const assignedInitials = assignedName === "Unassigned"
     ? "?"
-    : assignedName.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2);
+    : assignedName.split(" ").filter(n => n.length > 0).map(n => n[0]).join("").toUpperCase().slice(0, 2);
   
   const assignedColors = [
     "bg-[#4ade80]", "bg-[#60a5fa]", "bg-[#a78bfa]",
@@ -75,13 +75,13 @@ export function ReminderRowPresenter({
     <TableRow className={isCompleted ? "opacity-60" : ""}>
       {/* Title */}
       <TableCell className="text-left">
-        <p className="text-sm font-semibold text-foreground truncate max-w-[180px]">{reminder.title}</p>
+        <p className="text-sm font-semibold text-foreground truncate max-w-45">{reminder.title}</p>
       </TableCell>
 
       {/* Lead Title — from lead_title in the reminder response */}
       <TableCell className="text-left">
         {reminder.lead_title ? (
-          <p className="text-sm text-muted-foreground truncate max-w-[180px]">{reminder.lead_title}</p>
+          <p className="text-sm text-muted-foreground truncate max-w-45">{reminder.lead_title}</p>
         ) : (
           <span className="text-sm text-muted-foreground">—</span>
         )}
@@ -101,7 +101,7 @@ export function ReminderRowPresenter({
       </TableCell>
 
       {/* Assigned To */}
-      <TableCell onClick={(e) => e.stopPropagation()} className="text-center w-[150px]">
+      <TableCell onClick={(e) => e.stopPropagation()} className="text-center w-37.5">
         <LeadAssignDropdownPresenter
           currentAssignee={reminder.assigned_to}
           currentAssigneeName={reminder.assigned_to_name}
@@ -114,8 +114,8 @@ export function ReminderRowPresenter({
       </TableCell>
 
       {/* Description */}
-      <TableCell className="text-center max-w-[200px]">
-        <p className="text-sm text-muted-foreground truncate max-w-[180px] mx-auto">
+      <TableCell className="text-center max-w-50">
+        <p className="text-sm text-muted-foreground truncate max-w-45 mx-auto">
           {reminder.description || "—"}
         </p>
       </TableCell>
@@ -126,7 +126,7 @@ export function ReminderRowPresenter({
       </TableCell>
 
       {/* Actions — three-dot dropdown */}
-      <TableCell className="text-center w-[52px]" onClick={(e) => e.stopPropagation()}>
+      <TableCell className="text-center w-13" onClick={(e) => e.stopPropagation()}>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button className="p-1.5 rounded-md hover:bg-gray-100 transition-colors text-gray-400 hover:text-gray-700">

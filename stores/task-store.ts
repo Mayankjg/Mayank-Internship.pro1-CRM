@@ -1,17 +1,20 @@
 import { create } from "zustand";
-import type { Task, CreateTaskPayload } from "@/types/task";
+import type { UITask } from "@/types/task";
+
+type CreateLocalTaskPayload = Partial<Omit<UITask, "id" | "createdAt" | "updatedAt">> &
+  Pick<UITask, "title">;
 
 interface TaskState {
-  tasks: Task[];
+  tasks: UITask[];
   sections: string[];
-  createTask: (payload: CreateTaskPayload & { createdById?: string; createdByName?: string }) => void;
-  updateTask: (id: string, payload: Partial<Task>) => void;
+  createTask: (payload: CreateLocalTaskPayload) => void;
+  updateTask: (id: string, payload: Partial<UITask>) => void;
   deleteTask: (id: string) => void;
-  reorderTasks: (tasks: Task[]) => void;
+  reorderTasks: (tasks: UITask[]) => void;
   addSection: (name: string, index?: number) => void;
 }
 
-const SEED_TASKS: Task[] = [
+const SEED_TASKS: UITask[] = [
   {
     id: "task-1",
     title: "hghyyg",
@@ -140,11 +143,21 @@ export const useTaskStore = create<TaskState>((set) => ({
 
   createTask: (payload) =>
     set((state) => {
-      const newTask: Task = {
+      const newTask: UITask = {
         id: `task-${Date.now()}`,
-        ...payload,
-        status: "Not Started",
-        isCompleted: false,
+        title: payload.title,
+        description: payload.description ?? "",
+        taskType: payload.taskType ?? "To Do",
+        relatedToId: payload.relatedToId ?? "",
+        relatedToName: payload.relatedToName ?? "",
+        relatedToType: payload.relatedToType ?? "lead",
+        priority: payload.priority ?? "Normal",
+        dueDate: payload.dueDate ?? "",
+        remindMe: payload.remindMe ?? "No reminder",
+        assignedToId: payload.assignedToId ?? "",
+        assignedToName: payload.assignedToName ?? "Unassigned",
+        status: payload.status ?? "Not Started",
+        isCompleted: payload.isCompleted ?? false,
         createdById: payload.createdById || "myself",
         createdByName: payload.createdByName || "Myself",
         createdAt: new Date().toISOString(),
