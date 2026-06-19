@@ -18,17 +18,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  TEAM_MEMBER_ROLES,
-  TEAM_MEMBER_ROLE_LABELS,
-  type TeamMemberRole,
-  type UIMember,
-} from "@/types";
+import type { RoleListItem, TeamMemberRole, UIMember } from "@/types";
 
 interface Props {
   isOpen: boolean;
   onClose: () => void;
   member: UIMember;
+  roles: RoleListItem[];
+  isRolesLoading?: boolean;
   role: TeamMemberRole;
   setRole: (value: TeamMemberRole) => void;
   onSubmit: () => void;
@@ -39,11 +36,15 @@ export function ChangeMemberRoleModalPresenter({
   isOpen,
   onClose,
   member,
+  roles,
+  isRolesLoading,
   role,
   setRole,
   onSubmit,
   isSubmitting,
 }: Props) {
+  const assignableRoles = roles.filter((item) => item.name !== "admin");
+
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="bg-white p-6 sm:max-w-md">
@@ -59,15 +60,15 @@ export function ChangeMemberRoleModalPresenter({
           <Select
             value={role}
             onValueChange={(value) => setRole(value as TeamMemberRole)}
-            disabled={isSubmitting}
+            disabled={isSubmitting || isRolesLoading || assignableRoles.length === 0}
           >
             <SelectTrigger className="w-full">
-              <SelectValue />
+              <SelectValue placeholder={isRolesLoading ? "Loading roles..." : "Select role"} />
             </SelectTrigger>
             <SelectContent>
-              {TEAM_MEMBER_ROLES.map((item) => (
-                <SelectItem key={item} value={item}>
-                  {TEAM_MEMBER_ROLE_LABELS[item]}
+              {assignableRoles.map((item) => (
+                <SelectItem key={item.id} value={item.name}>
+                  {formatRoleLabel(item.name)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -78,7 +79,7 @@ export function ChangeMemberRoleModalPresenter({
           <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>
             Cancel
           </Button>
-          <Button type="button" onClick={onSubmit} disabled={isSubmitting}>
+          <Button type="button" onClick={onSubmit} disabled={isSubmitting || isRolesLoading || assignableRoles.length === 0}>
             {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Save Role
           </Button>
@@ -86,4 +87,11 @@ export function ChangeMemberRoleModalPresenter({
       </DialogContent>
     </Dialog>
   );
+}
+
+function formatRoleLabel(role: string) {
+  return role
+    .split("_")
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
 }

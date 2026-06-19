@@ -115,6 +115,15 @@ const getPhoneWithoutCountryCode = (phone: string | null | undefined): string =>
   return match ? match[2].trim() : phone;
 };
 
+const getNoteContent = (content: unknown): string => {
+  if (typeof content === "string") return content;
+  if (content && typeof content === "object" && "content" in content) {
+    const nestedContent = (content as { content?: unknown }).content;
+    return typeof nestedContent === "string" ? nestedContent : "";
+  }
+  return "";
+};
+
 export function DealDetailContainer() {
   const router = useRouter();
   const params = useParams();
@@ -253,22 +262,12 @@ export function DealDetailContainer() {
         id: isNaN(parsedId) ? Date.parse(note.created_at) || index : parsedId,
         author: note.created_by_name || "System",
         authorInitials: getInitials(note.created_by_name),
-        content: note.content,
+        content: getNoteContent(note.content),
         timestamp: formatDate(note.created_at),
       };
     });
-    // Add deal's original notes if present
-    if (deal?.notes) {
-      list.push({
-        id: -1,
-        author: deal.assigned_to_name || "System",
-        authorInitials: getInitials(deal.assigned_to_name),
-        content: deal.notes,
-        timestamp: "Original Notes",
-      });
-    }
     return list;
-  }, [dealNotes, deal]);
+  }, [dealNotes]);
 
   // Timeline / Activity mapping
   const timeline = useMemo<TimelineGroup[]>(() => {

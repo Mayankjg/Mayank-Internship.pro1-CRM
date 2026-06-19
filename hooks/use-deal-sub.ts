@@ -33,6 +33,14 @@ export interface DealNoteData {
   created_by_name?: string | null;
 }
 
+interface DealNoteWrapper {
+  note?: DealNoteData | DealNoteWrapper;
+  content?: string | DealNoteData | DealNoteWrapper;
+  id?: string;
+  created_at?: string;
+  created_by_name?: string | null;
+}
+
 export interface DealActivityData {
   id?: string;
   action: string;
@@ -84,8 +92,9 @@ interface DealReminderListData {
 }
 
 interface DealNoteListData {
-  notes?: DealNoteData[];
-  rows?: DealNoteData[];
+  notes?: Array<DealNoteData | DealNoteWrapper>;
+  note?: DealNoteData | DealNoteWrapper;
+  rows?: Array<DealNoteData | DealNoteWrapper>;
 }
 
 interface DealActivityListData {
@@ -116,6 +125,39 @@ function toApiError(message: string | undefined, fallback: string): Error {
 
 function invalidateDealDetail(queryClient: ReturnType<typeof useQueryClient>, orgId: string, dealId: string) {
   queryClient.invalidateQueries({ queryKey: dealKeys.detail(orgId, dealId) });
+}
+
+function toStringValue(value: unknown, fallback = ""): string {
+  return typeof value === "string" ? value : fallback;
+}
+
+function unwrapDealNote(value: DealNoteData | DealNoteWrapper): DealNoteData {
+  if ("note" in value && value.note) {
+    return unwrapDealNote(value.note);
+  }
+
+  if (value.content && typeof value.content === "object") {
+    return unwrapDealNote(value.content);
+  }
+
+  return {
+    id: toStringValue(value.id),
+    content: toStringValue(value.content),
+    created_at: toStringValue(value.created_at, new Date().toISOString()),
+    created_by_name: typeof value.created_by_name === "string" ? value.created_by_name : null,
+  };
+}
+
+function normalizeDealNotes(
+  data: DealNoteListData | Array<DealNoteData | DealNoteWrapper> | DealNoteData | DealNoteWrapper | undefined,
+): DealNoteData[] {
+  if (!data) return [];
+  if (Array.isArray(data)) return data.map(unwrapDealNote);
+  if ("notes" in data && Array.isArray(data.notes)) return data.notes.map(unwrapDealNote);
+  if ("rows" in data && Array.isArray(data.rows)) return data.rows.map(unwrapDealNote);
+  if ("note" in data && data.note) return [unwrapDealNote(data.note)];
+  if ("content" in data) return [unwrapDealNote(data)];
+  return [];
 }
 
 /* =========================
@@ -158,10 +200,12 @@ export function useDealNotes(orgId: string, dealId: string) {
     queryKey: dealSubKeys.notes(orgId, dealId),
     queryFn:  () =>
       api
-        .get<ApiResponse<DealNoteListData>>(API_ENDPOINTS.DEALS.NOTES(orgId, dealId))
+        .get<ApiResponse<DealNoteListData | Array<DealNoteData | DealNoteWrapper> | DealNoteData | DealNoteWrapper>>(
+          API_ENDPOINTS.DEALS.NOTES(orgId, dealId),
+        )
         .then((res) => res.data),
     enabled: !!orgId && !!dealId,
-    select: (response) => (response.success ? response.data?.notes ?? response.data?.rows ?? [] : []),
+    select: (response) => (response.success ? normalizeDealNotes(response.data) : []),
   });
 }
 

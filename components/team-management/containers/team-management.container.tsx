@@ -17,6 +17,7 @@ import {
   useInviteCodes,
   useEmailInvites,
 } from "@/hooks/use-invite";
+import { useRoles } from "@/hooks/use-role";
 import {
   useAssignTeamUnitMemberToTeam,
   useChangeTeamMemberRole,
@@ -35,9 +36,9 @@ import type {
   ChangeTeamMemberRolePayload,
   ChangeTeamMemberStatusPayload,
   CreateInviteCodePayload,
+  SendEmailInvitePayload,
   CreateTeamUnitPayload,
   MoveTeamUnitPayload,
-  OrgRole,
   UITeamUnitTree,
   UIMember,
   UpdateTeamUnitPayload,
@@ -64,6 +65,8 @@ export function TeamManagementContainer() {
   const teams = teamsQuery.data?.teams || [];
   const teamsTreeQuery = useTeamsTree(orgId);
   const teamsTree = teamsTreeQuery.data?.tree || [];
+  const rolesQuery = useRoles(orgId);
+  const roles = rolesQuery.data || [];
 
   const sendEmailInvite = useSendEmailInvite(orgId);
   const createTeamUnit = useCreateTeamUnit(orgId);
@@ -108,9 +111,9 @@ export function TeamManagementContainer() {
     );
   });
 
-  const handleInviteMember = async (data: { email: string; role: OrgRole }) => {
+  const handleInviteMember = async (data: SendEmailInvitePayload) => {
     try {
-      await sendEmailInvite.mutateAsync({ email: data.email, role: data.role });
+      await sendEmailInvite.mutateAsync(data);
       setIsInviteOpen(false);
     } catch {
       // Error handled by the hook
@@ -283,6 +286,10 @@ export function TeamManagementContainer() {
       <InviteMemberModalContainer
         isOpen={isInviteOpen}
         onClose={() => setIsInviteOpen(false)}
+        teams={teams}
+        members={members}
+        roles={roles}
+        isRolesLoading={rolesQuery.isLoading}
         onSubmit={handleInviteMember}
         isSubmitting={sendEmailInvite.isPending}
       />
@@ -335,6 +342,8 @@ export function TeamManagementContainer() {
           isOpen={!!roleMember}
           onClose={() => setChangeRoleMemberId(null)}
           member={roleMember}
+          roles={roles}
+          isRolesLoading={rolesQuery.isLoading}
           onSubmit={handleChangeMemberRole}
           isSubmitting={changeMemberRole.isPending}
         />

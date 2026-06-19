@@ -4,7 +4,6 @@ export const TEAM_TYPES = [
   "branch",
   "team",
   "sub_team",
-  "sub-team",
 ] as const;
 
 export const TEAM_MEMBER_ROLES = [

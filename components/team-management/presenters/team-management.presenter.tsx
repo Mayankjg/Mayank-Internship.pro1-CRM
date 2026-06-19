@@ -2,7 +2,6 @@
 
 import {
   Building2,
-  ChevronRight,
   CircleDot,
   GitBranch,
   KeyRound,
@@ -167,8 +166,6 @@ export function TeamManagementPresenter({
           <TeamTabTrigger value="teams" icon={GitBranch} label="Teams" count={teams.length} />
           <TeamTabTrigger value="invitations" icon={Mail} label="Invitations" count={inviteCodes.length} />
           <TeamTabTrigger value="inviteEmails" icon={Mail} label="Emails" count={inviteEmails.length} />
-          <TeamTabTrigger value="roles" icon={ShieldCheck} label="Roles" count={0} />
-          <TeamTabTrigger value="access" icon={KeyRound} label="Access Requests" count={0} />
         </TabsList>
 
         <TabsContent value="members" className="mt-5 space-y-5">
@@ -301,24 +298,6 @@ function HeaderActionButton({
       <Button type="button" className="h-9 rounded-lg" onClick={onCreateTeamClick}>
         <Plus className="mr-2 h-4 w-4" />
         Create Team
-      </Button>
-    );
-  }
-
-  if (activeTab === "roles") {
-    return (
-      <Button type="button" className="h-9 rounded-lg">
-        <Plus className="mr-2 h-4 w-4" />
-        Create Role
-      </Button>
-    );
-  }
-
-  if (activeTab === "access") {
-    return (
-      <Button type="button" className="h-9 rounded-lg">
-        <Plus className="mr-2 h-4 w-4" />
-        Access Request
       </Button>
     );
   }
@@ -586,30 +565,7 @@ function TeamHierarchyPanel({
   isLoading: boolean;
 }) {
   return (
-    <div className="flex w-full flex-row gap-4 overflow-x-auto max-md:flex-col">
-      <div className="w-90 flex-none rounded-lg border border-border bg-card p-4 max-md:w-full">
-        <div className="mb-3 flex items-center gap-2">
-          <GitBranch className="h-4 w-4 text-primary" />
-          <h2 className="text-sm font-semibold">Team Hierarchy</h2>
-        </div>
-        {isLoading ? (
-          <div className="space-y-2">
-            <Skeleton className="h-5 w-40" />
-            <Skeleton className="h-5 w-52" />
-            <Skeleton className="h-5 w-44" />
-          </div>
-        ) : teamsTree.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No teams created yet.</p>
-        ) : (
-          <div className="space-y-1">
-            {teamsTree.map((team) => (
-              <HierarchyNode key={team.id} team={team} />
-            ))}
-          </div>
-        )}
-      </div>
-
-      <div className="min-w-[720px] flex-1 rounded-lg border border-border bg-card p-4 max-md:min-w-0">
+    <div className="rounded-lg border border-border bg-card p-4">
         <div className="mb-4 flex items-center justify-between">
           <div>
             <h2 className="text-sm font-semibold">Structure Preview</h2>
@@ -618,25 +574,6 @@ function TeamHierarchyPanel({
           <Badge variant="gray">{teamsTree.length} root</Badge>
         </div>
         <OrgChartPreview teamsTree={teamsTree} isLoading={isLoading} />
-      </div>
-    </div>
-  );
-}
-
-function HierarchyNode({ team, depth = 0 }: { team: UITeamUnitTree; depth?: number }) {
-  return (
-    <div>
-      <div
-        className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted/60"
-        style={{ paddingLeft: `${8 + depth * 16}px` }}
-      >
-        <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
-        <span className="font-medium">{team.name}</span>
-        <span className="text-xs text-muted-foreground">({team.members.length})</span>
-      </div>
-      {team.children.map((child) => (
-        <HierarchyNode key={child.id} team={child} depth={depth + 1} />
-      ))}
     </div>
   );
 }
@@ -665,62 +602,55 @@ function OrgChartPreview({
     return <p className="text-sm text-muted-foreground">Create a team to see the structure.</p>;
   }
 
+  const chart = buildOrgChartLayout(teamsTree);
+  const nodes = flattenOrgChartNodes(chart.root);
+  const links = nodes.flatMap((node) =>
+    node.children.map((child) => ({
+      id: `${node.id}-${child.id}`,
+      parent: node,
+      child,
+    }))
+  );
+
   return (
     <div className="overflow-x-auto pb-2">
-      <div className="min-w-[920px] py-1">
-        <div className="flex justify-center">
-          <OrgChartBox
-            label="Organization"
-            helper={`${teamsTree.length} root team${teamsTree.length === 1 ? "" : "s"}`}
-            tone="primary"
-          />
-        </div>
+      <div
+        className="relative mx-auto min-w-[920px] py-1"
+        style={{ width: chart.width, height: chart.height }}
+      >
+        <svg
+          className="pointer-events-none absolute inset-0"
+          width={chart.width}
+          height={chart.height}
+          aria-hidden="true"
+        >
+          {links.map(({ id, parent, child }) => {
+            const parentBottom = parent.y + ORG_CHART_CARD_HEIGHT;
+            const childTop = child.y;
+            const midY = parentBottom + (childTop - parentBottom) / 2;
 
-        <OrgChartChildren teams={teamsTree} depth={0} />
-      </div>
-    </div>
-  );
-}
+            return (
+              <path
+                key={id}
+                d={`M ${parent.x} ${parentBottom} V ${midY} H ${child.x} V ${childTop}`}
+                fill="none"
+                stroke="#cbd5e1"
+                strokeWidth="1"
+              />
+            );
+          })}
+        </svg>
 
-function OrgChartNode({ team, depth }: { team: UITeamUnitTree; depth: number }) {
-  const hasChildren = team.children.length > 0;
-
-  return (
-    <div className="flex w-max shrink-0 flex-col items-center">
-      <OrgChartBox
-        label={team.name}
-        helper={`${team.members.length} member${team.members.length === 1 ? "" : "s"}`}
-        tone={depth === 0 ? "department" : "team"}
-      />
-
-      {hasChildren && <OrgChartChildren teams={team.children} depth={depth + 1} />}
-    </div>
-  );
-}
-
-function OrgChartChildren({
-  teams,
-  depth,
-}: {
-  teams: UITeamUnitTree[];
-  depth: number;
-}) {
-  if (teams.length === 0) return null;
-
-  return (
-    <div className="flex w-max flex-col items-center">
-      <div className="mb-2 h-6 w-px bg-slate-300" />
-      <div className="relative flex w-max justify-center gap-6">
-        {teams.length > 1 && (
+        {nodes.map((node) => (
           <div
-            className="absolute top-0 h-px bg-slate-300"
-            style={{ left: 104, right: 104 }}
-          />
-        )}
-        {teams.map((team) => (
-          <div key={team.id} className="relative flex flex-col items-center pt-10">
-            <div className="absolute left-1/2 top-0 h-6 w-px -translate-x-1/2 bg-slate-300" />
-            <OrgChartNode team={team} depth={depth} />
+            key={node.id}
+            className="absolute"
+            style={{
+              left: node.x - ORG_CHART_CARD_WIDTH / 2,
+              top:  node.y,
+            }}
+          >
+            <OrgChartBox label={node.label} helper={node.helper} tone={node.tone} />
           </div>
         ))}
       </div>
@@ -744,7 +674,7 @@ function OrgChartBox({
   }[tone];
 
   return (
-    <div className="flex min-h-16 w-44 items-center gap-3 rounded-lg border border-border bg-background px-3 py-2 shadow-sm">
+    <div className="relative z-10 flex min-h-16 w-44 items-center gap-3 rounded-lg border border-border bg-background px-3 py-2 shadow-sm">
       <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md ${iconClass}`}>
         <GitBranch className="h-4 w-4" />
       </div>
@@ -754,6 +684,89 @@ function OrgChartBox({
       </div>
     </div>
   );
+}
+
+const ORG_CHART_CARD_WIDTH = 176;
+const ORG_CHART_CARD_HEIGHT = 64;
+const ORG_CHART_GAP_X = 48;
+const ORG_CHART_GAP_Y = 72;
+
+type OrgChartLayoutNode = {
+  id: string;
+  label: string;
+  helper: string;
+  tone: "primary" | "department" | "team";
+  width: number;
+  x: number;
+  y: number;
+  children: OrgChartLayoutNode[];
+};
+
+function buildOrgChartLayout(teamsTree: UITeamUnitTree[]) {
+  const root: OrgChartLayoutNode = {
+    id: "organization-root",
+    label: "Organization",
+    helper: `${teamsTree.length} root team${teamsTree.length === 1 ? "" : "s"}`,
+    tone: "primary",
+    width: ORG_CHART_CARD_WIDTH,
+    x: 0,
+    y: 0,
+    children: teamsTree.map((team) => buildOrgChartNode(team, 0)),
+  };
+
+  root.width = Math.max(
+    ORG_CHART_CARD_WIDTH,
+    sumChildWidths(root.children)
+  );
+
+  assignOrgChartPositions(root, 0, 0);
+
+  const nodes = flattenOrgChartNodes(root);
+  const maxX = Math.max(...nodes.map((node) => node.x + ORG_CHART_CARD_WIDTH / 2));
+  const maxY = Math.max(...nodes.map((node) => node.y + ORG_CHART_CARD_HEIGHT));
+
+  return {
+    root,
+    width: Math.max(920, maxX),
+    height: maxY + 8,
+  };
+}
+
+function buildOrgChartNode(team: UITeamUnitTree, depth: number): OrgChartLayoutNode {
+  const children = team.children.map((child) => buildOrgChartNode(child, depth + 1));
+
+  return {
+    id: team.id,
+    label: team.name,
+    helper: `${team.members.length} member${team.members.length === 1 ? "" : "s"}`,
+    tone: depth === 0 ? "department" : "team",
+    width: Math.max(ORG_CHART_CARD_WIDTH, sumChildWidths(children)),
+    x: 0,
+    y: 0,
+    children,
+  };
+}
+
+function sumChildWidths(children: OrgChartLayoutNode[]) {
+  if (children.length === 0) return ORG_CHART_CARD_WIDTH;
+
+  return children.reduce((total, child) => total + child.width, 0) +
+    ORG_CHART_GAP_X * (children.length - 1);
+}
+
+function assignOrgChartPositions(node: OrgChartLayoutNode, left: number, depth: number) {
+  node.x = left + node.width / 2;
+  node.y = depth * (ORG_CHART_CARD_HEIGHT + ORG_CHART_GAP_Y);
+
+  let childLeft = left;
+  node.children.forEach((child) => {
+    assignOrgChartPositions(child, childLeft, depth + 1);
+    childLeft += child.width + ORG_CHART_GAP_X;
+  });
+}
+
+function flattenOrgChartNodes(node: OrgChartLayoutNode): OrgChartLayoutNode[] {
+  return [node, ...node.children.flatMap((child) => flattenOrgChartNodes(child))];
 }
 
 function InviteCodesTable({

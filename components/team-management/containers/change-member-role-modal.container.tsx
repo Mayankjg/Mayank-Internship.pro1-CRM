@@ -2,12 +2,14 @@
 
 import { useState } from "react";
 import { ChangeMemberRoleModalPresenter } from "../presenters/change-member-role-modal.presenter";
-import type { ChangeTeamMemberRolePayload, TeamMemberRole, UIMember } from "@/types";
+import type { ChangeTeamMemberRolePayload, RoleListItem, TeamMemberRole, UIMember } from "@/types";
 
 interface Props {
   isOpen: boolean;
   onClose: () => void;
   member: UIMember;
+  roles: RoleListItem[];
+  isRolesLoading?: boolean;
   onSubmit: (teamMemberId: string, payload: ChangeTeamMemberRolePayload) => Promise<void> | void;
   isSubmitting?: boolean;
 }
@@ -16,6 +18,8 @@ export function ChangeMemberRoleModalContainer({
   isOpen,
   onClose,
   member,
+  roles,
+  isRolesLoading,
   onSubmit,
   isSubmitting,
 }: Props) {
@@ -32,6 +36,8 @@ export function ChangeMemberRoleModalContainer({
       isOpen={isOpen}
       onClose={onClose}
       member={member}
+      roles={roles}
+      isRolesLoading={isRolesLoading}
       role={role}
       setRole={setRole}
       onSubmit={handleSubmit}

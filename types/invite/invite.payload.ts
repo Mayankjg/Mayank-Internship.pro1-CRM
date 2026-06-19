@@ -1,5 +1,3 @@
-import type { OrgRole } from "@/types/org/org.constants";
-
 /**
  * Request payload types for Invite / Join endpoints.
  */
@@ -7,14 +5,17 @@ import type { OrgRole } from "@/types/org/org.constants";
 // ─── POST /v1/organizations/:orgId/invite/email ───────────────────────────────
 
 export interface SendEmailInvitePayload {
-  email: string;
-  role:  OrgRole;
+  email:      string;
+  role:       string;
+  team_id:    string;
+  reports_to: string | null;
+  message?:   string;
 }
 
 // ─── POST /v1/organizations/:orgId/invite/code ───────────────────────────────
 
 export interface CreateInviteCodePayload {
-  role:     OrgRole;
+  role:     string;
   max_uses: number | null;
 }
 
