@@ -42,6 +42,8 @@ export interface LeadInfo {
   email:         string;
   phone:         string;
   website:       string;
+  countryCode:   string;
+  address:       string;
   createdAt:     string;
   lastContacted: string;
   nextFollowUp:  string;
@@ -83,6 +85,7 @@ export interface ReminderFormData {
 export interface ContactFormData {
   email: string;
   phone: string;
+  countryCode: string;
   company: string;
   website: string;
   source: string;

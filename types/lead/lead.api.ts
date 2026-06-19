@@ -11,6 +11,39 @@ export interface LeadTagData {
   color:       string;
 }
 
+// ─── Lead contact ──────────────────────────────────────────────────────────────
+
+export interface LeadContactData {
+  id:               string;
+  organization_id:  string;
+  assigned_to:      string | null;
+  assigned_to_name: string | null;
+  first_name:       string | null;
+  last_name:        string | null;
+  full_name:        string | null;
+  email:            string | null;
+  phone:            string | null;
+  mobile:           string | null;
+  company:          string | null;
+  job_title:        string | null;
+  website:          string | null;
+  source:           string | null;
+  linkedin_url:     string | null;
+  address:          string | null;
+  address_line1:    string | null;
+  address_line2:    string | null;
+  city:             string | null;
+  state:            string | null;
+  postal_code:      string | null;
+  country:          string | null;
+  country_code:     string | null;
+  notes:            string | null;
+  meta:             Record<string, unknown> | null;
+  is_active:        0 | 1;
+  created_at:       string;
+  updated_at:       string;
+}
+
 // ─── Lead product — LIST shape ────────────────────────────────────────────────
 
 export interface LeadListProductData {
@@ -126,11 +159,12 @@ export interface LeadData {
   id:               string;
   organization_id:  string;
   contact_id:       string;
-  contact_name:     string | null;
-  contact_email:    string | null;
-  contact_company:  string | null;
-  contact_phone:    string | null;
-  contact_website:  string | null;
+  contact_name?:    string | null;
+  contact_email?:   string | null;
+  contact_company?: string | null;
+  contact_phone?:   string | null;
+  contact_website?: string | null;
+  contact?:         LeadContactData | null;
   assigned_to:      string | null;
   assigned_to_name: string | null;
   title:            string;
@@ -142,7 +176,7 @@ export interface LeadData {
   currency:         string | null;
   expected_close:   string | null;
   notes:            string | null;
-  meta:             Record<string, string> | null;
+  meta:             Record<string, unknown> | null;
   voided_at:        string | null;
   voided_by:        string | null;
   void_reason:      string | null;
@@ -168,6 +202,7 @@ export interface LeadWithProductsData extends LeadData {
 // tasks     — API always returns { rows: LeadTaskData[]; total: number }
 
 export interface LeadDetailData extends Omit<LeadWithProductsData, "notes"> {
+  contact:             LeadContactData;
   notes:               LeadNoteData[];
   tags:                LeadTagData[];
   reminders:           LeadReminderData[] | { rows: LeadReminderData[]; total: number };

@@ -23,7 +23,9 @@ import { useMarkTaskDone } from '@/hooks/use-task';
 import { useMarkReminderDone } from '@/hooks/use-reminder';
 import { useMembers } from '@/hooks/use-member';
 import { useOrgStore } from '@/stores/org-store';
+import { parsePhoneNumber } from '@/lib/utils/phone';
 import type { LeadStatus } from '@/types/lead';
+import type { UILeadContact } from '@/types/lead';
 import type {
   TaskFormData,
   ReminderFormData,
@@ -73,6 +75,58 @@ const getScoreLabel = (score: number | null): string => {
   if (score >= 60) return 'Good';
   if (score >= 40) return 'Average';
   return 'Low';
+};
+
+const getMetaString = (meta: Record<string, unknown> | null, ...keys: string[]): string | null => {
+  if (!meta) return null;
+
+  for (const key of keys) {
+    const value = meta[key];
+    if (typeof value === 'string' && value.trim()) return value.trim();
+  }
+
+  return null;
+};
+
+const normalizeDialCode = (value: string | null): string | null => {
+  const trimmed = value?.trim();
+  if (!trimmed) return null;
+  return trimmed.startsWith('+') ? trimmed : `+${trimmed}`;
+};
+
+const formatContactAddress = (
+  contact: UILeadContact | null,
+  meta: Record<string, unknown> | null,
+): string => {
+  if (contact?.address?.trim()) return contact.address.trim();
+
+  const parts = [
+    contact?.address_line1,
+    contact?.address_line2,
+    contact?.city,
+    contact?.state,
+    contact?.postal_code,
+    contact?.country,
+  ].filter((part): part is string => Boolean(part?.trim()));
+
+  if (parts.length > 0) return parts.join(', ');
+
+  return (
+    getMetaString(contact?.meta ?? null, 'address', 'contact_address', 'address_line1') ||
+    getMetaString(meta, 'address', 'contact_address', 'address_line1') ||
+    'N/A'
+  );
+};
+
+const splitPhoneNumber = (phone: string | null): { phone: string; countryCode: string | null } => {
+  if (!phone?.trim()) return { phone: 'N/A', countryCode: null };
+
+  const parsed = parsePhoneNumber(phone);
+
+  return {
+    phone: parsed.phoneNumber || phone.trim(),
+    countryCode: parsed.dialCode,
+  };
 };
 
 // ─── Container ────────────────────────────────────────────────────────────────
@@ -460,6 +514,14 @@ export function ProfileSectionContainer() {
   })();
 
   const nextReminder = lead.reminders.find((r) => r.status === 'pending') ?? null;
+  const contact = lead.contact ?? null;
+  const phoneInfo = splitPhoneNumber(lead.contact_phone);
+  const countryCode =
+    normalizeDialCode(contact?.country_code ?? null) ||
+    normalizeDialCode(getMetaString(contact?.meta ?? null, 'country_code', 'countryCode')) ||
+    normalizeDialCode(getMetaString(lead.meta, 'country_code', 'countryCode')) ||
+    phoneInfo.countryCode ||
+    'N/A';
 
   const leadInfo: LeadInfo = {
     id:       lead.id,
@@ -473,12 +535,14 @@ export function ProfileSectionContainer() {
     pipeline: 'Sales Pipeline',
     stage:    lead.status.charAt(0).toUpperCase() + lead.status.slice(1),
     assignee: lead.assigned_to_name || 'Unassigned',
-    tag:      lead.meta?.industry ?? 'General',   // meta is Record<string, string> — direct access
+    tag:      getMetaString(lead.meta, 'industry') || 'General',
     score:      lead.score || 0,
     scoreLabel: getScoreLabel(lead.score),
     email:   lead.contact_email   || 'N/A',
-    phone:   lead.contact_phone   || 'N/A',
+    phone:   phoneInfo.phone,
     website: lead.contact_website || 'N/A',
+    countryCode,
+    address: formatContactAddress(contact, lead.meta),
     createdAt:     formatDate(lead.created_at),
     lastContacted: formatDate(lead.updated_at),
     nextFollowUp:  nextReminder ? formatDate(nextReminder.remind_at) : 'N/A',

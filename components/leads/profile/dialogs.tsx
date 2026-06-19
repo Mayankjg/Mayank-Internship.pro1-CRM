@@ -12,6 +12,14 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Loader2, Plus, Package, Tag } from "lucide-react";
+import { SearchableCountryCode } from "@/components/ui/searchable-country-code";
+import { COUNTRY_CODES } from "@/config/constants";
+import {
+  formatPhoneForStorage,
+  getDefaultPhoneConfig,
+  parsePhoneNumber,
+  type PhoneConfig,
+} from "@/lib/utils/phone";
 import type {
   ContactFormData,
   ProductFormData,
@@ -44,7 +52,50 @@ export function EditContactDialog({
   initial,
   onSave,
 }: EditContactDialogProps) {
+  const formKey = open
+    ? `${initial.email}-${initial.phone}-${initial.countryCode}-${initial.company}-${initial.website}-${initial.source}`
+    : "closed";
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <EditContactDialogFields
+          key={formKey}
+          initial={initial}
+          onOpenChange={onOpenChange}
+          onSave={onSave}
+        />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function EditContactDialogFields({
+  initial,
+  onOpenChange,
+  onSave,
+}: {
+  initial: ContactFormData;
+  onOpenChange: (open: boolean) => void;
+  onSave: (data: ContactFormData) => void;
+}) {
   const [form, setForm] = useState<ContactFormData>(initial);
+  const initialPhone = (() => {
+    const dialCode = initial.countryCode
+      ? initial.countryCode.startsWith("+")
+        ? initial.countryCode
+        : `+${initial.countryCode}`
+      : "";
+    const fullPhone = initial.phone.startsWith("+")
+      ? initial.phone
+      : dialCode
+        ? `${dialCode}${initial.phone}`
+        : initial.phone;
+
+    return parsePhoneNumber(fullPhone);
+  })();
+  const [phone, setPhone] = useState(initialPhone.phoneNumber);
+  const [phoneConfig, setPhoneConfig] = useState<PhoneConfig>(() => getDefaultPhoneConfig(initialPhone.countryCode));
 
   const field = (key: keyof ContactFormData) => ({
     value: form[key],
@@ -53,13 +104,16 @@ export function EditContactDialog({
   });
 
   function handleSave() {
-    onSave(form);
+    onSave({
+      ...form,
+      phone: formatPhoneForStorage(phone, phoneConfig.dialCode) ?? "",
+      countryCode: phoneConfig.dialCode,
+    });
     onOpenChange(false);
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+    <>
         <DialogHeader>
           <DialogTitle>Edit Contact Info</DialogTitle>
         </DialogHeader>
@@ -70,7 +124,38 @@ export function EditContactDialog({
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="ci-phone">Phone</Label>
-            <Input id="ci-phone" type="tel" placeholder="+91 00000 00000" {...field("phone")} />
+            <div className="flex gap-2">
+              <div className="w-28 flex-shrink-0">
+                <SearchableCountryCode
+                  options={COUNTRY_CODES}
+                  value={phoneConfig.countryCode}
+                  onValueChange={(id, code) => {
+                    setPhoneConfig({
+                      ...getDefaultPhoneConfig(id),
+                      countryCode: id,
+                      dialCode: code,
+                    });
+                    setPhone("");
+                  }}
+                  className="!h-10 rounded-lg bg-transparent"
+                />
+              </div>
+              <Input
+                id="ci-phone"
+                type="tel"
+                inputMode="numeric"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder={phoneConfig.placeholder}
+                maxLength={phoneConfig.maxLength}
+                className="h-10 flex-1 rounded-lg"
+                onKeyDown={(e) => {
+                  const allowed = /[0-9]/.test(e.key) ||
+                    ["Backspace", "Delete", "Tab", "ArrowLeft", "ArrowRight"].includes(e.key);
+                  if (!allowed) e.preventDefault();
+                }}
+              />
+            </div>
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="ci-company">Company</Label>
@@ -89,8 +174,7 @@ export function EditContactDialog({
           <Button variant="outline" type="button" onClick={() => onOpenChange(false)}>Cancel</Button>
           <Button type="button" onClick={handleSave}>Save changes</Button>
         </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    </>
   );
 }
 

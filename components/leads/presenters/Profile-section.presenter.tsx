@@ -93,6 +93,7 @@ export function ProfileSectionPresenter({
   const contactInitial: ContactFormData = {
     email: lead.email === "N/A" ? "" : lead.email,
     phone: lead.phone === "N/A" ? "" : lead.phone,
+    countryCode: lead.countryCode === "N/A" ? "" : lead.countryCode,
     company: lead.company === "N/A" ? "" : lead.company,
     website: lead.website === "N/A" ? "" : lead.website,
     source: lead.source === "Unknown" ? "" : lead.source,

@@ -6,6 +6,7 @@ import type {
   LeadWithProductsData,
   LeadDetailData,
   LeadActivityData,
+  LeadContactData,
   LeadNoteData,
   LeadReminderData,
   LeadTaskData,
@@ -36,11 +37,44 @@ export interface UILead {
   currency:         string | null;
   expected_close:   string | null;
   notes:            string | null;
-  meta:             Record<string, string> | null;
+  meta:             Record<string, unknown> | null;
   voided_at:        string | null;
   voided_by:        string | null;
   void_reason:      string | null;
   can_take_back:    boolean;
+  created_at:       string;
+  updated_at:       string;
+}
+
+// ─── UI lead contact ───────────────────────────────────────────────────────────
+
+export interface UILeadContact {
+  id:               string;
+  organization_id:  string;
+  assigned_to:      string | null;
+  assigned_to_name: string | null;
+  first_name:       string | null;
+  last_name:        string | null;
+  full_name:        string | null;
+  email:            string | null;
+  phone:            string | null;
+  mobile:           string | null;
+  company:          string | null;
+  job_title:        string | null;
+  website:          string | null;
+  source:           string | null;
+  linkedin_url:     string | null;
+  address:          string | null;
+  address_line1:    string | null;
+  address_line2:    string | null;
+  city:             string | null;
+  state:            string | null;
+  postal_code:      string | null;
+  country:          string | null;
+  country_code:     string | null;
+  notes:            string | null;
+  meta:             Record<string, unknown> | null;
+  is_active:        boolean;
   created_at:       string;
   updated_at:       string;
 }
@@ -174,6 +208,7 @@ export interface UILeadTask {
 // ─── UI lead detail ───────────────────────────────────────────────────────────
 
 export interface UILeadDetail extends Omit<UILeadWithProducts, "notes"> {
+  contact:             UILeadContact | null;
   notes:               UILeadNote[];
   tags:                UILeadTag[];
   reminders:           UILeadReminder[];
@@ -185,15 +220,17 @@ export interface UILeadDetail extends Omit<UILeadWithProducts, "notes"> {
 // ─── Mappers ──────────────────────────────────────────────────────────────────
 
 export function toUILead(lead: LeadData): UILead {
+  const contact = lead.contact ?? null;
+
   return {
     id:               lead.id,
     organization_id:  lead.organization_id,
     contact_id:       lead.contact_id,
-    contact_name:     lead.contact_name,
-    contact_email:    lead.contact_email,
-    contact_company:  lead.contact_company,
-    contact_phone:    lead.contact_phone,
-    contact_website:  lead.contact_website,
+    contact_name:     lead.contact_name ?? contact?.full_name ?? null,
+    contact_email:    lead.contact_email ?? contact?.email ?? null,
+    contact_company:  lead.contact_company ?? contact?.company ?? null,
+    contact_phone:    lead.contact_phone ?? contact?.phone ?? contact?.mobile ?? null,
+    contact_website:  lead.contact_website ?? contact?.website ?? null,
     assigned_to:      lead.assigned_to,
     assigned_to_name: lead.assigned_to_name,
     title:            lead.title,
@@ -212,6 +249,39 @@ export function toUILead(lead: LeadData): UILead {
     can_take_back:    lead.can_take_back ?? false,
     created_at:       lead.created_at,
     updated_at:       lead.updated_at,
+  };
+}
+
+export function toUILeadContact(c: LeadContactData): UILeadContact {
+  return {
+    id:               c.id,
+    organization_id:  c.organization_id,
+    assigned_to:      c.assigned_to,
+    assigned_to_name: c.assigned_to_name,
+    first_name:       c.first_name,
+    last_name:        c.last_name,
+    full_name:        c.full_name,
+    email:            c.email,
+    phone:            c.phone,
+    mobile:           c.mobile,
+    company:          c.company,
+    job_title:        c.job_title,
+    website:          c.website,
+    source:           c.source,
+    linkedin_url:     c.linkedin_url,
+    address:          c.address,
+    address_line1:    c.address_line1,
+    address_line2:    c.address_line2,
+    city:             c.city,
+    state:            c.state,
+    postal_code:      c.postal_code,
+    country:          c.country,
+    country_code:     c.country_code,
+    notes:            c.notes,
+    meta:             c.meta,
+    is_active:        c.is_active === 1,
+    created_at:       c.created_at,
+    updated_at:       c.updated_at,
   };
 }
 
@@ -360,6 +430,7 @@ export function toUILeadDetail(lead: LeadDetailData): UILeadDetail {
 
   return {
     ...base,
+    contact:             lead.contact ? toUILeadContact(lead.contact) : null,
     notes:               (lead.notes || []).map(toUILeadNote),
     tags:                (lead.tags || []).map(toUILeadTag),
     reminders:           reminders.map(toUILeadReminder),

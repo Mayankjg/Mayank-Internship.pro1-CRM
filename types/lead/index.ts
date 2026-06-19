@@ -3,6 +3,7 @@ export * from "./lead.schema";
 
 export type {
   LeadTagData,
+  LeadContactData,
   LeadListProductData,
   LeadProductData,
   LeadActivityData,
@@ -57,6 +58,7 @@ export type {
 
 export type {
   UILead,
+  UILeadContact,
   UILeadTag,
   UILeadListProduct,
   UILeadListItem,
@@ -71,6 +73,7 @@ export type {
 
 export {
   toUILead,
+  toUILeadContact,
   toUILeadTag,
   toUILeadListProduct,
   toUILeadListItem,
