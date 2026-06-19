@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { DragEndEvent, DragStartEvent } from "@dnd-kit/core";
 import type { UIDeal } from "@/types";
@@ -66,6 +67,7 @@ const getDealTabCount = (tab: DealTab, counts?: ApiDealTabCounts | null) => {
 };
 
 export function DealListContainer() {
+  const router = useRouter();
   const activeOrg = useOrgStore((state) => state.activeOrg);
   const orgId = activeOrg?.id || "";
 
@@ -385,6 +387,10 @@ export function DealListContainer() {
     setIsDeleteOpen(true);
   };
 
+  const handleRowClick = (deal: UIDeal) => {
+    router.push(`/deals/${deal.id}`);
+  };
+
   const handleAssignDeal = async (dealId: string, memberId: string | null) => {
     try {
       await updateDealMutation.mutateAsync({
@@ -465,6 +471,7 @@ export function DealListContainer() {
             onSelectRow={handleSelectRow}
             onEdit={handleEditClick}
             onDelete={handleDeleteClick}
+            onRowClick={handleRowClick}
             onAssignDeal={handleAssignDeal}
             teamMembers={teamMembers}
             isAssigning={updateDealMutation.isPending}

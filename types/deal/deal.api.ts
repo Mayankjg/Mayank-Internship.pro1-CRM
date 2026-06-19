@@ -22,6 +22,12 @@ export interface DealProductData {
   total_price:         string;
 }
 
+export interface DealTagData {
+  id:    string;
+  name:  string;
+  color: string;
+}
+
 // ─── Base deal entity ─────────────────────────────────────────────────────────
 
 export interface DealData {
@@ -36,6 +42,8 @@ export interface DealData {
   contact_email:    string | null;
   contact_phone:    string | null;
   contact_company:  string | null;
+  contact_address?: string | null;
+  contact_website?: string | null;
   title:            string;
   stage:            DealStage;
   value:            string;           // server returns as string e.g. "10399.99"
@@ -45,11 +53,13 @@ export interface DealData {
   won_at:           string | null;
   lost_at:          string | null;
   lost_reason:      string | null;
+  priority?:         string | null;
   notes:            string | null;
   meta:             Record<string, string> | null;
   created_at:       string;
   updated_at:       string;
   products:         DealProductData[];
+  tags?:             DealTagData[];
 }
 
 // ─── Tab counts ─────────────────────────────────────────────────────────────

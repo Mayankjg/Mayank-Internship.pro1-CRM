@@ -27,6 +27,7 @@ import { useCategories } from "@/hooks/use-category";
 import { TagFormDialogPresenter } from "@/components/tags/presenters/tag-form-dialog.presenter";
 import { useTags, useCreateTag } from "@/hooks/use-tag";
 import { TAG_COLORS } from "@/constants/tags";
+import { DEAL_STAGES, DEAL_STAGE_LABELS } from "@/types";
 
 // ─── Edit Contact ─────────────────────────────────────────────────────────────
 
@@ -253,6 +254,52 @@ export function AddProductContent({
   );
 }
 
+interface ChangePipelineContentProps {
+  currentStage: string;
+  onSelect: (stage: string) => void;
+  onPopoverClose?: () => void;
+}
+
+export function ChangePipelineContent({
+  currentStage,
+  onSelect,
+  onPopoverClose,
+}: ChangePipelineContentProps) {
+  const stages = DEAL_STAGES.map((stage) => ({
+    label: DEAL_STAGE_LABELS[stage],
+    value: stage,
+  }));
+
+  return (
+    <div className="p-3 space-y-3">
+      <div className="text-xs font-semibold text-muted-foreground px-1">
+        Select Stage
+      </div>
+      <ScrollArea className="h-56">
+        <div className="grid gap-2 pr-2">
+          {stages.map((stage) => (
+            <button
+              key={stage.value}
+              type="button"
+              onClick={() => {
+                onSelect(stage.value);
+                onPopoverClose?.();
+              }}
+              className={`w-full text-left px-3 py-2.5 rounded-lg border transition-colors ${
+                currentStage.toLowerCase() === stage.value.toLowerCase()
+                  ? "border-primary/40 bg-primary/10 text-primary font-semibold"
+                  : "border-border hover:border-primary/40 hover:bg-primary/5"
+              }`}
+            >
+              <span className="text-sm">{stage.label}</span>
+            </button>
+          ))}
+        </div>
+      </ScrollArea>
+    </div>
+  );
+}
+
 // ─── Add Task ─────────────────────────────────────────────────────────────────
 
 interface AddTaskDialogProps {
@@ -267,6 +314,7 @@ export function AddTaskDialog({ open, onOpenChange, onAdd, teamMembers = [] }: A
   const [form, setForm] = useState<TaskFormData>(defaultForm);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (open) setForm(defaultForm);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -462,6 +510,7 @@ export function EditReminderDialog({ open, onOpenChange, initial, onSave, teamMe
   useEffect(() => {
     if (open) {
       if (isAdding && currentUser) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setForm({ ...initial, assigned_to: currentUser.id });
       } else {
         setForm(initial);

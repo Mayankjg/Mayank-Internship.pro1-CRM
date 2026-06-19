@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useOrgStore } from "@/stores/org-store";
@@ -32,7 +32,54 @@ import { DealDetailPresenter } from "../presenters/deal-detail.presenter";
 import type { DealStage } from "@/types";
 import { DEAL_STAGE } from "@/types";
 import type { DealProductRowValue } from "../presenters/deal-form-dialog.presenter";
-import type { Task, ReminderItem, NoteItem, TimelineGroup, TimelineEvent, Priority, DealInfo } from "../profile/types";
+import type {
+  Task,
+  ReminderItem,
+  NoteItem,
+  TimelineGroup,
+  TimelineEvent,
+  Priority,
+  DealInfo,
+  TaskFormData,
+  ReminderFormData,
+  ProductFormData,
+} from "../profile/types";
+
+const EMPTY_DEAL_INFO: DealInfo = {
+  id: "",
+  assignedToId: null,
+  name: "Unknown",
+  initials: "?",
+  company: "N/A",
+  status: DEAL_STAGE.NEW,
+  priority: "Warm",
+  source: "Database",
+  pipeline: "Sales Pipeline",
+  stage: "New",
+  assignee: "Unassigned",
+  tag: "Enterprise",
+  score: 0,
+  scoreLabel: "Low",
+  email: "N/A",
+  phone: "N/A",
+  website: "N/A",
+  address: "N/A",
+  countryCode: "N/A",
+  createdAt: "N/A",
+  lastContacted: "N/A",
+  nextFollowUp: "N/A",
+  engagement: "Medium",
+  activity: "Medium",
+  estClose: "N/A",
+  probability: 0,
+  tags: [],
+  products: [],
+  reminder: {
+    title: "No upcoming reminder",
+    date: "N/A",
+    description: "N/A",
+  },
+};
 
 const getInitials = (name: string | null | undefined): string => {
   if (!name) return "?";
@@ -69,6 +116,7 @@ const getPhoneWithoutCountryCode = (phone: string | null | undefined): string =>
 };
 
 export function DealDetailContainer() {
+  const router = useRouter();
   const params = useParams();
   const queryClient = useQueryClient();
   const dealId = params.id as string;
@@ -82,8 +130,8 @@ export function DealDetailContainer() {
   // Queries
   const { data: deal, isLoading, error } = useDeal(orgId, dealId);
   const { data: membersData } = useMembers(orgId);
-  const { data: contactsQuery } = useContacts(orgId, undefined, { enabled: isEditOpen });
-  const { data: productsQuery } = useProducts(orgId, undefined, { enabled: isEditOpen });
+  const { data: contactsQuery } = useContacts(orgId);
+  const { data: productsQuery } = useProducts(orgId);
 
   // Sub-resource queries
   const { data: dealTasks = { rows: [], total: 0 } } = useDealTasks(orgId, dealId);
@@ -220,7 +268,7 @@ export function DealDetailContainer() {
       });
     }
     return list;
-  }, [dealNotes, deal?.notes, deal?.assigned_to_name]);
+  }, [dealNotes, deal]);
 
   // Timeline / Activity mapping
   const timeline = useMemo<TimelineGroup[]>(() => {
@@ -305,7 +353,7 @@ export function DealDetailContainer() {
     }
   };
 
-  const handleStageChange = async (stage: any) => {
+  const handleStageChange = async (stage: DealStage) => {
     if (!deal) return;
     try {
       await changeStage.mutateAsync({
@@ -337,6 +385,16 @@ export function DealDetailContainer() {
       await queryClient.invalidateQueries({ queryKey: dealKeys.detail(orgId, dealId) });
     } catch (err) {
       console.error("Failed to update contact:", err);
+    }
+  };
+
+  const handleSourceChange = async (source: string) => {
+    if (!deal?.contact_id) return;
+    try {
+      await updateContact.mutateAsync({ source });
+      await queryClient.invalidateQueries({ queryKey: dealKeys.detail(orgId, dealId) });
+    } catch (err) {
+      console.error("Failed to update deal contact source:", err);
     }
   };
 
@@ -403,7 +461,7 @@ export function DealDetailContainer() {
     );
   };
 
-  const handleAddTask = async (taskData: any) => {
+  const handleAddTask = async (taskData: TaskFormData) => {
     try {
       await createTaskMutation.mutateAsync({
         dealId,
@@ -434,7 +492,7 @@ export function DealDetailContainer() {
     }
   };
 
-  const handleAddReminder = async (reminderData: any) => {
+  const handleAddReminder = async (reminderData: ReminderFormData) => {
     try {
       await createReminderMutation.mutateAsync({
         dealId,
@@ -475,7 +533,7 @@ export function DealDetailContainer() {
     }
   };
 
-  const handleAddTag = async (tagId: string, tagName: string) => {
+  const handleAddTag = async (tagId: string) => {
     try {
       await attachTagMutation.mutateAsync({
         dealId,
@@ -497,7 +555,7 @@ export function DealDetailContainer() {
     }
   };
 
-  const handleAddProduct = async (productData: any) => {
+  const handleAddProduct = async (productData: ProductFormData) => {
     if (!productData.product_id) {
       toast.error("Product ID is required");
       return;
@@ -533,7 +591,7 @@ export function DealDetailContainer() {
 
   // Map UIDeal properties into DealInfo structure
   const leadInfo: DealInfo = useMemo(() => {
-    if (!deal) return {} as any;
+    if (!deal) return EMPTY_DEAL_INFO;
     const rawPhone = deal.contact_phone;
     return {
       id: deal.id,
@@ -570,11 +628,27 @@ export function DealDetailContainer() {
     };
   }, [deal, priority, nextReminder, dealProducts]);
 
-  if (isLoading || !deal) {
+  if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[400px] gap-3">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
         <p className="text-muted-foreground text-sm">Loading deal details...</p>
+      </div>
+    );
+  }
+
+  if (error || !deal) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <div className="text-center">
+          <p className="text-red-600 mb-4">Failed to load deal details</p>
+          <button
+            onClick={() => router.back()}
+            className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90"
+          >
+            Go Back
+          </button>
+        </div>
       </div>
     );
   }
@@ -606,6 +680,8 @@ export function DealDetailContainer() {
       productOptions={productOptions}
       onAssigneeChange={handleAssigneeChange}
       onStageChange={handleStageChange}
+      onSourceChange={handleSourceChange}
+      onBack={() => router.back()}
       onContactSave={handleContactSave}
       onSaveDeal={handleSaveDeal}
       isSavingDeal={updateDeal.isUpdating}

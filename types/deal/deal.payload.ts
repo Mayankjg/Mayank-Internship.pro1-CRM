@@ -23,6 +23,7 @@ export interface CreateDealPayload {
   value?:       number;
   currency?:    string;
   probability?: number;
+  priority?:    string;
   close_date?:  string;   // ISO date string
   notes?:       string;
   products?:    DealProductPayload[];
@@ -37,6 +38,7 @@ export interface UpdateDealPayload {
   value?:       number;
   currency?:    string;
   probability?: number;
+  priority?:    string;
   close_date?:  string;   // ISO date string
   notes?:       string;
   lost_reason?: string;   // required when stage === "lost"

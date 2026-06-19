@@ -1,4 +1,4 @@
-import type { DealData, DealProductData } from "./deal.api";
+import type { DealData, DealProductData, DealTagData } from "./deal.api";
 import type { DealStage } from "./deal.constants";
 
 // ─── UI deal product ──────────────────────────────────────────────────────────
@@ -36,6 +36,8 @@ export interface UIDeal {
   contact_email:    string | null;
   contact_phone:    string | null;
   contact_company:  string | null;
+  contact_address:  string | null;
+  contact_website:  string | null;
   title:            string;
   stage:            DealStage;
   value:            number;           // parsed from string
@@ -45,11 +47,13 @@ export interface UIDeal {
   won_at:           string | null;
   lost_at:          string | null;
   lost_reason:      string | null;
+  priority:         string | null;
   notes:            string | null;
   meta:             Record<string, string> | null;
   created_at:       string;
   updated_at:       string;
   products:         UIDealProduct[];
+  tags:             DealTagData[];
 }
 
 // ─── Mappers ──────────────────────────────────────────────────────────────────
@@ -88,6 +92,8 @@ export function toUIDeal(deal: DealData): UIDeal {
     contact_email:    deal.contact_email,
     contact_phone:    deal.contact_phone,
     contact_company:  deal.contact_company,
+    contact_address:  deal.contact_address ?? null,
+    contact_website:  deal.contact_website ?? null,
     title:            deal.title,
     stage:            deal.stage,
     value:            parseFloat(deal.value),
@@ -97,10 +103,12 @@ export function toUIDeal(deal: DealData): UIDeal {
     won_at:           deal.won_at,
     lost_at:          deal.lost_at,
     lost_reason:      deal.lost_reason,
+    priority:         deal.priority ?? null,
     notes:            deal.notes,
     meta:             deal.meta,
     created_at:       deal.created_at,
     updated_at:       deal.updated_at,
     products:         deal.products.map(toUIDealProduct),
+    tags:             deal.tags ?? [],
   };
 }

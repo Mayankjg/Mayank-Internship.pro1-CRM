@@ -28,6 +28,7 @@ interface DealTablePresenterProps {
   onSelectRow:          (id: string, checked: boolean) => void;
   onEdit:               (deal: UIDeal) => void;
   onDelete:             (id: string) => void;
+  onRowClick?:          (deal: UIDeal) => void;
   onAssignDeal?:        (dealId: string, memberId: string | null) => void;
   teamMembers?:         TeamMember[];
   isAssigning?:         boolean;
@@ -50,6 +51,7 @@ export function DealTablePresenter({
   onSelectRow,
   onEdit,
   onDelete,
+  onRowClick,
   onAssignDeal,
   teamMembers = [],
   isAssigning = false,
@@ -113,6 +115,7 @@ export function DealTablePresenter({
                   onSelect={onSelectRow}
                   onEdit={onEdit}
                   onDelete={onDelete}
+                  onRowClick={onRowClick}
                   onAssignDeal={onAssignDeal}
                   teamMembers={teamMembers}
                   isAssigning={isAssigning}

@@ -1,31 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import {
-  ChevronDown,
-} from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
-
-// Separated sub-components under deals profile
 import { ProfileHero } from "../profile/profile-hero";
 import { ProfileLeftColumn } from "../profile/profile-left-column";
 import { ProfileKpiBar, ProfileTabsPanel } from "../profile/profile-middle-column";
@@ -41,8 +16,20 @@ import {
 import { DealFormDialogPresenter } from "@/components/deals/presenters/deal-form-dialog.presenter";
 import type { DealProductRowValue } from "@/components/deals/presenters/deal-form-dialog.presenter";
 import type { UIDeal, DealStage } from "@/types";
-import { DEAL_STAGES, DEAL_STAGE_LABELS, DEAL_STAGE } from "@/types";
-import type { Task, ReminderItem, NoteItem, TimelineGroup, Priority, DealInfo, ActiveTab, ContactFormData, ProductFormData } from "../profile/types";
+import { DEAL_STAGES } from "@/types";
+import type {
+  Task,
+  ReminderItem,
+  NoteItem,
+  TimelineGroup,
+  Priority,
+  DealInfo,
+  ActiveTab,
+  ContactFormData,
+  ProductFormData,
+  TaskFormData,
+  ReminderFormData,
+} from "../profile/types";
 
 interface DealDetailPresenterProps {
   deal: UIDeal;
@@ -55,8 +42,8 @@ interface DealDetailPresenterProps {
   onPriorityChange: (p: Priority) => void;
   onToggleTask: (id: string) => void;
   onToggleReminder: (id: string) => void;
-  onAddTask: (data: any) => void;
-  onAddReminder: (data: any) => void;
+  onAddTask: (data: TaskFormData) => void;
+  onAddReminder: (data: ReminderFormData) => void;
   onAddNote: (content: string) => void;
   onAddTag: (tagId: string, name: string) => void;
   onRemoveTag: (tagId: string) => void;
@@ -64,12 +51,14 @@ interface DealDetailPresenterProps {
   onRemoveProduct: (productId: string) => void;
 
   isLoading: boolean;
-  error: any;
+  error: unknown;
   teamMembers: { id: string; name: string; role?: string }[];
   contacts: { id: string; name: string }[];
   productOptions: { id: string; name: string; price: string; currency: string }[];
   onAssigneeChange: (memberId: string | null) => void;
   onStageChange: (stage: DealStage) => void;
+  onSourceChange?: (source: string) => void;
+  onBack?: () => void;
   onContactSave: (data: { email: string; phone: string; company: string; website: string; source: string }) => Promise<void>;
   onSaveDeal: () => Promise<void>;
   isSavingDeal: boolean;
@@ -125,13 +114,13 @@ export function DealDetailPresenter({
   onProductAdd,
   onRemoveProduct,
 
-  isLoading,
-  error,
   teamMembers,
   contacts,
   productOptions,
   onAssigneeChange,
   onStageChange,
+  onSourceChange,
+  onBack,
   onContactSave,
   onSaveDeal,
   isSavingDeal,
@@ -160,7 +149,6 @@ export function DealDetailPresenter({
   onFormLostReasonChange,
   formProducts,
   onFormProductsChange,
-  initFormForEdit,
 }: DealDetailPresenterProps) {
   // Dialog Open States
   const [editContactOpen, setEditContactOpen] = useState(false);
@@ -178,19 +166,6 @@ export function DealDetailPresenter({
 
   // Local state for Note text area
   const [newNoteText, setNewNoteText] = useState("");
-
-  const handleEditClick = () => {
-    initFormForEdit();
-    setIsEditOpen(true);
-  };
-
-  const handleLeftColumnAddProduct = () => {
-    setAddProductOpen(true);
-  };
-
-  const handleLeftColumnAddTag = () => {
-    setAddTagOpen(true);
-  };
 
   const handleOpenAddReminder = () => {
     setIsAddingReminder(true);
@@ -330,7 +305,16 @@ export function DealDetailPresenter({
       {/* ─── Layout Container ─────────────────────────────────────────────── */}
       <div style={{ transform: "scale(0.95)", transformOrigin: "top left", width: "105.26%", fontWeight: 500 }}>
         <div className="flex-1 overflow-auto p-1">
-
+          <button
+            type="button"
+            onClick={onBack}
+            className="mb-3 flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M19 12H5M12 5l-7 7 7 7"/>
+            </svg>
+            Back to Deals
+          </button>
 
           {/* Hero Header */}
           <ProfileHero
@@ -339,6 +323,7 @@ export function DealDetailPresenter({
             onStageChange={onStageChange}
             onPriorityChange={onPriorityChange}
             onWebsiteClick={() => setEditContactOpen(true)}
+            onSourceChange={onSourceChange}
             onAssigneeChange={onAssigneeChange}
             onAddTag={onAddTag}
           />
@@ -350,9 +335,6 @@ export function DealDetailPresenter({
             <ProfileLeftColumn
               lead={leadInfo}
               onEditContact={() => setEditContactOpen(true)}
-              onAddProduct={handleLeftColumnAddProduct}
-              onChangePipeline={handleEditClick}
-              onAddTag={handleLeftColumnAddTag}
               addProductOpen={addProductOpen}
               setAddProductOpen={setAddProductOpen}
               productFormOpen={productFormOpen}
@@ -371,6 +353,9 @@ export function DealDetailPresenter({
               }}
               onRemoveTag={onRemoveTag}
               onRemoveProduct={onRemoveProduct}
+              changePipelineOpen={changePipelineOpen}
+              setChangePipelineOpen={setChangePipelineOpen}
+              onStageSelect={(stage) => onStageChange(stage as DealStage)}
             />
 
             {/* Middle Column */}
@@ -413,7 +398,7 @@ export function DealDetailPresenter({
               onAddProduct={handleQuickActionAddProduct}
               onAddNote={handleQuickActionAddNote}
               onAddReminder={handleOpenAddReminder}
-              onChangePipeline={handleEditClick}
+              onChangePipeline={() => setChangePipelineOpen(true)}
             />
 
           </div>

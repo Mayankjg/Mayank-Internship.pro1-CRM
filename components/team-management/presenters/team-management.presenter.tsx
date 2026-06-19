@@ -378,7 +378,7 @@ function StatsGrid({
   const activePercent = totalMembers > 0 ? Math.round((activeMembers / totalMembers) * 100) : 0;
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <StatCard icon={Users} label="Total Members" value={totalMembers} helper="Across organization" tone="blue" />
       <StatCard icon={CircleDot} label="Active Members" value={activeMembers} helper={`${activePercent}% of total`} tone="green" />
       <StatCard icon={Mail} label="Pending Invitations" value={pendingInvites} helper="Awaiting response" tone="purple" />
@@ -408,14 +408,14 @@ function StatCard({
   }[tone];
 
   return (
-    <div className="flex items-center gap-3 rounded-lg border border-border bg-background p-4">
-      <div className={`flex h-10 w-10 items-center justify-center rounded-lg ${toneClass}`}>
-        <Icon className="h-5 w-5" />
+    <div className="flex min-h-[92px] items-center gap-5 rounded-lg border border-border bg-card py-4 pl-8 pr-5">
+      <div className={`ml-1 grid h-12 w-12 shrink-0 place-items-center rounded-lg ${toneClass}`}>
+        <Icon className="block h-5 w-5" strokeWidth={2.25} />
       </div>
       <div className="min-w-0">
-        <p className="text-xs font-medium text-muted-foreground">{label}</p>
-        <p className="text-xl font-semibold text-foreground">{value}</p>
-        <p className="truncate text-xs text-muted-foreground">{helper}</p>
+        <p className="truncate text-sm font-medium text-muted-foreground">{label}</p>
+        <p className="text-2xl font-semibold leading-tight text-foreground">{value}</p>
+        <p className="truncate text-sm text-muted-foreground">{helper}</p>
       </div>
     </div>
   );
@@ -586,8 +586,8 @@ function TeamHierarchyPanel({
   isLoading: boolean;
 }) {
   return (
-    <div className="grid gap-4 xl:grid-cols-[minmax(260px,0.75fr)_1.25fr]">
-      <div className="rounded-lg border border-border bg-background p-4">
+    <div className="flex w-full flex-row gap-4 overflow-x-auto max-md:flex-col">
+      <div className="w-90 flex-none rounded-lg border border-border bg-card p-4 max-md:w-full">
         <div className="mb-3 flex items-center gap-2">
           <GitBranch className="h-4 w-4 text-primary" />
           <h2 className="text-sm font-semibold">Team Hierarchy</h2>
@@ -609,23 +609,15 @@ function TeamHierarchyPanel({
         )}
       </div>
 
-      <div className="rounded-lg border border-border bg-background p-4">
+      <div className="min-w-[720px] flex-1 rounded-lg border border-border bg-card p-4 max-md:min-w-0">
         <div className="mb-4 flex items-center justify-between">
           <div>
             <h2 className="text-sm font-semibold">Structure Preview</h2>
-            <p className="text-xs text-muted-foreground">Root teams and child units from the tree API.</p>
+            <p className="text-xs text-muted-foreground">Visual team hierarchy from the tree API.</p>
           </div>
           <Badge variant="gray">{teamsTree.length} root</Badge>
         </div>
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {teamsTree.length === 0 && !isLoading ? (
-            <p className="text-sm text-muted-foreground">Create a team to see the structure.</p>
-          ) : (
-            teamsTree.map((team) => (
-              <TeamPreviewCard key={team.id} team={team} />
-            ))
-          )}
-        </div>
+        <OrgChartPreview teamsTree={teamsTree} isLoading={isLoading} />
       </div>
     </div>
   );
@@ -649,21 +641,116 @@ function HierarchyNode({ team, depth = 0 }: { team: UITeamUnitTree; depth?: numb
   );
 }
 
-function TeamPreviewCard({ team }: { team: UITeamUnitTree }) {
-  return (
-    <div className="rounded-lg border border-border bg-muted/20 p-3">
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <p className="text-sm font-medium">{team.name}</p>
-          <p className="text-xs text-muted-foreground">{team.team_type_label}</p>
+function OrgChartPreview({
+  teamsTree,
+  isLoading,
+}: {
+  teamsTree: UITeamUnitTree[];
+  isLoading: boolean;
+}) {
+  if (isLoading) {
+    return (
+      <div className="space-y-4">
+        <Skeleton className="mx-auto h-14 w-48 rounded-lg" />
+        <div className="flex justify-center gap-4">
+          <Skeleton className="h-16 w-44 rounded-lg" />
+          <Skeleton className="h-16 w-44 rounded-lg" />
+          <Skeleton className="h-16 w-44 rounded-lg" />
         </div>
-        <Badge variant={team.is_active ? "active" : "inactive"}>
-          {team.is_active ? "Active" : "Inactive"}
-        </Badge>
       </div>
-      <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
-        <span>{team.children.length} child teams</span>
-        <span>{team.members.length} members</span>
+    );
+  }
+
+  if (teamsTree.length === 0) {
+    return <p className="text-sm text-muted-foreground">Create a team to see the structure.</p>;
+  }
+
+  return (
+    <div className="overflow-x-auto pb-2">
+      <div className="min-w-[920px] py-1">
+        <div className="flex justify-center">
+          <OrgChartBox
+            label="Organization"
+            helper={`${teamsTree.length} root team${teamsTree.length === 1 ? "" : "s"}`}
+            tone="primary"
+          />
+        </div>
+
+        <OrgChartChildren teams={teamsTree} depth={0} />
+      </div>
+    </div>
+  );
+}
+
+function OrgChartNode({ team, depth }: { team: UITeamUnitTree; depth: number }) {
+  const hasChildren = team.children.length > 0;
+
+  return (
+    <div className="flex w-max shrink-0 flex-col items-center">
+      <OrgChartBox
+        label={team.name}
+        helper={`${team.members.length} member${team.members.length === 1 ? "" : "s"}`}
+        tone={depth === 0 ? "department" : "team"}
+      />
+
+      {hasChildren && <OrgChartChildren teams={team.children} depth={depth + 1} />}
+    </div>
+  );
+}
+
+function OrgChartChildren({
+  teams,
+  depth,
+}: {
+  teams: UITeamUnitTree[];
+  depth: number;
+}) {
+  if (teams.length === 0) return null;
+
+  return (
+    <div className="flex w-max flex-col items-center">
+      <div className="mb-2 h-6 w-px bg-slate-300" />
+      <div className="relative flex w-max justify-center gap-6">
+        {teams.length > 1 && (
+          <div
+            className="absolute top-0 h-px bg-slate-300"
+            style={{ left: 104, right: 104 }}
+          />
+        )}
+        {teams.map((team) => (
+          <div key={team.id} className="relative flex flex-col items-center pt-10">
+            <div className="absolute left-1/2 top-0 h-6 w-px -translate-x-1/2 bg-slate-300" />
+            <OrgChartNode team={team} depth={depth} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function OrgChartBox({
+  label,
+  helper,
+  tone,
+}: {
+  label: string;
+  helper: string;
+  tone: "primary" | "department" | "team";
+}) {
+  const iconClass = {
+    primary:    "bg-primary/10 text-primary",
+    department: "bg-blue-50 text-blue-700",
+    team:       "bg-purple-50 text-purple-700",
+  }[tone];
+
+  return (
+    <div className="flex min-h-16 w-44 items-center gap-3 rounded-lg border border-border bg-background px-3 py-2 shadow-sm">
+      <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md ${iconClass}`}>
+        <GitBranch className="h-4 w-4" />
+      </div>
+      <div className="min-w-0 text-left">
+        <p className="truncate text-xs font-semibold text-foreground">{label}</p>
+        <p className="truncate text-[11px] text-muted-foreground">{helper}</p>
       </div>
     </div>
   );

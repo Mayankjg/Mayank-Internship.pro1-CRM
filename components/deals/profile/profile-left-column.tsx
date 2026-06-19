@@ -1,33 +1,25 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { CardContent } from "@/components/ui/card";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
-  Bell,
   Box,
   Building2,
   Calendar,
-  CircleDot,
-  GitBranch,
   Globe,
   Mail,
   MapPin,
   Megaphone,
-  Package,
   Phone,
   Hash,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ProfileCard } from "./profile-card";
-import { AddProductContent, AddTagContent } from "./dialogs";
+import { AddProductContent, AddTagContent, ChangePipelineContent } from "./dialogs";
 import type { DealInfo, ProductFormData } from "./types";
 
 interface ProfileLeftColumnProps {
   lead: DealInfo;
   onEditContact: () => void;
-  onAddProduct: () => void;
-  onChangePipeline: () => void;
-  onAddTag: () => void;
   addProductOpen: boolean;
   setAddProductOpen: (open: boolean) => void;
   productFormOpen: boolean;
@@ -40,14 +32,14 @@ interface ProfileLeftColumnProps {
   onTagAdd: (tagId: string, tagName: string) => void;
   onRemoveTag?: (tagId: string) => void;
   onRemoveProduct?: (productId: string) => void;
+  changePipelineOpen: boolean;
+  setChangePipelineOpen: (open: boolean) => void;
+  onStageSelect: (stage: string) => void;
 }
 
 export function ProfileLeftColumn({
   lead,
   onEditContact,
-  onAddProduct,
-  onChangePipeline,
-  onAddTag,
   addProductOpen,
   setAddProductOpen,
   productFormOpen,
@@ -60,6 +52,9 @@ export function ProfileLeftColumn({
   onTagAdd,
   onRemoveTag,
   onRemoveProduct,
+  changePipelineOpen,
+  setChangePipelineOpen,
+  onStageSelect,
 }: ProfileLeftColumnProps) {
   return (
     <div className="flex flex-col gap-3">
@@ -154,7 +149,35 @@ export function ProfileLeftColumn({
       </ProfileCard>
 
       {/* Pipeline & Stage */}
-      <ProfileCard title="Pipeline & Stage" action="Edit" onAction={onChangePipeline}>
+      <ProfileCard
+        title="Pipeline & Stage"
+        actionButton={
+          <Popover open={changePipelineOpen} onOpenChange={setChangePipelineOpen}>
+            <PopoverTrigger asChild>
+              <Button
+                variant="link"
+                className="h-auto p-0 text-xs text-primary hover:text-primary/80"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setChangePipelineOpen(true);
+                }}
+              >
+                Edit
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-64 p-0" align="start" side="bottom">
+              <ChangePipelineContent
+                currentStage={lead.stage}
+                onSelect={(stage) => {
+                  onStageSelect(stage);
+                  setChangePipelineOpen(false);
+                }}
+                onPopoverClose={() => setChangePipelineOpen(false)}
+              />
+            </PopoverContent>
+          </Popover>
+        }
+      >
         <div className="flex justify-between border-b border-border py-[6px] text-xs-plus">
           <span className="text-muted-foreground">Pipeline</span>
           <span className="font-medium text-foreground">{lead.pipeline}</span>
