@@ -7,6 +7,12 @@ import { toast } from 'sonner';
 import { ProfileSectionPresenter } from '../presenters/Profile-section.presenter';
 import {
   useLead,
+  useLeadActivities,
+  useLeadNotes,
+  useLeadReminders,
+  useLeadTasks,
+  useLeadProducts,
+  useLeadTags,
   useUpdateLead,
   useCreateLeadTask,
   useCreateLeadReminder,
@@ -25,7 +31,7 @@ import { useMembers } from '@/hooks/use-member';
 import { useOrgStore } from '@/stores/org-store';
 import { parsePhoneNumber } from '@/lib/utils/phone';
 import type { LeadStatus } from '@/types/lead';
-import type { UILeadContact } from '@/types/lead';
+import type { UILeadContact, UILeadDetail } from '@/types/lead';
 import type {
   TaskFormData,
   ReminderFormData,
@@ -140,7 +146,26 @@ export function ProfileSectionContainer() {
   const activeOrg = useOrgStore((state) => state.activeOrg);
   const orgId     = activeOrg?.id || '';
 
-  const { data: lead, isLoading, error } = useLead(orgId, leadId);
+  const { data: leadBase, isLoading, error } = useLead(orgId, leadId);
+  const { data: activityData } = useLeadActivities(orgId, leadId);
+  const { data: leadNotes = [] } = useLeadNotes(orgId, leadId);
+  const { data: leadReminders = [] } = useLeadReminders(orgId, leadId);
+  const { data: leadTasks = [] } = useLeadTasks(orgId, leadId);
+  const { data: leadProducts = [] } = useLeadProducts(orgId, leadId);
+  const { data: leadTags = [] } = useLeadTags(orgId, leadId);
+
+  const lead: UILeadDetail | null = leadBase
+    ? {
+        ...leadBase,
+        notes: leadNotes,
+        reminders: leadReminders,
+        tasks: leadTasks,
+        products: leadProducts,
+        tags: leadTags,
+        activities: activityData?.activities ?? [],
+        activity_pagination: activityData?.pagination ?? leadBase.activity_pagination,
+      }
+    : null;
   const updateLead       = useUpdateLead(orgId);
   const updateContact    = useUpdateContact(orgId, lead?.contact_id || '');
   const createTask       = useCreateLeadTask(orgId, leadId);

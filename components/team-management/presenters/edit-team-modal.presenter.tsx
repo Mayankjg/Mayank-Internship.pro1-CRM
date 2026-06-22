@@ -122,7 +122,7 @@ export function EditTeamModalPresenter({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={rootValue}>No parent / Root level</SelectItem>
+                  <SelectItem value={rootValue}>Organization</SelectItem>
                   {teams.map((item) => (
                     <SelectItem key={item.id} value={item.id}>
                       {item.name} ({item.team_type_label})

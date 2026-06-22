@@ -5,6 +5,7 @@ import { LeadToolbarPresenter } from "../presenters/lead-toolbar.presenter";
 import { StatCardPresenter } from "../presenters/stat-card.presenter";
 import { LeadFormDialogPresenter } from "../presenters/lead-form-dialog.presenter";
 import { BulkAssignDialogPresenter } from "../presenters/bulk-assign-dialog.presenter";
+import { BulkTransferDialogPresenter } from "../presenters/bulk-transfer-dialog.presenter";
 import { BulkStageDialogPresenter } from "../presenters/bulk-stage-dialog.presenter";
 import { BulkTagDialogPresenter } from "../presenters/bulk-tag-dialog.presenter";
 import { BulkFollowUpDialogPresenter } from "../presenters/bulk-followup-dialog.presenter";
@@ -117,6 +118,7 @@ export function LeadListContainer() {
 
   const {
     handleBulkAssignClick,
+    handleBulkTransferClick,
     handleBulkAddTagClick,
     handleBulkChangeStageClick,
     handleBulkSetFollowUpClick,
@@ -135,6 +137,7 @@ export function LeadListContainer() {
 
   const {
     assignDialogProps,
+    transferDialogProps,
     stageDialogProps,
     tagDialogProps,
     followUpDialogProps,
@@ -164,6 +167,7 @@ export function LeadListContainer() {
     assignedToOptions: teamMembers,
     hasSelectedLeads,
     onAssignClick: handleBulkAssignClick,
+    onTransferClick: handleBulkTransferClick,
     onAddTagClick: handleBulkAddTagClick,
     onChangeStageClick: handleBulkChangeStageClick,
     onSetFollowUpClick: handleBulkSetFollowUpClick,
@@ -230,6 +234,7 @@ export function LeadListContainer() {
         <LeadFormDialogPresenter {...leadFormProps} />
 
         <BulkAssignDialogPresenter {...assignDialogProps} />
+        <BulkTransferDialogPresenter {...transferDialogProps} />
         <BulkStageDialogPresenter {...stageDialogProps} />
         <BulkTagDialogPresenter {...tagDialogProps} />
         <BulkFollowUpDialogPresenter {...followUpDialogProps} />

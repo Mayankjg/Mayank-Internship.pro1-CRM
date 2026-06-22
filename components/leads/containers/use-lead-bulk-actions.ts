@@ -22,6 +22,7 @@ export function useLeadBulkActions({
     selectAllAcrossPages,
     setSelectAll,
     setIsBulkAssignOpen,
+    setIsBulkTransferOpen,
     setIsBulkTagOpen,
     setIsBulkStageOpen,
     setIsBulkFollowUpOpen,
@@ -44,6 +45,11 @@ export function useLeadBulkActions({
     setIsBulkAssignOpen(true);
   };
 
+  const handleBulkTransferClick = () => {
+    if (!requireSelection()) return;
+    setIsBulkTransferOpen(true);
+  };
+
   const handleBulkAddTagClick = () => {
     if (!requireSelection()) return;
     setIsBulkTagOpen(true);
@@ -64,15 +70,21 @@ export function useLeadBulkActions({
     setIsBulkVoidOpen(true);
   };
 
-  const handleBulkAssign = async (memberId: string | null) => {
+  const handleBulkAssign = async (
+    memberId: string | null,
+    context?: { transfer_reason?: string; transfer_note?: string }
+  ) => {
     const leadIds = getSelectedLeadIds();
     try {
       await bulkLeadAction.mutateAsync({
         lead_ids: leadIds,
         action: "assign",
         assigned_to: memberId,
+        ...(context?.transfer_reason ? { transfer_reason: context.transfer_reason } : {}),
+        ...(context?.transfer_note ? { transfer_note: context.transfer_note } : {}),
       });
       setIsBulkAssignOpen(false);
+      setIsBulkTransferOpen(false);
       setSelectAll(false);
     } catch (error) {
       console.error("Failed to bulk assign leads:", error);
@@ -155,6 +167,7 @@ export function useLeadBulkActions({
 
   return {
     handleBulkAssignClick,
+    handleBulkTransferClick,
     handleBulkAddTagClick,
     handleBulkChangeStageClick,
     handleBulkSetFollowUpClick,

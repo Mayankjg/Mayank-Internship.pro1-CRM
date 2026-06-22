@@ -89,7 +89,7 @@ export function TeamManagementContainer() {
 
   const [activeTab, setActiveTab] = useState<
     "members" | "teams" | "invitations" | "inviteEmails" | "roles" | "access"
-  >("members");
+  >("teams");
   const [isInviteOpen, setIsInviteOpen] = useState(false);
   const [isCreateTeamOpen, setIsCreateTeamOpen] = useState(false);
   const [isCreateCodeOpen, setIsCreateCodeOpen] = useState(false);

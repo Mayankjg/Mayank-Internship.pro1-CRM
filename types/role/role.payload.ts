@@ -9,3 +9,5 @@ export interface CreateRolePayload {
   description?: string;
   permissions:  string[];   // array of permission keys e.g. ["contacts:read", "leads:read"]
 }
+
+export type UpdateRolePayload = CreateRolePayload;

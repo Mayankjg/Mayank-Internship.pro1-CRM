@@ -80,7 +80,7 @@ export function DealTablePresenter({
   }
 
   return (
-    <div className="bg-white">
+    <>
       <div className="data-table-container">
         <Table>
           <TableHeader>
@@ -134,7 +134,7 @@ export function DealTablePresenter({
         onPageChange={onPageChange}
         onItemsPerPageChange={onItemsPerPageChange}
       />
-    </div>
+    </>
   );
 }
 

@@ -463,7 +463,9 @@ export function TaskListContainer() {
         isOpen={isDeleteOpen}
         onOpenChange={setIsDeleteOpen}
         onConfirm={handleConfirmDeleteTask}
+        isDeleting={deleteTask.isPending}
       />
     </div>
   );
 }
+

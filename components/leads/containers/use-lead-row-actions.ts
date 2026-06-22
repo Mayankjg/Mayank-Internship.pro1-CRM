@@ -41,7 +41,7 @@ export function useLeadRowActions({
 
   const handleAssignLead = async (leadId: string, memberId: string | null): Promise<void> => {
     await updateLead
-      .mutateAsync({ id: leadId, payload: { assigned_to: memberId ?? undefined } })
+      .mutateAsync({ id: leadId, payload: { assigned_to: memberId } })
       .catch((error) => console.error("Failed to assign lead:", error));
   };
 
@@ -73,3 +73,4 @@ export function useLeadRowActions({
     handleDeleteForever,
   };
 }
+

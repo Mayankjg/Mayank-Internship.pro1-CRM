@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
+import { ZodError, type ZodType } from "zod";
 import { toast } from "sonner";
 import {
   dealService,
@@ -7,7 +8,13 @@ import {
   type UpdateDealPayload,
   type ChangeDealStagePayload,
 } from "@/services/deal-service";
-import { toUIDeal } from "@/types";
+import {
+  toUIDeal,
+  listDealsParamsSchema,
+  createDealPayloadSchema,
+  updateDealPayloadSchema,
+  changeDealStagePayloadSchema,
+} from "@/types";
 import { getUserFriendlyError } from "@/lib/errors";
 
 export {
@@ -38,6 +45,25 @@ function toApiError(message: string | undefined, fallback: string): Error {
   return error;
 }
 
+function formatZodError(error: ZodError): string {
+  const issue = error.issues[0];
+  if (!issue) return "Invalid deal payload";
+
+  const path = issue.path.length > 0 ? `${issue.path.join(".")}: ` : "";
+  return `${path}${issue.message}`;
+}
+
+function validateDealPayload<T>(schema: ZodType<T>, payload: unknown): T {
+  try {
+    return schema.parse(payload);
+  } catch (error) {
+    if (error instanceof ZodError) {
+      throw toApiError(formatZodError(error), "Invalid deal payload");
+    }
+    throw error;
+  }
+}
+
 /* =========================
    useDeals
    GET /v1/organizations/:orgId/deals
@@ -46,7 +72,10 @@ function toApiError(message: string | undefined, fallback: string): Error {
 export function useDeals(orgId: string, params?: ListDealsParams) {
   return useQuery({
     queryKey:        [...dealKeys.lists(orgId), params] as const,
-    queryFn:         () => dealService.list(orgId, params).then((res) => res.data),
+    queryFn:         () => dealService.list(
+      orgId,
+      params ? validateDealPayload(listDealsParamsSchema, params) : undefined
+    ).then((res) => res.data),
     enabled:         !!orgId,
     placeholderData: keepPreviousData,
     staleTime:       30 * 1000,
@@ -91,7 +120,8 @@ export function useCreateDeal(orgId: string) {
 
   const mutation = useMutation({
     mutationFn: async (payload: CreateDealPayload) => {
-      const res = await dealService.create(orgId, payload);
+      const parsedPayload = validateDealPayload(createDealPayloadSchema, payload);
+      const res = await dealService.create(orgId, parsedPayload);
       if (!res.data.success) throw toApiError(res.data.message, "Failed to create deal");
       return res.data;
     },
@@ -121,7 +151,8 @@ export function useUpdateDeal(orgId: string) {
 
   const mutation = useMutation({
     mutationFn: async ({ dealId, payload }: { dealId: string; payload: UpdateDealPayload }) => {
-      const res = await dealService.update(orgId, dealId, payload);
+      const parsedPayload = validateDealPayload(updateDealPayloadSchema, payload);
+      const res = await dealService.update(orgId, dealId, parsedPayload);
       if (!res.data.success) throw toApiError(res.data.message, "Failed to update deal");
       return res.data;
     },
@@ -152,7 +183,8 @@ export function useChangeDealStage(orgId: string) {
 
   const mutation = useMutation({
     mutationFn: async ({ dealId, payload }: { dealId: string; payload: ChangeDealStagePayload }) => {
-      const res = await dealService.changeStage(orgId, dealId, payload);
+      const parsedPayload = validateDealPayload(changeDealStagePayloadSchema, payload);
+      const res = await dealService.changeStage(orgId, dealId, parsedPayload);
       if (!res.data.success) throw toApiError(res.data.message, "Failed to change deal stage");
       return res.data;
     },

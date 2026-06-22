@@ -59,7 +59,7 @@ interface DealDetailPresenterProps {
   onStageChange: (stage: DealStage) => void;
   onSourceChange?: (source: string) => void;
   onBack?: () => void;
-  onContactSave: (data: { email: string; phone: string; company: string; website: string; source: string }) => Promise<void>;
+  onContactSave: (data: ContactFormData) => Promise<void>;
   onSaveDeal: () => Promise<void>;
   isSavingDeal: boolean;
 
@@ -193,6 +193,7 @@ export function DealDetailPresenter({
   const contactInitial: ContactFormData = {
     email: leadInfo.email === "N/A" ? "" : leadInfo.email,
     phone: leadInfo.phone === "N/A" ? "" : leadInfo.phone,
+    countryCode: leadInfo.countryCode ?? "+91",
     company: leadInfo.company === "N/A" ? "" : leadInfo.company,
     website: leadInfo.website === "N/A" ? "" : leadInfo.website,
     source: leadInfo.source === "Database" ? "" : leadInfo.source,
@@ -407,3 +408,4 @@ export function DealDetailPresenter({
     </>
   );
 }
+

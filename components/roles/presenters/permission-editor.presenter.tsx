@@ -21,7 +21,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-import type { PermissionGroupData, PermissionMeta } from "@/types/role/role.api";
+import type { PermissionGroupData, PermissionMeta } from "@/types";
 
 // Fallback hints for backward compat when backend hasn't sent metadata yet
 const PERMISSION_HINTS: Record<string, string> = {

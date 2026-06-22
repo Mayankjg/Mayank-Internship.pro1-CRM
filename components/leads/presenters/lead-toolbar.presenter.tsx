@@ -23,6 +23,7 @@ export interface LeadToolbarPresenterProps {
   // Actions
   hasSelectedLeads?: boolean;
   onAssignClick?: () => void;
+  onTransferClick?: () => void;
   onAddTagClick?: () => void;
   onChangeStageClick?: () => void;
   onSetFollowUpClick?: () => void;
@@ -46,6 +47,7 @@ export function LeadToolbarPresenter({
   assignedToOptions,
   hasSelectedLeads = false,
   onAssignClick,
+  onTransferClick,
   onAddTagClick,
   onChangeStageClick,
   onSetFollowUpClick,
@@ -80,6 +82,7 @@ export function LeadToolbarPresenter({
       <LeadActionsPresenter
         hasSelectedLeads={hasSelectedLeads}
         onAssignClick={onAssignClick}
+        onTransferClick={onTransferClick}
         onAddTagClick={onAddTagClick}
         onChangeStageClick={onChangeStageClick}
         onSetFollowUpClick={onSetFollowUpClick}

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Shield, Plus, Wrench, MoreHorizontal, Pencil, Copy, ArrowLeftRight, Trash2, Sparkles, Loader2 } from "lucide-react";
+import { Shield, Plus, MoreHorizontal, Pencil, Trash2, Sparkles, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -25,11 +25,7 @@ import type { RoleListItem } from "@/types";
 interface Props {
   roles: RoleListItem[];
   loading: boolean;
-  onRefresh: () => void;
   onProvision: () => void;
-  onRepair: () => void;
-  onClone: (role: RoleListItem) => void;
-  onCompare: (roleId: string) => void;
   onDelete: (role: RoleListItem) => void;
 }
 
@@ -38,11 +34,7 @@ import { useState } from "react";
 export function RoleListPresenter({
   roles,
   loading,
-  onRefresh,
   onProvision,
-  onRepair,
-  onClone,
-  onCompare,
   onDelete,
 }: Props) {
   const [provisioning, setProvisioning] = useState(false);
@@ -70,10 +62,6 @@ export function RoleListPresenter({
         </div>
 
         <div className="flex items-center gap-2">
-          <Button variant="outline" onClick={onRepair}>
-            <Wrench className="mr-2 h-4 w-4" />
-            Repair System Roles
-          </Button>
           <Button asChild>
             <Link href="/settings/roles/new">
               <Plus className="mr-2 h-4 w-4" />
@@ -93,13 +81,13 @@ export function RoleListPresenter({
           </div>
         </div>
       ) : (
-        <div className="bg-white border border-gray-200 rounded-lg overflow-hidden shadow-sm">
+        <div className="data-table-container">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-[280px]">Role</TableHead>
-                <TableHead>Permissions</TableHead>
-                <TableHead>Type</TableHead>
+                <TableHead className="w-[300px] text-center">Role</TableHead>
+                <TableHead className="text-center">Permissions</TableHead>
+                <TableHead className="text-center">Type</TableHead>
                 <TableHead className="w-[70px]" />
               </TableRow>
             </TableHeader>
@@ -134,18 +122,20 @@ export function RoleListPresenter({
               ) : (
                 roles.map((role) => (
                   <TableRow key={role.id}>
-                    <TableCell>
-                      <div className="flex items-center gap-2.5">
-                        <Shield className="h-4 w-4 shrink-0 text-gray-400" />
-                        <div>
+                    <TableCell className="w-[260px] max-w-[260px]">
+                      <div className="flex items-center gap-3 overflow-hidden">
+                        <div className="flex h-9 w-9 min-h-9 min-w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                          <Shield className="h-4 w-4" />
+                        </div>
+                        <div className="min-w-0 flex-1 text-left">
                           <Link
                             href={`/settings/roles/${role.id}`}
-                            className="font-medium text-sm hover:underline text-gray-900"
+                            className="block truncate text-sm font-semibold text-foreground hover:underline"
                           >
                             {role.name}
                           </Link>
                           {role.description && (
-                            <p className="text-xs text-gray-500 line-clamp-1 max-w-[220px]">
+                            <p className="truncate text-sm text-muted-foreground">
                               {role.description}
                             </p>
                           )}
@@ -175,14 +165,6 @@ export function RoleListPresenter({
                               <Pencil className="mr-2 h-4 w-4" />
                               Edit
                             </Link>
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => onClone(role)}>
-                            <Copy className="mr-2 h-4 w-4" />
-                            Clone
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => onCompare(role.id)}>
-                            <ArrowLeftRight className="mr-2 h-4 w-4" />
-                            Compare
                           </DropdownMenuItem>
                           <DropdownMenuSeparator />
                           <DropdownMenuItem

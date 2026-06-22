@@ -8,6 +8,7 @@ import type {
   CreateRoleData,
   UpdateRoleData,
   CreateRolePayload,
+  UpdateRolePayload,
 } from "@/types";
 
 // Typed response aliases
@@ -18,8 +19,7 @@ export type CreateRoleResponse     = ApiResponse<CreateRoleData>;
 export type UpdateRoleResponse     = ApiResponse<UpdateRoleData>;
 export type DeleteRoleResponse     = ApiResponse<{ role_id: string }>;
 
-// Re-export payload type
-export type { CreateRolePayload };
+export type { CreateRolePayload, UpdateRolePayload };
 
 export const roleService = {
   // GET /v1/organizations/:orgId/roles/permissions
@@ -44,8 +44,8 @@ export const roleService = {
 
   // PUT /v1/organizations/:orgId/roles/:roleId
   // res.data → { success, message, data: { role: { ...permissions } } }
-  update: (orgId: string, roleId: string, payload: CreateRolePayload) =>
-    api.put<UpdateRoleResponse>(API_ENDPOINTS.ROLES.BY_ID(orgId, roleId), payload),
+  update: (orgId: string, roleId: string, payload: UpdateRolePayload) =>
+    api.put<UpdateRoleResponse>(API_ENDPOINTS.ROLES.UPDATE(orgId, roleId), payload),
 
   // DELETE /v1/organizations/:orgId/roles/:roleId
   // res.data → { success, message, data: { role_id } }

@@ -13,6 +13,7 @@ interface UseLeadToolbarPresenterPropsOptions {
   assignedToOptions: LeadToolbarPresenterProps["assignedToOptions"];
   hasSelectedLeads: LeadToolbarPresenterProps["hasSelectedLeads"];
   onAssignClick: LeadToolbarPresenterProps["onAssignClick"];
+  onTransferClick: LeadToolbarPresenterProps["onTransferClick"];
   onAddTagClick: LeadToolbarPresenterProps["onAddTagClick"];
   onChangeStageClick: LeadToolbarPresenterProps["onChangeStageClick"];
   onSetFollowUpClick: LeadToolbarPresenterProps["onSetFollowUpClick"];

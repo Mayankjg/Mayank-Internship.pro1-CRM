@@ -1,61 +1,33 @@
-import type { DealStage } from "./deal.constants";
+import type { z } from "zod";
+import type {
+  attachDealTagPayloadSchema,
+  changeDealStagePayloadSchema,
+  createDealNotePayloadSchema,
+  createDealPayloadSchema,
+  createDealProductPayloadSchema,
+  createDealReminderPayloadSchema,
+  createDealTaskPayloadSchema,
+  dealProductPayloadSchema,
+  listDealsParamsSchema,
+  updateDealPayloadSchema,
+} from "./deal.schema";
 
-// ─── Query params for GET /deals ──────────────────────────────────────────────
+export type ListDealsParams = z.infer<typeof listDealsParamsSchema>;
 
-export interface ListDealsParams {
-  page?:        number;
-  limit?:       number;
-  stage?:       DealStage;
-  assigned_to?: string;
-  contact_id?:  string;
-  lead_id?:     string;
-  search?:      string;
-}
+export type DealProductPayload = z.infer<typeof dealProductPayloadSchema>;
 
-// ─── POST /v1/organizations/:orgId/deals ─────────────────────────────────────
+export type CreateDealPayload = z.infer<typeof createDealPayloadSchema>;
 
-export interface CreateDealPayload {
-  title:        string;
-  lead_id?:     string;
-  contact_id?:  string | null;
-  assigned_to?: string | null;
-  stage?:       DealStage;
-  value?:       number;
-  currency?:    string;
-  probability?: number;
-  priority?:    string;
-  close_date?:  string;   // ISO date string
-  notes?:       string;
-  products?:    DealProductPayload[];
-}
+export type UpdateDealPayload = z.infer<typeof updateDealPayloadSchema>;
 
-// ─── PATCH /v1/organizations/:orgId/deals/:id ────────────────────────────────
+export type ChangeDealStagePayload = z.infer<typeof changeDealStagePayloadSchema>;
 
-export interface UpdateDealPayload {
-  title?:       string;
-  contact_id?:  string | null;
-  assigned_to?: string | null;
-  value?:       number;
-  currency?:    string;
-  probability?: number;
-  priority?:    string;
-  close_date?:  string;   // ISO date string
-  notes?:       string;
-  lost_reason?: string;   // required when stage === "lost"
-}
+export type CreateDealTaskPayload = z.infer<typeof createDealTaskPayloadSchema>;
 
-// ─── PATCH /v1/organizations/:orgId/deals/:id/stage ──────────────────────────
+export type CreateDealReminderPayload = z.infer<typeof createDealReminderPayloadSchema>;
 
-export interface ChangeDealStagePayload {
-  stage: DealStage;
-}
+export type CreateDealNotePayload = z.infer<typeof createDealNotePayloadSchema>;
 
-// â”€â”€â”€ Product item inside CreateDealPayload â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+export type AttachDealTagPayload = z.infer<typeof attachDealTagPayloadSchema>;
 
-export interface DealProductPayload {
-  product_id:  string;
-  quantity:    number;
-  unit_price?: number;
-  discount?:   number;
-  note?:       string;
-}
+export type CreateDealProductPayload = z.infer<typeof createDealProductPayloadSchema>;

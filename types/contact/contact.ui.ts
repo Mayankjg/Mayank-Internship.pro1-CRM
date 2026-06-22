@@ -8,9 +8,9 @@ export interface UIContact {
   organization_id:  string;
   assigned_to:      string | null;
   assigned_to_name: string | null;
-  first_name:       string;
-  last_name:        string;
-  full_name:        string;
+  first_name:       string | null;
+  last_name:        string | null;
+  full_name:        string | null;
   email:            string | null;
   phone:            string | null;
   mobile:           string | null;
@@ -20,6 +20,13 @@ export interface UIContact {
   source:           string | null;
   linkedin_url:     string | null;
   address:          string | null;
+  address_line1:    string | null;
+  address_line2:    string | null;
+  city:             string | null;
+  state:            string | null;
+  postal_code:      string | null;
+  country:          string | null;
+  country_code:     string | null;
   notes:            string | null;
   meta:             Record<string, unknown> | null;
   is_active:        boolean;    
@@ -46,6 +53,13 @@ export function toUIContact(contact: ContactData): UIContact {
     source:           contact.source,
     linkedin_url:     contact.linkedin_url,
     address:          contact.address,
+    address_line1:    contact.address_line1,
+    address_line2:    contact.address_line2,
+    city:             contact.city,
+    state:            contact.state,
+    postal_code:      contact.postal_code,
+    country:          contact.country,
+    country_code:     contact.country_code,
     notes:            contact.notes,
     meta:             contact.meta,
     is_active:        contact.is_active === 1,

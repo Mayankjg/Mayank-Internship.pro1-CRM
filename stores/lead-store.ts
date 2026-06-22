@@ -86,6 +86,7 @@ interface LeadState {
   itemsPerPage: number;
   isFormOpen: boolean;
   isBulkAssignOpen: boolean;
+  isBulkTransferOpen: boolean;
   isBulkTagOpen: boolean;
   isBulkStageOpen: boolean;
   isBulkFollowUpOpen: boolean;
@@ -124,6 +125,7 @@ interface LeadState {
   setItemsPerPage: (value: number) => void;
   setIsFormOpen: (value: boolean) => void;
   setIsBulkAssignOpen: (value: boolean) => void;
+  setIsBulkTransferOpen: (value: boolean) => void;
   setIsBulkTagOpen: (value: boolean) => void;
   setIsBulkStageOpen: (value: boolean) => void;
   setIsBulkFollowUpOpen: (value: boolean) => void;
@@ -166,6 +168,7 @@ export const useLeadStore = create<LeadState>((set, get) => ({
   itemsPerPage: 25,
   isFormOpen: false,
   isBulkAssignOpen: false,
+  isBulkTransferOpen: false,
   isBulkTagOpen: false,
   isBulkStageOpen: false,
   isBulkFollowUpOpen: false,
@@ -187,6 +190,7 @@ export const useLeadStore = create<LeadState>((set, get) => ({
   setItemsPerPage: (value) => set({ itemsPerPage: value }),
   setIsFormOpen: (value) => set({ isFormOpen: value }),
   setIsBulkAssignOpen: (value) => set({ isBulkAssignOpen: value }),
+  setIsBulkTransferOpen: (value) => set({ isBulkTransferOpen: value }),
   setIsBulkTagOpen: (value) => set({ isBulkTagOpen: value }),
   setIsBulkStageOpen: (value) => set({ isBulkStageOpen: value }),
   setIsBulkFollowUpOpen: (value) => set({ isBulkFollowUpOpen: value }),

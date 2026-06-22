@@ -62,6 +62,11 @@ export const leadKeys = {
   lists:      (orgId: string) => ["leads", orgId, "list"] as const,
   detail:     (orgId: string, id: string) => ["leads", orgId, id] as const,
   activities: (orgId: string, id: string) => ["leads", orgId, id, "activities"] as const,
+  notes:      (orgId: string, id: string) => ["leads", orgId, id, "notes"] as const,
+  reminders:  (orgId: string, id: string) => ["leads", orgId, id, "reminders"] as const,
+  tasks:      (orgId: string, id: string) => ["leads", orgId, id, "tasks"] as const,
+  products:   (orgId: string, id: string) => ["leads", orgId, id, "products"] as const,
+  tags:       (orgId: string, id: string) => ["leads", orgId, id, "tags"] as const,
 };
 
 function toLeadApiError(message: string | undefined, fallback: string): Error {
@@ -165,6 +170,81 @@ export function useLeadActivities(orgId: string, id: string) {
         pagination: response.data.pagination,
       };
     },
+  });
+}
+
+/* =========================
+   useLeadNotes
+   GET /v1/organizations/:orgId/leads/:leadId/notes
+========================= */
+
+export function useLeadNotes(orgId: string, leadId: string) {
+  return useQuery({
+    queryKey: leadKeys.notes(orgId, leadId),
+    queryFn:  () => leadService.listNotes(orgId, leadId).then((res) => res.data),
+    enabled:  !!orgId && !!leadId,
+    select:   (response) =>
+      response.success ? (response.data?.notes ?? response.data?.rows ?? []).map(toUILeadNote) : [],
+  });
+}
+
+/* =========================
+   useLeadReminders
+   GET /v1/organizations/:orgId/leads/:leadId/reminders
+========================= */
+
+export function useLeadReminders(orgId: string, leadId: string) {
+  return useQuery({
+    queryKey: leadKeys.reminders(orgId, leadId),
+    queryFn:  () => leadService.listReminders(orgId, leadId).then((res) => res.data),
+    enabled:  !!orgId && !!leadId,
+    select:   (response) =>
+      response.success ? (response.data?.reminders ?? response.data?.rows ?? []).map(toUILeadReminder) : [],
+  });
+}
+
+/* =========================
+   useLeadTasks
+   GET /v1/organizations/:orgId/leads/:leadId/tasks
+========================= */
+
+export function useLeadTasks(orgId: string, leadId: string) {
+  return useQuery({
+    queryKey: leadKeys.tasks(orgId, leadId),
+    queryFn:  () => leadService.listTasks(orgId, leadId).then((res) => res.data),
+    enabled:  !!orgId && !!leadId,
+    select:   (response) =>
+      response.success ? (response.data?.tasks ?? response.data?.rows ?? []).map(toUILeadTask) : [],
+  });
+}
+
+/* =========================
+   useLeadProducts
+   GET /v1/organizations/:orgId/leads/:leadId/products
+========================= */
+
+export function useLeadProducts(orgId: string, leadId: string) {
+  return useQuery({
+    queryKey: leadKeys.products(orgId, leadId),
+    queryFn:  () => leadService.listProducts(orgId, leadId).then((res) => res.data),
+    enabled:  !!orgId && !!leadId,
+    select:   (response) =>
+      response.success ? (response.data?.products ?? response.data?.rows ?? []).map(toUILeadProduct) : [],
+  });
+}
+
+/* =========================
+   useLeadTags
+   GET /v1/organizations/:orgId/lead/:leadId/tags
+========================= */
+
+export function useLeadTags(orgId: string, leadId: string) {
+  return useQuery({
+    queryKey: leadKeys.tags(orgId, leadId),
+    queryFn:  () => leadService.listTags(orgId, leadId).then((res) => res.data),
+    enabled:  !!orgId && !!leadId,
+    select:   (response) =>
+      response.success ? (response.data?.tags ?? response.data?.rows ?? []).map(toUILeadTag) : [],
   });
 }
 
@@ -409,6 +489,7 @@ export function useCreateLeadNote(orgId: string, leadId: string) {
     },
     onSuccess: (response) => {
       queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, leadId) });
+      queryClient.invalidateQueries({ queryKey: leadKeys.notes(orgId, leadId) });
       toast.success(response.message ?? "Note added successfully.");
     },
     onError: (error) => {
@@ -445,6 +526,7 @@ export function useCreateLeadReminder(orgId: string, leadId: string) {
     },
     onSuccess: (response) => {
       queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, leadId) });
+      queryClient.invalidateQueries({ queryKey: leadKeys.reminders(orgId, leadId) });
       toast.success(response.message ?? "Reminder created successfully.");
     },
     onError: (error) => {
@@ -481,6 +563,7 @@ export function useCreateLeadTask(orgId: string, leadId: string) {
     },
     onSuccess: (response) => {
       queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, leadId) });
+      queryClient.invalidateQueries({ queryKey: leadKeys.tasks(orgId, leadId) });
       toast.success(response.message ?? "Task created successfully.");
     },
     onError: (error) => {
@@ -516,6 +599,7 @@ export function useAttachLeadProduct(orgId: string, leadId: string) {
     },
     onSuccess: (response) => {
       queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, leadId) });
+      queryClient.invalidateQueries({ queryKey: leadKeys.products(orgId, leadId) });
       queryClient.invalidateQueries({ queryKey: leadKeys.lists(orgId) });
       toast.success(response.message ?? "Product added successfully.");
     },
@@ -584,6 +668,7 @@ export function useAttachLeadTag(orgId: string, leadId: string) {
     },
     onSuccess: (response) => {
       queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, leadId) });
+      queryClient.invalidateQueries({ queryKey: leadKeys.tags(orgId, leadId) });
       queryClient.invalidateQueries({ queryKey: leadKeys.lists(orgId) });
       toast.success(response.message ?? "Tag added successfully.");
     },

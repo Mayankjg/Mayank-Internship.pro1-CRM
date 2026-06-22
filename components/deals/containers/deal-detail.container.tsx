@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useOrgStore } from "@/stores/org-store";
+import { parsePhoneNumber } from "@/lib/utils/phone";
 import { useDeal, useUpdateDeal, useChangeDealStage, dealKeys } from "@/hooks/use-deal";
 import {
   useDealTasks,
@@ -22,6 +23,7 @@ import {
   useDetachDealTag,
   dealSubKeys,
   useDealProducts,
+  useDealTags,
   useCreateDealProduct,
   useDeleteDealProduct,
 } from "@/hooks/use-deal-sub";
@@ -43,6 +45,7 @@ import type {
   TaskFormData,
   ReminderFormData,
   ProductFormData,
+  ContactFormData,
 } from "../profile/types";
 
 const EMPTY_DEAL_INFO: DealInfo = {
@@ -103,18 +106,22 @@ const formatDate = (dateString: string | null): string => {
   }
 };
 
-const getCountryCode = (phone: string | null | undefined): string => {
-  if (!phone) return "—";
-  const match = phone.trim().match(/^\+(\d{1,3})/);
-  return match ? `+${match[1]}` : "—";
+const normalizeDialCode = (value: string | null | undefined): string | null => {
+  const trimmed = value?.trim();
+  if (!trimmed) return null;
+  return trimmed.startsWith("+") ? trimmed : `+${trimmed}`;
 };
 
-const getPhoneWithoutCountryCode = (phone: string | null | undefined): string => {
-  if (!phone) return "—";
-  const match = phone.trim().match(/^\+(\d{1,3})(.*)/);
-  return match ? match[2].trim() : phone;
-};
+const splitPhoneNumber = (phone: string | null | undefined): { phone: string; countryCode: string | null } => {
+  if (!phone?.trim()) return { phone: "N/A", countryCode: null };
 
+  const parsed = parsePhoneNumber(phone);
+
+  return {
+    phone: parsed.phoneNumber || phone.trim(),
+    countryCode: parsed.dialCode,
+  };
+};
 const getNoteContent = (content: unknown): string => {
   if (typeof content === "string") return content;
   if (content && typeof content === "object" && "content" in content) {
@@ -146,8 +153,9 @@ export function DealDetailContainer() {
   const { data: dealTasks = { rows: [], total: 0 } } = useDealTasks(orgId, dealId);
   const { data: dealReminders = [] } = useDealReminders(orgId, dealId);
   const { data: dealNotes = [] } = useDealNotes(orgId, dealId);
-  const { data: dealActivities = [] } = useDealActivities(orgId, dealId);
+  const { data: dealActivities = { activities: [], pagination: null } } = useDealActivities(orgId, dealId);
   const { data: dealProducts = [] } = useDealProducts(orgId, dealId);
+  const { data: dealTags = [] } = useDealTags(orgId, dealId);
 
   // Mutations
   const updateDeal = useUpdateDeal(orgId);
@@ -192,7 +200,7 @@ export function DealDetailContainer() {
   const contactsList = useMemo(() => {
     return (contactsQuery?.contacts || []).map((c) => ({
       id: c.id,
-      name: c.full_name,
+      name: c.full_name || [c.first_name, c.last_name].filter(Boolean).join(" ") || "Unnamed Contact",
     }));
   }, [contactsQuery]);
 
@@ -273,7 +281,7 @@ export function DealDetailContainer() {
   const timeline = useMemo<TimelineGroup[]>(() => {
     const groupedByDate: Record<string, TimelineEvent[]> = {};
 
-    const sortedActivities = [...dealActivities].sort(
+    const sortedActivities = [...dealActivities.activities].sort(
       (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
     );
 
@@ -365,13 +373,7 @@ export function DealDetailContainer() {
     }
   };
 
-  const handleContactSave = async (data: {
-    email: string;
-    phone: string;
-    company: string;
-    website: string;
-    source: string;
-  }) => {
+  const handleContactSave = async (data: ContactFormData) => {
     if (!deal?.contact_id) return;
     try {
       await updateContact.mutateAsync({
@@ -532,7 +534,13 @@ export function DealDetailContainer() {
     }
   };
 
-  const handleAddTag = async (tagId: string) => {
+  const handleAddTag = async (tagId: string, tagName: string) => {
+    const tagExists = dealTags.some((tag) => tag.id === tagId);
+    if (tagExists) {
+      toast.info(`Tag "${tagName}" already exists`);
+      return;
+    }
+
     try {
       await attachTagMutation.mutateAsync({
         dealId,
@@ -591,7 +599,8 @@ export function DealDetailContainer() {
   // Map UIDeal properties into DealInfo structure
   const leadInfo: DealInfo = useMemo(() => {
     if (!deal) return EMPTY_DEAL_INFO;
-    const rawPhone = deal.contact_phone;
+    const phoneInfo = splitPhoneNumber(deal.contact_phone);
+    const countryCode = normalizeDialCode(deal.contact_country_code) || phoneInfo.countryCode || "N/A";
     return {
       id: deal.id,
       assignedToId: deal.assigned_to,
@@ -600,7 +609,7 @@ export function DealDetailContainer() {
       company: deal.contact_company || "N/A",
       status: deal.stage,
       priority: priority,
-      source: "Database",
+      source: deal.contact_source || "Database",
       pipeline: "Sales Pipeline",
       stage: deal.stage.charAt(0).toUpperCase() + deal.stage.slice(1),
       assignee: deal.assigned_to_name || "Unassigned",
@@ -608,8 +617,8 @@ export function DealDetailContainer() {
       score: deal.probability || 0,
       scoreLabel: deal.probability >= 70 ? "Excellent" : deal.probability >= 40 ? "Good" : "Low",
       email: deal.contact_email || "N/A",
-      phone: getPhoneWithoutCountryCode(rawPhone),
-      countryCode: getCountryCode(rawPhone),
+      phone: phoneInfo.phone,
+      countryCode,
       address: deal.contact_address || "N/A",
       website: deal.contact_website || "N/A",
       createdAt: formatDate(deal.created_at),
@@ -619,13 +628,13 @@ export function DealDetailContainer() {
       activity: "Medium",
       estClose: deal.close_date ? formatDate(deal.close_date) : "N/A",
       probability: deal.probability || 0,
-      tags: (deal.tags || []).map((t) => ({ id: t.id, name: t.name, color: t.color })),
+      tags: dealTags.map((t) => ({ id: t.id, name: t.name, color: t.color })),
       products: dealProducts.map((p) => ({ id: p.id, name: p.product_name, icon: "ti-box" })),
       reminder: nextReminder
         ? { title: nextReminder.title, date: nextReminder.dueDate, description: nextReminder.description }
         : { title: "No upcoming reminder", date: "N/A", description: "N/A" },
     };
-  }, [deal, priority, nextReminder, dealProducts]);
+  }, [deal, priority, nextReminder, dealProducts, dealTags]);
 
   if (isLoading) {
     return (
@@ -713,3 +722,4 @@ export function DealDetailContainer() {
     />
   );
 }
+

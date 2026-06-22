@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { 
@@ -12,7 +12,7 @@ import {
 import { useOrgStore } from "@/stores/org-store";
 import { RoleFormPresenter } from "../presenters/role-form.presenter";
 import { usePermissionSet } from "../presenters/permission-editor.presenter";
-import type { PermissionGroupData, RolePermissionData } from "@/types";
+import { roleFormSchema, type PermissionGroupData, type RolePermissionData } from "@/types";
 
 interface Props {
   roleId?: string; // undefined = create mode
@@ -38,6 +38,13 @@ function groupPermissions(
   }));
 }
 
+function getDefaultCreatePermissions(permKeys: string[]): string[] {
+  return permKeys.filter((key) => {
+    const action = key.split(":")[1];
+    return action === "read" || action === "write";
+  });
+}
+
 export function RoleFormContainer({ roleId }: Props) {
   const router = useRouter();
   const isEdit = !!roleId;
@@ -52,16 +59,21 @@ export function RoleFormContainer({ roleId }: Props) {
   const updateRole    = useUpdateRole(orgId, roleId ?? "");
 
   // Build permission groups from the flat API list
-  const permKeys = (permsQuery.data ?? []).map((p: RolePermissionData) => p.key);
-  const groups   = groupPermissions(permKeys);
+  const permKeys = useMemo(
+    () => (permsQuery.data ?? []).map((p: RolePermissionData) => p.key),
+    [permsQuery.data]
+  );
+  const groups = useMemo(() => groupPermissions(permKeys), [permKeys]);
 
   // Form state
   const [name, setName]               = useState("");
   const [description, setDescription] = useState("");
   const [dirty, setDirty]             = useState(false);
+  const [nameError, setNameError]     = useState<string | null>(null);
   const [originalName, setOriginalName]   = useState("");
   const [originalDesc, setOriginalDesc]   = useState("");
   const [originalPerms, setOriginalPerms] = useState<string[]>([]);
+  const defaultCreatePermsApplied = useRef(false);
 
   const { selected, setSelected, reset, asArray } = usePermissionSet();
 
@@ -80,6 +92,13 @@ export function RoleFormContainer({ roleId }: Props) {
     setOriginalDesc(role.description ?? "");
     setOriginalPerms(keys);
   }, [isEdit, roleQuery.data, reset]);
+
+  useEffect(() => {
+    if (isEdit || defaultCreatePermsApplied.current || permKeys.length === 0) return;
+
+    reset(getDefaultCreatePermissions(permKeys));
+    defaultCreatePermsApplied.current = true;
+  }, [isEdit, permKeys, reset]);
 
   // ─── Dirty detection ─────────────────────────────────────────────────────────
 
@@ -108,15 +127,26 @@ export function RoleFormContainer({ roleId }: Props) {
   // ─── Save ─────────────────────────────────────────────────────────────────────
 
   const handleSave = async () => {
-    if (!name.trim()) {
-      toast.error("Role name is required");
+    const parsed = roleFormSchema.safeParse({
+      name,
+      description,
+      permissions: asArray,
+    });
+
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0];
+      const message = issue?.message ?? "Invalid role details";
+      if (issue?.path[0] === "name") setNameError(message);
+      toast.error(message);
       return;
     }
 
+    setNameError(null);
+
     const payload = {
-      name: name.trim(),
-      description: description.trim() || undefined,
-      permissions: asArray,
+      name: parsed.data.name,
+      description: parsed.data.description.trim() || undefined,
+      permissions: parsed.data.permissions,
     };
 
     try {
@@ -135,10 +165,6 @@ export function RoleFormContainer({ roleId }: Props) {
     }
   };
 
-  const handleApplyPreset = (keys: string[]) => {
-    reset(keys);
-    setDirty(true);
-  };
 
   const isLoading = (isEdit && roleQuery.isLoading) || permsQuery.isLoading;
   const isSaving = createRole.isCreating || updateRole.isUpdating;
@@ -155,10 +181,13 @@ export function RoleFormContainer({ roleId }: Props) {
       loading={isLoading}
       saving={isSaving}
       dirty={dirty}
-      onNameChange={setName}
+      nameError={nameError}
+      onNameChange={(next) => {
+        setName(next);
+        if (nameError) setNameError(null);
+      }}
       onDescriptionChange={setDescription}
       onPermissionsChange={setSelected}
-      onApplyPreset={handleApplyPreset}
       onSave={handleSave}
     />
   );

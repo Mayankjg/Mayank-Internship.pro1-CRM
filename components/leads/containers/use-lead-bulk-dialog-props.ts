@@ -1,6 +1,7 @@
 import { useLeadStore } from "@/stores/lead-store";
 import type { BulkAssignDialogPresenterProps } from "../presenters/bulk-assign-dialog.presenter";
 import type { BulkFollowUpDialogPresenterProps } from "../presenters/bulk-followup-dialog.presenter";
+import type { BulkTransferDialogPresenterProps } from "../presenters/bulk-transfer-dialog.presenter";
 import type { BulkStageDialogPresenterProps } from "../presenters/bulk-stage-dialog.presenter";
 import type { BulkTagDialogPresenterProps } from "../presenters/bulk-tag-dialog.presenter";
 import type { VoidLeadDialogPresenterProps } from "../presenters/void-lead-dialog.presenter";
@@ -30,11 +31,13 @@ export function useLeadBulkDialogProps({
 }: UseLeadBulkDialogPropsOptions) {
   const {
     isBulkAssignOpen,
+    isBulkTransferOpen,
     isBulkTagOpen,
     isBulkStageOpen,
     isBulkFollowUpOpen,
     isBulkVoidOpen,
     setIsBulkAssignOpen,
+    setIsBulkTransferOpen,
     setIsBulkTagOpen,
     setIsBulkStageOpen,
     setIsBulkFollowUpOpen,
@@ -51,6 +54,14 @@ export function useLeadBulkDialogProps({
       selectedCount,
       onAssign,
       isAssigning: isProcessing,
+    },
+    transferDialogProps: {
+      isOpen: isBulkTransferOpen,
+      onOpenChange: setIsBulkTransferOpen,
+      teamMembers,
+      selectedCount,
+      onTransfer: onAssign,
+      isTransferring: isProcessing,
     },
     stageDialogProps: {
       isOpen: isBulkStageOpen,
@@ -83,6 +94,7 @@ export function useLeadBulkDialogProps({
     },
   } satisfies {
     assignDialogProps: BulkAssignDialogPresenterProps;
+    transferDialogProps: BulkTransferDialogPresenterProps;
     stageDialogProps: BulkStageDialogPresenterProps;
     tagDialogProps: BulkTagDialogPresenterProps;
     followUpDialogProps: BulkFollowUpDialogPresenterProps;

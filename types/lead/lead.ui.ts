@@ -420,22 +420,16 @@ const DEFAULT_PAGINATION: PaginationData = {
 };
 
 export function toUILeadDetail(lead: LeadDetailData): UILeadDetail {
-  // notes override — cast to bypass TS conflict between string|null and LeadNoteData[]
-  const base = toUILeadWithProducts({ ...lead, notes: null } as LeadWithProductsData);
-
-  // reminders — API returns either flat array or { rows, total }
-  const reminders = Array.isArray(lead.reminders)
-    ? lead.reminders
-    : (lead.reminders?.rows ?? []);
+  const base = toUILeadWithProducts(lead);
 
   return {
     ...base,
     contact:             lead.contact ? toUILeadContact(lead.contact) : null,
-    notes:               (lead.notes || []).map(toUILeadNote),
-    tags:                (lead.tags || []).map(toUILeadTag),
-    reminders:           reminders.map(toUILeadReminder),
-    tasks:               (lead.tasks?.rows || []).map(toUILeadTask),
-    activities:          (lead.activities || []).map(toUILeadActivity),
-    activity_pagination: lead.activity_pagination ?? DEFAULT_PAGINATION,
+    notes:               [],
+    tags:                [],
+    reminders:           [],
+    tasks:               [],
+    activities:          [],
+    activity_pagination: DEFAULT_PAGINATION,
   };
 }

@@ -201,14 +201,8 @@ export interface LeadWithProductsData extends LeadData {
 // reminders — API returns either a flat array or { rows, total } depending on context
 // tasks     — API always returns { rows: LeadTaskData[]; total: number }
 
-export interface LeadDetailData extends Omit<LeadWithProductsData, "notes"> {
-  contact:             LeadContactData;
-  notes:               LeadNoteData[];
-  tags:                LeadTagData[];
-  reminders:           LeadReminderData[] | { rows: LeadReminderData[]; total: number };
-  tasks:               { rows: LeadTaskData[]; total: number };
-  activities:          LeadActivityData[];
-  activity_pagination: PaginationData;
+export interface LeadDetailData extends LeadWithProductsData {
+  contact?: LeadContactData | null;
 }
 
 // ─── Tab counts ───────────────────────────────────────────────────────────────
@@ -300,6 +294,33 @@ export type DeleteLeadData = Record<never, never>;
 export interface ListLeadActivitiesData {
   activities: LeadActivityData[];
   pagination: PaginationData;
+}
+
+export interface ListLeadNotesData {
+  notes?: LeadNoteData[];
+  rows?:  LeadNoteData[];
+}
+
+export interface ListLeadRemindersData {
+  reminders?: LeadReminderData[];
+  rows?:      LeadReminderData[];
+  total?:     number;
+}
+
+export interface ListLeadTasksData {
+  tasks?: LeadTaskData[];
+  rows?:  LeadTaskData[];
+  total?: number;
+}
+
+export interface ListLeadProductsData {
+  products?: LeadProductData[];
+  rows?:     LeadProductData[];
+}
+
+export interface ListLeadTagsData {
+  tags?: LeadTagData[];
+  rows?: LeadTagData[];
 }
 
 // ─── POST /v1/organizations/:orgId/leads/:leadId/notes → data ────────────────

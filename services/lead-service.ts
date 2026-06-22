@@ -22,6 +22,11 @@ import type {
   RestoreLeadData,
   DeleteLeadData,
   ListLeadActivitiesData,
+  ListLeadNotesData,
+  ListLeadRemindersData,
+  ListLeadTasksData,
+  ListLeadProductsData,
+  ListLeadTagsData,
   CreateLeadNoteData,
   CreateLeadReminderData,
   CreateLeadTaskData,
@@ -56,6 +61,11 @@ export type VoidLeadResponse           = ApiResponse<VoidLeadData>;
 export type RestoreLeadResponse        = ApiResponse<RestoreLeadData>;
 export type DeleteLeadResponse         = ApiResponse<DeleteLeadData>;
 export type ListLeadActivitiesResponse = ApiResponse<ListLeadActivitiesData>;
+export type ListLeadNotesResponse      = ApiResponse<ListLeadNotesData>;
+export type ListLeadRemindersResponse  = ApiResponse<ListLeadRemindersData>;
+export type ListLeadTasksResponse      = ApiResponse<ListLeadTasksData>;
+export type ListLeadProductsResponse   = ApiResponse<ListLeadProductsData>;
+export type ListLeadTagsResponse       = ApiResponse<ListLeadTagsData>;
 export type CreateLeadNoteResponse     = ApiResponse<CreateLeadNoteData>;
 export type CreateLeadReminderResponse = ApiResponse<CreateLeadReminderData>;
 export type CreateLeadTaskResponse     = ApiResponse<CreateLeadTaskData>;
@@ -101,6 +111,26 @@ export const leadService = {
   // GET /v1/organizations/:orgId/leads/:id/activities
   getActivities: (orgId: string, id: string) =>
     api.get<ListLeadActivitiesResponse>(API_ENDPOINTS.LEADS.ACTIVITIES(orgId, id)),
+
+  // GET /v1/organizations/:orgId/leads/:leadId/notes
+  listNotes: (orgId: string, leadId: string) =>
+    api.get<ListLeadNotesResponse>(API_ENDPOINTS.LEADS.NOTES(orgId, leadId)),
+
+  // GET /v1/organizations/:orgId/leads/:leadId/reminders
+  listReminders: (orgId: string, leadId: string) =>
+    api.get<ListLeadRemindersResponse>(API_ENDPOINTS.LEADS.REMINDERS(orgId, leadId)),
+
+  // GET /v1/organizations/:orgId/leads/:leadId/tasks
+  listTasks: (orgId: string, leadId: string) =>
+    api.get<ListLeadTasksResponse>(API_ENDPOINTS.LEADS.TASKS(orgId, leadId)),
+
+  // GET /v1/organizations/:orgId/leads/:leadId/products
+  listProducts: (orgId: string, leadId: string) =>
+    api.get<ListLeadProductsResponse>(API_ENDPOINTS.LEADS.PRODUCTS(orgId, leadId)),
+
+  // GET /v1/organizations/:orgId/lead/:leadId/tags
+  listTags: (orgId: string, leadId: string) =>
+    api.get<ListLeadTagsResponse>(API_ENDPOINTS.LEADS.TAGS(orgId, leadId)),
 
   // POST /v1/organizations/:orgId/leads/:leadId/notes
   createNote: (orgId: string, leadId: string, payload: CreateLeadNotePayload) =>

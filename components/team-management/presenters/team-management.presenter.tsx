@@ -162,10 +162,11 @@ export function TeamManagementPresenter({
 
       <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as TeamTab)}>
         <TabsList variant="line" className="h-auto w-full justify-start gap-5 overflow-x-auto border-b border-border p-0">
-          <TeamTabTrigger value="members" icon={Users} label="Members" count={totalMembers} />
           <TeamTabTrigger value="teams" icon={GitBranch} label="Teams" count={teams.length} />
-          <TeamTabTrigger value="invitations" icon={Mail} label="Invitations" count={inviteCodes.length} />
+          <TeamTabTrigger value="members" icon={Users} label="Members" count={totalMembers} />
           <TeamTabTrigger value="inviteEmails" icon={Mail} label="Emails" count={inviteEmails.length} />
+          {/* Invitations tab will be re-enabled later as the last tab. */}
+          {/* <TeamTabTrigger value="invitations" icon={Mail} label="Invitations" count={inviteCodes.length} /> */}
         </TabsList>
 
         <TabsContent value="members" className="mt-5 space-y-5">
@@ -224,7 +225,7 @@ export function TeamManagementPresenter({
             </Table>
           </div>
 
-          <TeamHierarchyPanel teamsTree={teamsTree} isLoading={isTeamsLoading} />
+
         </TabsContent>
 
         <TabsContent value="teams" className="mt-5 space-y-4">
@@ -242,6 +243,8 @@ export function TeamManagementPresenter({
             onDeleteTeamClick={onDeleteTeamClick}
             isDeletingTeam={isDeletingTeam}
           />
+
+          <TeamHierarchyPanel teamsTree={teamsTree} isLoading={isTeamsLoading} />
         </TabsContent>
 
         <TabsContent value="invitations" className="mt-5">

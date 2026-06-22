@@ -36,6 +36,7 @@ import {
   useUpdateDeal,
   useChangeDealStage,
   useDeleteDeal,
+  type ListDealsParams,
 } from "@/hooks/use-deal";
 
 const DEAL_TAB_META: Record<DealTab, { color: string; icon: string }> = {
@@ -73,8 +74,35 @@ export function DealListContainer() {
 
   const [viewMode, setViewMode]   = useState<"kanban" | "table">("table");
   const [activeTab, setActiveTab] = useState<DealTab>(DEAL_TAB.ALL);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [stageFilter, setStageFilter] = useState("all");
+  const [assignedFilter, setAssignedFilter] = useState("all");
+  const [productFilter, setProductFilter] = useState("all");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [rowsPerPage, setRowsPerPage] = useState(25);
 
-  const { data: dealsData, isLoading: isDealsLoading } = useDeals(orgId);
+  const dealListParams = useMemo<ListDealsParams>(() => {
+    const params: ListDealsParams = {
+      page:  currentPage,
+      limit: rowsPerPage,
+    };
+
+    const selectedStage = stageFilter !== "all"
+      ? (stageFilter as DealStage)
+      : activeTab !== DEAL_TAB.ALL
+        ? DEAL_TAB_STAGE[activeTab]
+        : undefined;
+
+    if (searchQuery.trim()) params.search = searchQuery.trim();
+    if (selectedStage) params.stage = selectedStage;
+    if (assignedFilter !== "all" && assignedFilter !== "unassigned") {
+      params.assigned_to = assignedFilter;
+    }
+
+    return params;
+  }, [activeTab, assignedFilter, currentPage, rowsPerPage, searchQuery, stageFilter]);
+
+  const { data: dealsData, isLoading: isDealsLoading, isFetching: isDealsFetching } = useDeals(orgId, dealListParams);
   const baseDeals = useMemo(() => dealsData?.deals ?? [], [dealsData?.deals]);
   const [optimisticStages, setOptimisticStages] = useState<Record<string, DealStage>>({});
   const deals = useMemo(
@@ -198,14 +226,6 @@ export function DealListContainer() {
     }
   };
 
-  const [searchQuery, setSearchQuery] = useState("");
-  const [stageFilter, setStageFilter] = useState("all");
-  const [assignedFilter, setAssignedFilter] = useState("all");
-  const [productFilter, setProductFilter] = useState("all");
-
-  const [currentPage, setCurrentPage] = useState(1);
-  const [rowsPerPage, setRowsPerPage] = useState(20);
-
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   const [isAddEditOpen, setIsAddEditOpen] = useState(false);
@@ -269,12 +289,14 @@ export function DealListContainer() {
     setCurrentPage(1);
   };
 
-  const totalRows      = filteredDeals.length;
-  const totalPages     = Math.ceil(totalRows / rowsPerPage) || 1;
-  const paginatedDeals = useMemo(() => {
-    const start = (currentPage - 1) * rowsPerPage;
-    return filteredDeals.slice(start, start + rowsPerPage);
-  }, [filteredDeals, currentPage, rowsPerPage]);
+  const hasClientOnlyFilter = productFilter !== "all" || assignedFilter === "unassigned";
+  const totalRows = hasClientOnlyFilter
+    ? filteredDeals.length
+    : dealsData?.pagination?.total ?? filteredDeals.length;
+  const totalPages = hasClientOnlyFilter
+    ? Math.ceil(totalRows / rowsPerPage) || 1
+    : dealsData?.pagination?.total_pages ?? 1;
+  const paginatedDeals = filteredDeals;
 
   const handleSelectAll = (checked: boolean) => {
     setSelectedIds(checked ? new Set(paginatedDeals.map((d) => d.id)) : new Set());
@@ -362,6 +384,13 @@ export function DealListContainer() {
             lost_reason: formStage === DEAL_STAGE.LOST ? formLostReason || undefined : undefined,
           },
         });
+
+        if (formStage !== currentDeal.stage) {
+          await changeStageMutation.mutateAsync({
+            dealId:  currentDeal.id,
+            payload: { stage: formStage },
+          });
+        }
       } else {
         await createDealMutation.mutateAsync({
           title:       formTitle,
@@ -463,7 +492,7 @@ export function DealListContainer() {
         {viewMode === "table" ? (
           <DealTablePresenter
             deals={paginatedDeals}
-            isLoading={isDealsLoading}
+            isLoading={isDealsLoading || isDealsFetching}
             searchQuery={searchQuery}
             selectedIds={selectedIds}
             isAllSelected={isAllSelected}
@@ -547,13 +576,14 @@ export function DealListContainer() {
         stages={DEAL_STAGES}
         contacts={contactsList}
         onSubmit={handleSaveDeal}
-        isSubmitting={createDealMutation.isPending || updateDealMutation.isPending}
+        isSubmitting={createDealMutation.isPending || updateDealMutation.isPending || changeStageMutation.isPending}
       />
 
       <DealDeleteDialogPresenter
         isOpen={isDeleteOpen}
         onOpenChange={setIsDeleteOpen}
         onConfirm={handleConfirmDelete}
+        isDeleting={deleteDealMutation.isPending}
       />
 
       <style>{`
@@ -570,3 +600,5 @@ export function DealListContainer() {
     </div>
   );
 }
+
+

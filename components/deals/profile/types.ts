@@ -85,6 +85,7 @@ export interface ReminderFormData {
 export interface ContactFormData {
   email: string;
   phone: string;
+  countryCode: string;
   company: string;
   website: string;
   source: string;

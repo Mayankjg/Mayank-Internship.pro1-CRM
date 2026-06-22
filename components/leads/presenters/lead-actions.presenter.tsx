@@ -2,6 +2,7 @@
 
 import {
   UserPlus,
+  ArrowRightLeft,
   Tag,
   RefreshCw,
   Calendar,
@@ -11,6 +12,7 @@ import {
 export interface LeadActionsPresenterProps {
   hasSelectedLeads?: boolean;
   onAssignClick?: () => void;
+  onTransferClick?: () => void;
   onAddTagClick?: () => void;
   onChangeStageClick?: () => void;
   onSetFollowUpClick?: () => void;
@@ -20,12 +22,12 @@ export interface LeadActionsPresenterProps {
 export function LeadActionsPresenter({
   hasSelectedLeads = false,
   onAssignClick,
+  onTransferClick,
   onAddTagClick,
   onChangeStageClick,
   onSetFollowUpClick,
   onVoidClick,
 }: LeadActionsPresenterProps) {
-  // Don't render anything if no leads are selected
   if (!hasSelectedLeads) {
     return null;
   }
@@ -37,6 +39,12 @@ export function LeadActionsPresenter({
         className="h-9 px-4 rounded-lg border border-[#e2e6f0] bg-white text-sm hover:bg-[#f4f6fb] transition-all duration-150 flex items-center gap-2 cursor-pointer"
       >
         <UserPlus size={16} /> Assign
+      </button>
+      <button
+        onClick={onTransferClick}
+        className="h-9 px-4 rounded-lg border border-[#e2e6f0] bg-white text-sm hover:bg-[#f4f6fb] transition-all duration-150 flex items-center gap-2 cursor-pointer"
+      >
+        <ArrowRightLeft size={16} /> Transfer
       </button>
       <button
         onClick={onAddTagClick}

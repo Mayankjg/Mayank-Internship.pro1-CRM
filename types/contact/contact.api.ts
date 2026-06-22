@@ -11,9 +11,9 @@ export interface ContactData {
   organization_id:  string;
   assigned_to:      string | null;       // UUID of assigned user
   assigned_to_name: string | null;       // denormalised — embedded by server
-  first_name:       string;
-  last_name:        string;
-  full_name:        string;              // server-computed first + last
+  first_name:       string | null;
+  last_name:        string | null;
+  full_name:        string | null;              // server-computed first + last
   email:            string | null;
   phone:            string | null;
   mobile:           string | null;
@@ -23,6 +23,13 @@ export interface ContactData {
   source:           string | null;
   linkedin_url:     string | null;
   address:          string | null;
+  address_line1:    string | null;
+  address_line2:    string | null;
+  city:             string | null;
+  state:            string | null;
+  postal_code:      string | null;
+  country:          string | null;
+  country_code:     string | null;
   notes:            string | null;
   meta:             Record<string, unknown> | null;
   is_active:        0 | 1;

@@ -1,9 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ZodError, type ZodType } from "zod";
 import { toast } from "sonner";
-import { roleService, type CreateRolePayload } from "@/services/role-service";
+import { roleService, type CreateRolePayload, type UpdateRolePayload } from "@/services/role-service";
+import { createRolePayloadSchema, updateRolePayloadSchema } from "@/types";
 import { getUserFriendlyError } from "@/lib/errors";
 
-export type { CreateRolePayload };
+export type { CreateRolePayload, UpdateRolePayload };
 
 /* =========================
    Query Keys
@@ -29,6 +31,25 @@ function toApiError(message: string | undefined, fallback: string): Error {
     data: { success: false, message: message ?? fallback },
   };
   return error;
+}
+
+function formatZodError(error: ZodError): string {
+  const issue = error.issues[0];
+  if (!issue) return "Invalid role payload";
+
+  const path = issue.path.length > 0 ? `${issue.path.join(".")}: ` : "";
+  return `${path}${issue.message}`;
+}
+
+function validateRolePayload<T>(schema: ZodType<T>, payload: unknown): T {
+  try {
+    return schema.parse(payload);
+  } catch (error) {
+    if (error instanceof ZodError) {
+      throw toApiError(formatZodError(error), "Invalid role payload");
+    }
+    throw error;
+  }
 }
 
 /* =========================
@@ -86,7 +107,8 @@ export function useCreateRole(orgId: string) {
 
   const mutation = useMutation({
     mutationFn: async (payload: CreateRolePayload) => {
-      const res = await roleService.create(orgId, payload);
+      const parsedPayload = validateRolePayload(createRolePayloadSchema, payload);
+      const res = await roleService.create(orgId, parsedPayload);
       if (!res.data.success) throw toApiError(res.data.message, "Failed to create role");
       return res.data;
     },
@@ -113,8 +135,9 @@ export function useUpdateRole(orgId: string, roleId: string) {
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
-    mutationFn: async (payload: CreateRolePayload) => {
-      const res = await roleService.update(orgId, roleId, payload);
+    mutationFn: async (payload: UpdateRolePayload) => {
+      const parsedPayload = validateRolePayload(updateRolePayloadSchema, payload);
+      const res = await roleService.update(orgId, roleId, parsedPayload);
       if (!res.data.success) throw toApiError(res.data.message, "Failed to update role");
       return res.data;
     },

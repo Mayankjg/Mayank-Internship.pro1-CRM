@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -11,7 +11,15 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2 } from "lucide-react";
+import { Loader2, Plus, Package, Tag } from "lucide-react";
+import { SearchableCountryCode } from "@/components/ui/searchable-country-code";
+import { COUNTRY_CODES } from "@/config/constants";
+import {
+  formatPhoneForStorage,
+  getDefaultPhoneConfig,
+  parsePhoneNumber,
+  type PhoneConfig,
+} from "@/lib/utils/phone";
 import type {
   ContactFormData,
   ProductFormData,
@@ -44,7 +52,50 @@ export function EditContactDialog({
   initial,
   onSave,
 }: EditContactDialogProps) {
+  const formKey = open
+    ? `${initial.email}-${initial.phone}-${initial.countryCode}-${initial.company}-${initial.website}-${initial.source}`
+    : "closed";
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <EditContactDialogFields
+          key={formKey}
+          initial={initial}
+          onOpenChange={onOpenChange}
+          onSave={onSave}
+        />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function EditContactDialogFields({
+  initial,
+  onOpenChange,
+  onSave,
+}: {
+  initial: ContactFormData;
+  onOpenChange: (open: boolean) => void;
+  onSave: (data: ContactFormData) => void;
+}) {
   const [form, setForm] = useState<ContactFormData>(initial);
+  const initialPhone = (() => {
+    const dialCode = initial.countryCode
+      ? initial.countryCode.startsWith("+")
+        ? initial.countryCode
+        : `+${initial.countryCode}`
+      : "";
+    const fullPhone = initial.phone.startsWith("+")
+      ? initial.phone
+      : dialCode
+        ? `${dialCode}${initial.phone}`
+        : initial.phone;
+
+    return parsePhoneNumber(fullPhone);
+  })();
+  const [phone, setPhone] = useState(initialPhone.phoneNumber);
+  const [phoneConfig, setPhoneConfig] = useState<PhoneConfig>(() => getDefaultPhoneConfig(initialPhone.countryCode));
 
   const field = (key: keyof ContactFormData) => ({
     value: form[key],
@@ -53,13 +104,16 @@ export function EditContactDialog({
   });
 
   function handleSave() {
-    onSave(form);
+    onSave({
+      ...form,
+      phone: formatPhoneForStorage(phone, phoneConfig.dialCode) ?? "",
+      countryCode: phoneConfig.dialCode,
+    });
     onOpenChange(false);
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+    <>
         <DialogHeader>
           <DialogTitle>Edit Contact Info</DialogTitle>
         </DialogHeader>
@@ -70,7 +124,38 @@ export function EditContactDialog({
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="ci-phone">Phone</Label>
-            <Input id="ci-phone" type="tel" placeholder="+91 00000 00000" {...field("phone")} />
+            <div className="flex gap-2">
+              <div className="w-28 flex-shrink-0">
+                <SearchableCountryCode
+                  options={COUNTRY_CODES}
+                  value={phoneConfig.countryCode}
+                  onValueChange={(id, code) => {
+                    setPhoneConfig({
+                      ...getDefaultPhoneConfig(id),
+                      countryCode: id,
+                      dialCode: code,
+                    });
+                    setPhone("");
+                  }}
+                  className="!h-10 rounded-lg bg-transparent"
+                />
+              </div>
+              <Input
+                id="ci-phone"
+                type="tel"
+                inputMode="numeric"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder={phoneConfig.placeholder}
+                maxLength={phoneConfig.maxLength}
+                className="h-10 flex-1 rounded-lg"
+                onKeyDown={(e) => {
+                  const allowed = /[0-9]/.test(e.key) ||
+                    ["Backspace", "Delete", "Tab", "ArrowLeft", "ArrowRight"].includes(e.key);
+                  if (!allowed) e.preventDefault();
+                }}
+              />
+            </div>
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="ci-company">Company</Label>
@@ -89,12 +174,11 @@ export function EditContactDialog({
           <Button variant="outline" type="button" onClick={() => onOpenChange(false)}>Cancel</Button>
           <Button type="button" onClick={handleSave}>Save changes</Button>
         </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    </>
   );
 }
 
-// ─── Add Product Content ──
+// ─── Add Product Content (used inside PopoverContent in profile-left-column) ──
 
 interface AddProductContentProps {
   onAdd: (data: ProductFormData) => void;
@@ -165,6 +249,7 @@ export function AddProductContent({
     }
   };
 
+  // renderFormOnly = just render the dialog, no list UI
   if (renderFormOnly) {
     return (
       <ProductFormDialogPresenter
@@ -207,20 +292,28 @@ export function AddProductContent({
   }
 
   return (
-    <div className="p-3 space-y-2 bg-white">
-      <Button
-        variant="heroOutline"
-        className="w-full"
-        onClick={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          onFormOpenChange(true);
-          onPopoverClose?.();
-        }}
-      >
-        + Create Product
-      </Button>
-      <ScrollArea className="h-64">
+    <div className="p-3 space-y-3">
+      <div className="flex items-center justify-between">
+        <span className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+          <Package className="h-3.5 w-3.5" />
+          Products
+        </span>
+        <Button
+          type="button"
+          variant="accent"
+          className="gap-1.5 rounded-lg h-7 px-2.5 text-xs"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            onFormOpenChange(true);
+            onPopoverClose?.();
+          }}
+        >
+          <Plus className="h-3.5 w-3.5" />
+          Create Product
+        </Button>
+      </div>
+      <ScrollArea className="h-56">
         {isLoading ? (
           <div className="flex items-center justify-center h-32 gap-2 text-sm text-muted-foreground">
             <Loader2 className="w-4 h-4 animate-spin" />
@@ -231,15 +324,15 @@ export function AddProductContent({
             No products available
           </div>
         ) : (
-          <div className="space-y-0.5 pr-2">
+          <div className="grid gap-2 pr-2">
             {products.map((product) => (
               <button
                 key={product.id}
                 type="button"
                 onClick={() => onAdd({ name: product.name, price: String(product.price), notes: "", product_id: product.id })}
-                className="w-full text-left px-3 py-2 rounded-md hover:bg-muted dark:hover:bg-slate-700 transition-colors border-b border-border last:border-b-0"
+                className="w-full text-left px-3 py-2.5 rounded-lg border border-border hover:border-primary/40 hover:bg-primary/5 transition-colors"
               >
-                <div className="font-medium text-sm text-foreground dark:text-slate-50">
+                <div className="font-medium text-sm text-foreground">
                   {product.name}
                 </div>
               </button>
@@ -247,12 +340,101 @@ export function AddProductContent({
           </div>
         )}
       </ScrollArea>
-      <div className="text-xs text-muted-foreground dark:text-slate-400 border-t border-border dark:border-slate-700 pt-2">
-        Click a product to add it to this deal
-      </div>
     </div>
   );
 }
+
+// ─── Add Task ─────────────────────────────────────────────────────────────────
+
+interface AddTaskDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onAdd: (data: TaskFormData) => void;
+  teamMembers?: { id: string; name: string }[];
+}
+
+export function AddTaskDialog({ open, onOpenChange, onAdd, teamMembers = [] }: AddTaskDialogProps) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <AddTaskDialogFields
+          key={open ? "open" : "closed"}
+          onOpenChange={onOpenChange}
+          onAdd={onAdd}
+          teamMembers={teamMembers}
+        />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function AddTaskDialogFields({
+  onOpenChange,
+  onAdd,
+  teamMembers,
+}: {
+  onOpenChange: (open: boolean) => void;
+  onAdd: (data: TaskFormData) => void;
+  teamMembers: { id: string; name: string }[];
+}) {
+  const defaultForm: TaskFormData = { name: "Follow-up call", due: "", description: "", priority: "medium", assigned_to: "" };
+  const [form, setForm] = useState<TaskFormData>(defaultForm);
+
+  return (
+    <>
+      <DialogHeader><DialogTitle>Add Task</DialogTitle></DialogHeader>
+      <div className="grid gap-4 py-2">
+        <div className="grid gap-1.5">
+          <Label>Task name <span className="text-destructive">*</span></Label>
+          <Input placeholder="e.g. Follow-up call" value={form.name} onChange={(e) => setForm(p => ({ ...p, name: e.target.value }))} />
+        </div>
+        <div className="grid gap-1.5">
+          <Label>Description</Label>
+          <Input placeholder="Additional details..." value={form.description || ""} onChange={(e) => setForm(p => ({ ...p, description: e.target.value }))} />
+        </div>
+        <div className="grid gap-1.5">
+          <Label>Due date</Label>
+          <Input type="date" value={form.due} onChange={(e) => setForm(p => ({ ...p, due: e.target.value }))} />
+        </div>
+        <div className="grid gap-1.5">
+          <Label>Priority</Label>
+          <select
+            className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            value={form.priority || "medium"}
+            onChange={(e) => setForm(p => ({ ...p, priority: e.target.value }))}
+          >
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+          </select>
+        </div>
+        {teamMembers.length > 0 && (
+          <div className="grid gap-1.5">
+            <Label>Assign to</Label>
+            <select
+              className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              value={form.assigned_to || ""}
+              onChange={(e) => setForm(p => ({ ...p, assigned_to: e.target.value }))}
+            >
+              <option value="">Unassigned</option>
+              {teamMembers.map((member) => (
+                <option key={member.id} value={member.id}>
+                  {member.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+      </div>
+      <DialogFooter>
+        <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+        <Button onClick={() => { if (form.name.trim()) { onAdd(form); onOpenChange(false); } }} disabled={!form.name.trim()}>Add task</Button>
+      </DialogFooter>
+    </>
+  );
+}
+
+// ─── Change Pipeline Content (used inside PopoverContent in profile-left-column) ──
 
 interface ChangePipelineContentProps {
   currentStage: string;
@@ -300,85 +482,10 @@ export function ChangePipelineContent({
   );
 }
 
-// ─── Add Task ─────────────────────────────────────────────────────────────────
-
-interface AddTaskDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  onAdd: (data: TaskFormData) => void;
-  teamMembers?: { id: string; name: string }[];
-}
-
-export function AddTaskDialog({ open, onOpenChange, onAdd, teamMembers = [] }: AddTaskDialogProps) {
-  const defaultForm: TaskFormData = { name: "Follow-up call", due: "", description: "", priority: "medium", assigned_to: "" };
-  const [form, setForm] = useState<TaskFormData>(defaultForm);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (open) setForm(defaultForm);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader><DialogTitle>Add Task</DialogTitle></DialogHeader>
-        <div className="grid gap-4 py-2">
-          <div className="grid gap-1.5">
-            <Label>Task name <span className="text-destructive">*</span></Label>
-            <Input placeholder="e.g. Follow-up call" value={form.name} onChange={(e) => setForm(p => ({ ...p, name: e.target.value }))} />
-          </div>
-          <div className="grid gap-1.5">
-            <Label>Description</Label>
-            <Input placeholder="Additional details..." value={form.description || ""} onChange={(e) => setForm(p => ({ ...p, description: e.target.value }))} />
-          </div>
-          <div className="grid gap-1.5">
-            <Label>Due date</Label>
-            <Input type="date" value={form.due} onChange={(e) => setForm(p => ({ ...p, due: e.target.value }))} />
-          </div>
-          <div className="grid gap-1.5">
-            <Label>Priority</Label>
-            <select
-              className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-              value={form.priority || "medium"}
-              onChange={(e) => setForm(p => ({ ...p, priority: e.target.value }))}
-            >
-              <option value="low">Low</option>
-              <option value="medium">Medium</option>
-              <option value="high">High</option>
-            </select>
-          </div>
-          {teamMembers.length > 0 && (
-            <div className="grid gap-1.5">
-              <Label>Assign to</Label>
-              <select
-                className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                value={form.assigned_to || ""}
-                onChange={(e) => setForm(p => ({ ...p, assigned_to: e.target.value }))}
-              >
-                <option value="">Unassigned</option>
-                {teamMembers.map((member) => (
-                  <option key={member.id} value={member.id}>
-                    {member.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={() => { if (form.name.trim()) { onAdd(form); setForm(defaultForm); onOpenChange(false); } }} disabled={!form.name.trim()}>Add task</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-// ─── Add Tag Content ──────
+// ─── Add Tag Content (used inside PopoverContent in profile-left-column) ──────
 
 interface AddTagContentProps {
-  onAdd: (tagId: string, tagName: string) => void;
+  onAdd: (tagId: string, tagName: string) => void; // Pass both ID and name
   isFormOpen: boolean;
   onFormOpenChange: (val: boolean) => void;
   renderFormOnly?: boolean;
@@ -437,19 +544,27 @@ export function AddTagContent({
   }
 
   return (
-    <div className="p-3 space-y-2 bg-white">
-      <Button
-        variant="heroOutline"
-        className="w-full"
-        onClick={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          onFormOpenChange(true);
-          onPopoverClose?.();
-        }}
-      >
-        + Create Tag
-      </Button>
+    <div className="p-3 space-y-3">
+      <div className="flex items-center justify-between">
+        <span className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+          <Tag className="h-3.5 w-3.5" />
+          Tags
+        </span>
+        <Button
+          type="button"
+          variant="accent"
+          className="gap-1.5 rounded-lg h-7 px-2.5 text-xs"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            onFormOpenChange(true);
+            onPopoverClose?.();
+          }}
+        >
+          <Plus className="h-3.5 w-3.5" />
+          Create Tag
+        </Button>
+      </div>
       <ScrollArea className="h-56">
         {isLoading ? (
           <div className="flex items-center justify-center h-24 gap-2 text-sm text-muted-foreground">
@@ -461,13 +576,13 @@ export function AddTagContent({
             No tags available
           </div>
         ) : (
-          <div className="space-y-0.5 pr-2">
+          <div className="grid gap-2 pr-2">
             {tags.map((tag) => (
               <button
                 key={tag.id}
                 type="button"
                 onClick={() => onAdd(tag.id, tag.name)}
-                className="w-full text-left px-3 py-2 rounded-md hover:bg-muted dark:hover:bg-slate-700 transition-colors border-b border-border last:border-b-0"
+                className="w-full text-left px-3 py-2.5 rounded-lg border border-border hover:border-primary/40 hover:bg-primary/5 transition-colors"
               >
                 <div className="flex items-center gap-2">
                   {tag.color && (
@@ -476,7 +591,7 @@ export function AddTagContent({
                       style={{ backgroundColor: tag.color }}
                     />
                   )}
-                  <span className="font-medium text-sm text-foreground dark:text-slate-50">
+                  <span className="font-medium text-sm text-foreground">
                     {tag.name}
                   </span>
                 </div>
@@ -485,9 +600,6 @@ export function AddTagContent({
           </div>
         )}
       </ScrollArea>
-      <div className="text-xs text-muted-foreground dark:text-slate-400 border-t border-border dark:border-slate-700 pt-2">
-        Click a tag to add it to this deal
-      </div>
     </div>
   );
 }
@@ -505,18 +617,9 @@ interface EditReminderDialogProps {
 
 export function EditReminderDialog({ open, onOpenChange, initial, onSave, teamMembers = [], isAdding = false }: EditReminderDialogProps) {
   const currentUser = useAuthStore((state) => state.user);
-  const [form, setForm] = useState(initial);
-  
-  useEffect(() => {
-    if (open) {
-      if (isAdding && currentUser) {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setForm({ ...initial, assigned_to: currentUser.id });
-      } else {
-        setForm(initial);
-      }
-    }
-  }, [open, initial, isAdding, currentUser]);
+  const [form, setForm] = useState<ReminderFormData>(() =>
+    isAdding && currentUser ? { ...initial, assigned_to: currentUser.id } : initial
+  );
   
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -535,6 +638,7 @@ export function EditReminderDialog({ open, onOpenChange, initial, onSave, teamMe
             <Label>Date & Time <span className="text-destructive">*</span></Label>
             <Input type="datetime-local" value={form.date} onChange={e => setForm(p => ({ ...p, date: e.target.value }))} />
           </div>
+          {/* Show who is adding — read-only, auto-assigned to current user */}
           <div className="grid gap-1.5">
             <Label>{isAdding ? 'Added by' : 'Assigned to'}</Label>
             <div className="flex items-center gap-2 h-9 px-3 rounded-md border border-input bg-muted/40 text-sm text-foreground">
@@ -557,3 +661,4 @@ export function EditReminderDialog({ open, onOpenChange, initial, onSave, teamMe
     </Dialog>
   );
 }
+
