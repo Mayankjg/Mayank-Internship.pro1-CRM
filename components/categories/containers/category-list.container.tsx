@@ -216,9 +216,7 @@ export function CategoryListContainer() {
         isOpen={isDeleteOpen}
         onOpenChange={setIsDeleteOpen}
         onConfirm={handleConfirmDelete}
-        isDeleting={deleteCategory.isPending}
       />
     </div>
   );
 }
-

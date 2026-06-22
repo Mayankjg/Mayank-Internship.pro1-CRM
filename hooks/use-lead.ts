@@ -8,6 +8,8 @@ import {
   type UpdateLeadPayload,
   type ChangeLeadStatusPayload,
   type VoidLeadPayload,
+  type TransferLeadPayload,
+  type BulkTransferLeadPayload,
   type BulkLeadPayload,
   type CreateLeadNotePayload,
   type CreateLeadReminderPayload,
@@ -30,6 +32,8 @@ import {
   updateLeadPayloadSchema,
   changeLeadStatusPayloadSchema,
   voidLeadPayloadSchema,
+  transferLeadPayloadSchema,
+  bulkTransferLeadPayloadSchema,
   createLeadNotePayloadSchema,
   createLeadReminderPayloadSchema,
   createLeadTaskPayloadSchema,
@@ -45,6 +49,8 @@ export {
   type UpdateLeadPayload,
   type ChangeLeadStatusPayload,
   type VoidLeadPayload,
+  type TransferLeadPayload,
+  type BulkTransferLeadPayload,
   type BulkLeadPayload,
   type CreateLeadNotePayload,
   type CreateLeadReminderPayload,
@@ -156,6 +162,85 @@ export function useLead(orgId: string, id: string) {
    GET /v1/organizations/:orgId/leads/:id/activities
 ========================= */
 
+/* =========================
+   useTransferLead
+   PATCH /v1/organizations/:orgId/leads/:leadId/transfer
+========================= */
+
+export function useTransferLead(orgId: string) {
+  const queryClient = useQueryClient();
+
+  const mutation = useMutation({
+    mutationFn: async ({
+      leadId,
+      payload,
+    }: {
+      leadId:  string;
+      payload: TransferLeadPayload;
+    }) => {
+      const parsedPayload = validateLeadPayload(transferLeadPayloadSchema, payload);
+      const res = await leadService.transfer(orgId, leadId, parsedPayload);
+      if (!res.data.success) {
+        throw toLeadApiError(res.data.message, "Failed to transfer lead");
+      }
+      return res.data;
+    },
+    onSuccess: (response, variables) => {
+      queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, variables.leadId) });
+      queryClient.invalidateQueries({ queryKey: leadKeys.activities(orgId, variables.leadId) });
+      queryClient.invalidateQueries({ queryKey: leadKeys.lists(orgId) });
+      toast.success(response.message ?? "Lead transferred successfully.");
+    },
+    onError: (error) => {
+      toast.error(getUserFriendlyError(error, "transferLead"));
+    },
+  });
+
+  return {
+    ...mutation,
+    transferredLead: mutation.data?.data?.lead
+      ? toUILeadWithProducts(mutation.data.data.lead)
+      : null,
+    isTransferring: mutation.isPending,
+  };
+}
+
+/* =========================
+   useBulkTransferLeads
+   POST /v1/organizations/:orgId/leads/transfer
+========================= */
+
+export function useBulkTransferLeads(orgId: string) {
+  const queryClient = useQueryClient();
+
+  const mutation = useMutation({
+    mutationFn: async (payload: BulkTransferLeadPayload) => {
+      const parsedPayload = validateLeadPayload(bulkTransferLeadPayloadSchema, payload);
+      const res = await leadService.bulkTransfer(orgId, parsedPayload);
+      if (!res.data.success) {
+        throw toLeadApiError(res.data.message, "Bulk transfer failed");
+      }
+      return res.data;
+    },
+    onSuccess: (response) => {
+      queryClient.invalidateQueries({ queryKey: leadKeys.lists(orgId) });
+      const d = response.data;
+      toast.success(
+        response.message ??
+        `Transfer completed: ${d.success_count} succeeded, ${d.failed_count} failed.`
+      );
+    },
+    onError: (error) => {
+      toast.error(getUserFriendlyError(error, "bulkTransferLeads"));
+    },
+  });
+
+  return {
+    ...mutation,
+    bulkTransferResult: mutation.data?.data ?? null,
+    isTransferring: mutation.isPending,
+  };
+}
 export function useLeadActivities(orgId: string, id: string) {
   return useQuery({
     queryKey: leadKeys.activities(orgId, id),

@@ -83,7 +83,7 @@ export function AuthBrandingPanel() {
                     >
                         <div className="relative h-12 shrink-0">
                             <Image
-                                src="/Foodchow CRM Logo.png"
+                                src="/Foodchow CRM Logo.svg"
                                 alt="FoodChow Sales CRM"
                                 width={180}
                                 height={48}

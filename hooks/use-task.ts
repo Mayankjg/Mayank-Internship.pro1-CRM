@@ -8,6 +8,7 @@ import {
 } from "@/services/task-service";
 import { getUserFriendlyError } from "@/lib/errors";
 import { leadKeys } from "@/hooks/use-lead";
+import { toUITask } from "@/types";
 
 export { type ListTasksParams, type CreateTaskPayload, type UpdateTaskPayload };
 
@@ -23,16 +24,15 @@ export const taskKeys = {
 
 function toTaskApiError(message: string | undefined, fallback: string): Error {
   const error = new Error(message ?? fallback) as Error & {
-    response: { status: number; data: { success: false; message: string | undefined } };
+    response: { status: number; data: { success: false; message: string } };
   };
-  error.response = { status: 400, data: { success: false, message } };
+  error.response = { status: 400, data: { success: false, message: message ?? fallback } };
   return error;
 }
 
 /* =========================
    useTasks
    GET /v1/organizations/:orgId/tasks
-   Returns all tasks across the org — used for "My Tasks" dashboard view.
 ========================= */
 
 export function useTasks(orgId: string, params?: ListTasksParams) {
@@ -42,14 +42,12 @@ export function useTasks(orgId: string, params?: ListTasksParams) {
     enabled:  !!orgId,
     select:   (response) => {
       if (!response.success || !response.data?.tasks) {
-        return { tasks: [], total: 0, page: 1, limit: 20, total_pages: 1 };
+        return { tasks: [], pagination: null, tab_counts: null };
       }
       return {
-        tasks:       response.data.tasks,
-        total:       response.data.total,
-        page:        response.data.page,
-        limit:       response.data.limit,
-        total_pages: response.data.total_pages,
+        tasks:      response.data.tasks.map(toUITask),
+        pagination: response.data.pagination,
+        tab_counts: response.data.tab_counts,
       };
     },
   });
@@ -67,7 +65,7 @@ export function useTask(orgId: string, taskId: string) {
     enabled:  !!orgId && !!taskId,
     select:   (response) => {
       if (!response.success || !response.data?.task) return null;
-      return response.data.task;
+      return toUITask(response.data.task);
     },
   });
 }
@@ -75,7 +73,6 @@ export function useTask(orgId: string, taskId: string) {
 /* =========================
    useCreateTask
    POST /v1/organizations/:orgId/tasks
-   Pass leadId to also invalidate the lead detail cache.
 ========================= */
 
 export function useCreateTask(orgId: string) {
@@ -112,7 +109,6 @@ export function useCreateTask(orgId: string) {
 /* =========================
    useUpdateTask
    PATCH /v1/organizations/:orgId/tasks/:taskId
-   Pass leadId to also invalidate the lead detail cache.
 ========================= */
 
 export function useUpdateTask(orgId: string) {
@@ -157,7 +153,6 @@ export function useUpdateTask(orgId: string) {
 /* =========================
    useMarkTaskDone
    PATCH /v1/organizations/:orgId/tasks/:taskId/done
-   No request body.
 ========================= */
 
 export function useMarkTaskDone(orgId: string) {
@@ -181,6 +176,7 @@ export function useMarkTaskDone(orgId: string) {
 
     onSuccess: (response, variables) => {
       queryClient.invalidateQueries({ queryKey: taskKeys.lists(orgId) });
+      queryClient.invalidateQueries({ queryKey: taskKeys.detail(orgId, variables.taskId) });
       queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, variables.leadId) });
       toast.success(response.message ?? "Task marked as done.");
     },
@@ -199,7 +195,6 @@ export function useMarkTaskDone(orgId: string) {
 /* =========================
    useReopenTask
    PATCH /v1/organizations/:orgId/tasks/:taskId/reopen
-   No request body.
 ========================= */
 
 export function useReopenTask(orgId: string) {
@@ -223,6 +218,7 @@ export function useReopenTask(orgId: string) {
 
     onSuccess: (response, variables) => {
       queryClient.invalidateQueries({ queryKey: taskKeys.lists(orgId) });
+      queryClient.invalidateQueries({ queryKey: taskKeys.detail(orgId, variables.taskId) });
       queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, variables.leadId) });
       toast.success(response.message ?? "Task reopened successfully.");
     },
@@ -264,6 +260,7 @@ export function useDeleteTask(orgId: string) {
 
     onSuccess: (response, variables) => {
       queryClient.invalidateQueries({ queryKey: taskKeys.lists(orgId) });
+      queryClient.invalidateQueries({ queryKey: taskKeys.detail(orgId, variables.taskId) });
       queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, variables.leadId) });
       toast.success(response.message ?? "Task deleted successfully.");
     },

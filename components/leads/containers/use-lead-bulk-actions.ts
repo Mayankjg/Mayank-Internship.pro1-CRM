@@ -2,20 +2,23 @@ import { toast } from "sonner";
 import { useLeadStore } from "@/stores/lead-store";
 import type { UILeadListItem } from "@/types";
 import type { LeadStatus } from "@/types/lead/lead.constants";
-import type { useBulkLeadAction } from "@/hooks/use-lead";
+import type { useBulkLeadAction, useBulkTransferLeads } from "@/hooks/use-lead";
 
 type BulkLeadActionMutation = ReturnType<typeof useBulkLeadAction>;
+type BulkTransferLeadsMutation = ReturnType<typeof useBulkTransferLeads>;
 
 interface UseLeadBulkActionsOptions {
   filteredLeads: UILeadListItem[];
   hasSelectedLeads: boolean;
   bulkLeadAction: BulkLeadActionMutation;
+  bulkTransferLeads: BulkTransferLeadsMutation;
 }
 
 export function useLeadBulkActions({
   filteredLeads,
   hasSelectedLeads,
   bulkLeadAction,
+  bulkTransferLeads,
 }: UseLeadBulkActionsOptions) {
   const {
     selectedRows,
@@ -70,24 +73,42 @@ export function useLeadBulkActions({
     setIsBulkVoidOpen(true);
   };
 
-  const handleBulkAssign = async (
-    memberId: string | null,
-    context?: { transfer_reason?: string; transfer_note?: string }
-  ) => {
+  const handleBulkAssign = async (memberId: string | null) => {
     const leadIds = getSelectedLeadIds();
     try {
       await bulkLeadAction.mutateAsync({
         lead_ids: leadIds,
         action: "assign",
         assigned_to: memberId,
-        ...(context?.transfer_reason ? { transfer_reason: context.transfer_reason } : {}),
-        ...(context?.transfer_note ? { transfer_note: context.transfer_note } : {}),
       });
       setIsBulkAssignOpen(false);
-      setIsBulkTransferOpen(false);
       setSelectAll(false);
     } catch (error) {
       console.error("Failed to bulk assign leads:", error);
+    }
+  };
+
+  const handleBulkTransfer = async (
+    memberId: string | null,
+    context?: { transfer_reason?: string; transfer_note?: string }
+  ) => {
+    if (!memberId) {
+      toast.error("Please select a transfer owner");
+      return;
+    }
+
+    const leadIds = getSelectedLeadIds();
+    try {
+      await bulkTransferLeads.mutateAsync({
+        lead_ids: leadIds,
+        assigned_to: memberId,
+        ...(context?.transfer_reason ? { transfer_reason: context.transfer_reason } : {}),
+        ...(context?.transfer_note ? { transfer_note: context.transfer_note } : {}),
+      });
+      setIsBulkTransferOpen(false);
+      setSelectAll(false);
+    } catch (error) {
+      console.error("Failed to bulk transfer leads:", error);
     }
   };
 
@@ -173,10 +194,11 @@ export function useLeadBulkActions({
     handleBulkSetFollowUpClick,
     handleBulkVoidClick,
     handleBulkAssign,
+    handleBulkTransfer,
     handleBulkChangeStage,
     handleBulkAddTag,
     handleBulkSetFollowUp,
     handleBulkVoid,
-    isProcessing: bulkLeadAction.isProcessing,
+    isProcessing: bulkLeadAction.isProcessing || bulkTransferLeads.isTransferring,
   };
 }

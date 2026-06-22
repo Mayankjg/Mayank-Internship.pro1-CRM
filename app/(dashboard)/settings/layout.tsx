@@ -6,6 +6,8 @@ import { usePathname } from "next/navigation";
 import { ChevronDown, ChevronRight, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SETTINGS_NAV_ITEMS, SETTINGS_NAV_SECTIONS } from "@/lib/navigation/settings-nav";
+import { useCurrentPermissions } from "@/hooks/use-current-permissions";
+import { filterPermissionedSections } from "@/lib/permissions";
 import { Input } from "@/components/ui/input";
 
 interface BreadcrumbItem {
@@ -54,14 +56,16 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
     const pathname = usePathname() ?? "/settings";
     const [settingsSearch, setSettingsSearch] = useState("");
     const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>({});
+    const { permissionKeys, hasFullAccess } = useCurrentPermissions();
 
     const filteredSections = useMemo(() => {
         const search = settingsSearch.trim().toLowerCase();
+        const visibleSections = filterPermissionedSections(SETTINGS_NAV_SECTIONS, permissionKeys, hasFullAccess);
         if (!search) {
-            return SETTINGS_NAV_SECTIONS;
+            return visibleSections;
         }
 
-        return SETTINGS_NAV_SECTIONS
+        return visibleSections
             .map((section) => ({
                 ...section,
                 items: section.items.filter((item) => {
@@ -70,7 +74,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
                 }),
             }))
             .filter((section) => section.items.length > 0);
-    }, [settingsSearch]);
+    }, [hasFullAccess, permissionKeys, settingsSearch]);
 
     const breadcrumbItems = useMemo<BreadcrumbItem[]>(() => {
         const segments = pathname.split("/").filter(Boolean);
@@ -186,3 +190,4 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
         </div>
     );
 }
+

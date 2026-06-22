@@ -7,7 +7,6 @@ export type {
   InviteEmailItem,
   ListInviteCodesData,
   ListEmailInvitesData,
-  SendEmailInviteTeam,
   SendEmailInviteData,
   CreateInviteCodeData,
   JoinByCodeData,

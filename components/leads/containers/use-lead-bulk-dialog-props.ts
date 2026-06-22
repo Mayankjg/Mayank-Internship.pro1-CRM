@@ -11,6 +11,7 @@ interface UseLeadBulkDialogPropsOptions {
   tagOptions: BulkTagDialogPresenterProps["tagOptions"];
   selectedCount: number;
   onAssign: BulkAssignDialogPresenterProps["onAssign"];
+  onTransfer: BulkTransferDialogPresenterProps["onTransfer"];
   onChangeStage: BulkStageDialogPresenterProps["onChangeStage"];
   onAddTag: BulkTagDialogPresenterProps["onAddTag"];
   onSetFollowUp: BulkFollowUpDialogPresenterProps["onSetFollowUp"];
@@ -23,6 +24,7 @@ export function useLeadBulkDialogProps({
   tagOptions,
   selectedCount,
   onAssign,
+  onTransfer,
   onChangeStage,
   onAddTag,
   onSetFollowUp,
@@ -60,7 +62,7 @@ export function useLeadBulkDialogProps({
       onOpenChange: setIsBulkTransferOpen,
       teamMembers,
       selectedCount,
-      onTransfer: onAssign,
+      onTransfer,
       isTransferring: isProcessing,
     },
     stageDialogProps: {

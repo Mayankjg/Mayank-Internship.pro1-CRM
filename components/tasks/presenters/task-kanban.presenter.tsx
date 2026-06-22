@@ -628,7 +628,7 @@ function KanbanCard({
         </div>
       </div>
 
-      {task.lead_id && task.lead_title && (
+      {task.lead_id && (task.contact_name || task.lead_title) && (
         <div className="flex flex-col gap-1 text-xs text-slate-500 mt-2 border-t border-slate-100 pt-2" onPointerDown={(e) => e.stopPropagation()}>
           <div className="flex justify-between items-center">
             <span>Related To</span>
@@ -636,7 +636,7 @@ function KanbanCard({
               href={`/leads/${task.lead_id}`}
               className="font-semibold text-primary hover:underline flex items-center gap-0.5"
             >
-              {task.lead_title}
+              {task.contact_name || task.lead_title}
               <ExternalLink size={10} className="text-slate-400" />
             </Link>
           </div>
@@ -695,11 +695,11 @@ function KanbanCardOverlay({ task }: { task: TaskData }) {
         </div>
       </div>
 
-      {task.lead_id && task.lead_title && (
+      {task.lead_id && (task.contact_name || task.lead_title) && (
         <div className="flex flex-col gap-1 text-xs text-slate-500 mt-2 border-t border-slate-100 pt-2">
           <div className="flex justify-between items-center">
             <span>Related To</span>
-            <span className="font-semibold text-primary">{task.lead_title}</span>
+            <span className="font-semibold text-primary">{task.contact_name || task.lead_title}</span>
           </div>
         </div>
       )}

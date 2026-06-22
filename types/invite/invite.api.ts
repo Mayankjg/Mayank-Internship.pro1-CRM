@@ -71,20 +71,11 @@ export interface ListEmailInvitesData {
 }
 
 // ─── POST /v1/organizations/:orgId/invite/email → data ───────────────────────
-
-export interface SendEmailInviteTeam {
-  id:   string;
-  name: string;
-}
+// Confirmed response: { email, expires_at } — no token returned
 
 export interface SendEmailInviteData {
   email:      string;
-  team:       SendEmailInviteTeam;
-  reports_to: string;           // user ID of the manager this invitee reports to
   expires_at: string;           // ISO date string
-  mail:       { message_id: string };
-  token:      string;           // raw invite token
-  accept_url: string;           // full join URL with token
 }
 
 // ─── POST /v1/organizations/:orgId/invite/code → data ────────────────────────

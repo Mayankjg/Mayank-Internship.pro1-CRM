@@ -36,6 +36,8 @@ export function LeadListContainer() {
     restoreLead,
     deleteLead,
     bulkLeadAction,
+    transferLead,
+    bulkTransferLeads,
   } = useLeadListMutations({ orgId });
 
   const {
@@ -71,6 +73,7 @@ export function LeadListContainer() {
     handleDeleteForever,
   } = useLeadRowActions({
     updateLead,
+    transferLead,
     voidLead,
     restoreLead,
     deleteLead,
@@ -124,6 +127,7 @@ export function LeadListContainer() {
     handleBulkSetFollowUpClick,
     handleBulkVoidClick,
     handleBulkAssign,
+    handleBulkTransfer,
     handleBulkChangeStage,
     handleBulkAddTag,
     handleBulkSetFollowUp,
@@ -133,6 +137,7 @@ export function LeadListContainer() {
     filteredLeads,
     hasSelectedLeads,
     bulkLeadAction,
+    bulkTransferLeads,
   });
 
   const {
@@ -147,6 +152,7 @@ export function LeadListContainer() {
     tagOptions,
     selectedCount,
     onAssign: handleBulkAssign,
+    onTransfer: handleBulkTransfer,
     onChangeStage: handleBulkChangeStage,
     onAddTag: handleBulkAddTag,
     onSetFollowUp: handleBulkSetFollowUp,
@@ -201,7 +207,7 @@ export function LeadListContainer() {
     isRestoring: restoreLead.isRestoring,
     isDeleting: deleteLead.isDeleting,
     teamMembers,
-    isAssigning: updateLead.isUpdating,
+    isAssigning: updateLead.isUpdating || transferLead.isTransferring,
     onAddClick: handleAddLeadClick,
     currentPage,
     totalPages,

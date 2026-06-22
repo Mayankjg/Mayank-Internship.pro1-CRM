@@ -3,8 +3,13 @@
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { SETTINGS_NAV_SECTIONS } from "@/lib/navigation/settings-nav";
+import { useCurrentPermissions } from "@/hooks/use-current-permissions";
+import { filterPermissionedSections } from "@/lib/permissions";
 
 export default function SettingsPage() {
+    const { permissionKeys, hasFullAccess } = useCurrentPermissions();
+    const visibleSections = filterPermissionedSections(SETTINGS_NAV_SECTIONS, permissionKeys, hasFullAccess);
+
     return (
         <div className="space-y-6">
             <div>
@@ -14,7 +19,7 @@ export default function SettingsPage() {
                 </p>
             </div>
 
-            {SETTINGS_NAV_SECTIONS.map((section) => (
+            {visibleSections.map((section) => (
                 <section key={section.label} className="space-y-3">
                     <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-500">{section.label}</h2>
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

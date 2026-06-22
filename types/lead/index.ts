@@ -48,6 +48,8 @@ export type {
   UpdateLeadPayload,
   ChangeLeadStatusPayload,
   VoidLeadPayload,
+  TransferLeadPayload,
+  BulkTransferLeadPayload,
   CreateLeadNotePayload,
   CreateLeadReminderPayload,
   CreateLeadTaskPayload,

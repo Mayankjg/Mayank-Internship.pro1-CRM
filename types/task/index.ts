@@ -2,6 +2,7 @@ export * from "./task.constants";
 
 export type {
   TaskData,
+  TaskTabCounts,
   ListTasksData,
   GetTaskData,
   CreateTaskData,
@@ -18,3 +19,4 @@ export type {
 } from "./task.payload";
 
 export type { UITask } from "./task.ui";
+export { toUITask } from "./task.ui";

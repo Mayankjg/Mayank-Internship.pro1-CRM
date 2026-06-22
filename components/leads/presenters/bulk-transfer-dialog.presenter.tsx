@@ -91,7 +91,7 @@ export function BulkTransferDialogPresenter({
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] w-full max-w-5xl overflow-y-auto">
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <ArrowRightLeft className="h-5 w-5" />
@@ -137,13 +137,6 @@ export function BulkTransferDialogPresenter({
               </div>
 
               <div className="space-y-2 max-h-64 overflow-y-auto">
-                <TransferOption
-                  title="Unassigned"
-                  subtitle="Remove assignment from selected leads"
-                  initials="U"
-                  selected={selectedMember === null}
-                  onClick={() => setSelectedMember(null)}
-                />
 
                 {filteredMembers.map((member) => (
                   <TransferOption
@@ -171,14 +164,14 @@ export function BulkTransferDialogPresenter({
               <div className="mt-3 rounded-lg border border-border bg-white p-3">
                 <div className="flex items-start gap-3">
                   <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary/10 text-sm font-semibold text-primary">
-                    {selectedTarget ? getInitials(selectedTarget.name) : selectedMember === null ? "U" : <UserRound className="h-4 w-4" />}
+                    {selectedTarget ? getInitials(selectedTarget.name) : <UserRound className="h-4 w-4" />}
                   </div>
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium text-foreground">
-                      {selectedTarget?.name ?? "Unassigned"}
+                      {selectedTarget?.name ?? "Select a new owner"}
                     </p>
                     <p className="truncate text-xs capitalize text-muted-foreground">
-                      {selectedTarget?.role ?? "New owner"}
+                      {selectedTarget?.role ?? "Transfer target"}
                     </p>
                     {selectedTarget?.teamPath && (
                       <p className="mt-1 text-xs text-muted-foreground">{selectedTarget.teamPath}</p>
@@ -232,7 +225,7 @@ export function BulkTransferDialogPresenter({
           <Button
             type="button"
             onClick={handleTransfer}
-            disabled={isTransferring || (isOtherReason && !note.trim())}
+            disabled={isTransferring || !selectedMember || (isOtherReason && !note.trim())}
           >
             {isTransferring ? "Transferring..." : `Transfer ${selectedCount} Lead${selectedCount === 1 ? "" : "s"}`}
           </Button>

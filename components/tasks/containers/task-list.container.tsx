@@ -56,7 +56,6 @@ export function TaskListContainer() {
   const [activeTab, setActiveTab]         = useState<"All Tasks" | "My Tasks" | "Overdue" | "Today">("All Tasks");
   const [currentPage, setCurrentPage]     = useState(1);
   const [itemsPerPage, setItemsPerPage]   = useState(20);
-  const [sortOrder, setSortOrder]         = useState<"asc" | "desc">("asc");
   const [viewMode, setViewMode]           = useState<"Table" | "Kanban">("Table");
   const [isFormOpen, setIsFormOpen]       = useState(false);
   const [isDeleteOpen, setIsDeleteOpen]   = useState(false);
@@ -96,11 +95,6 @@ export function TaskListContainer() {
       params.due_date_to = today;
     }
 
-    if (viewMode === "Table") {
-      params.sort_by = "due_at";
-      params.sort_order = sortOrder;
-    }
-
     return params;
   }, [
     activeTab,
@@ -114,8 +108,6 @@ export function TaskListContainer() {
     filters.search,
     filters.status,
     itemsPerPage,
-    sortOrder,
-    viewMode,
   ]);
 
   // ── API hooks ────────────────────────────────────────────────────────────────
@@ -149,8 +141,8 @@ export function TaskListContainer() {
 
   const allTasks  = tasksQuery.data?.tasks || [];
   const isLoading = tasksQuery.isLoading;
-  const totalPages = tasksQuery.data?.total_pages ?? 1;
-  const totalItems = tasksQuery.data?.total ?? allTasks.length;
+  const totalPages = tasksQuery.data?.pagination?.total_pages ?? 1;
+  const totalItems = tasksQuery.data?.pagination?.total ?? allTasks.length;
 
   // ── Handlers ─────────────────────────────────────────────────────────────────
 
@@ -169,11 +161,6 @@ export function TaskListContainer() {
       dueDateFrom: "",
       dueDateTo: "",
     });
-    setCurrentPage(1);
-  };
-
-  const handleToggleSort = () => {
-    setSortOrder((prev) => (prev === "asc" ? "desc" : "asc"));
     setCurrentPage(1);
   };
 
@@ -419,8 +406,6 @@ export function TaskListContainer() {
             onDeleteClick={handleDeleteTaskClick}
             onEditClick={handleEditTaskClick}
             onToggleStatus={handleToggleStatus}
-            sortOrder={sortOrder}
-            onToggleSort={handleToggleSort}
             currentPage={currentPage}
             totalPages={totalPages}
             totalItems={totalItems}
@@ -463,9 +448,7 @@ export function TaskListContainer() {
         isOpen={isDeleteOpen}
         onOpenChange={setIsDeleteOpen}
         onConfirm={handleConfirmDeleteTask}
-        isDeleting={deleteTask.isPending}
       />
     </div>
   );
 }
-

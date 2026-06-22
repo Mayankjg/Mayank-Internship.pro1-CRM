@@ -12,6 +12,8 @@ import type {
   AttachLeadTagPayload,
   ChangeLeadStatusPayload,
   VoidLeadPayload,
+  TransferLeadPayload,
+  BulkTransferLeadPayload,
   BulkLeadPayload,
   ListLeadsData,
   GetLeadData,
@@ -43,6 +45,8 @@ export type {
   UpdateLeadPayload,
   ChangeLeadStatusPayload,
   VoidLeadPayload,
+  TransferLeadPayload,
+  BulkTransferLeadPayload,
   BulkLeadPayload,
   CreateLeadNotePayload,
   CreateLeadReminderPayload,
@@ -74,6 +78,8 @@ export type AttachLeadTagResponse      = ApiResponse<AddLeadTagData>;
 export type RemoveLeadProductResponse  = ApiResponse<RemoveLeadProductData>;
 export type RemoveLeadTagResponse      = ApiResponse<RemoveLeadTagData>;
 export type BulkLeadResponse           = ApiResponse<BulkLeadData>;
+export type TransferLeadResponse       = ApiResponse<UpdateLeadData>;
+export type BulkTransferLeadResponse   = ApiResponse<BulkLeadData>;
 
 export const leadService = {
   // GET /v1/organizations/:orgId/leads?page=1&limit=25
@@ -107,6 +113,14 @@ export const leadService = {
   // DELETE /v1/organizations/:orgId/leads/:leadId
   delete: (orgId: string, leadId: string) =>
     api.delete<DeleteLeadResponse>(API_ENDPOINTS.LEADS.DELETE(orgId, leadId)),
+
+  // PATCH /v1/organizations/:orgId/leads/:leadId/transfer
+  transfer: (orgId: string, leadId: string, payload: TransferLeadPayload) =>
+    api.patch<TransferLeadResponse>(API_ENDPOINTS.LEADS.TRANSFER(orgId, leadId), payload),
+
+  // POST /v1/organizations/:orgId/leads/transfer
+  bulkTransfer: (orgId: string, payload: BulkTransferLeadPayload) =>
+    api.post<BulkTransferLeadResponse>(API_ENDPOINTS.LEADS.BULK_TRANSFER(orgId), payload),
 
   // GET /v1/organizations/:orgId/leads/:id/activities
   getActivities: (orgId: string, id: string) =>

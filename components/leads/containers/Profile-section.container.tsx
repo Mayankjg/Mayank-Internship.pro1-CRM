@@ -14,6 +14,7 @@ import {
   useLeadProducts,
   useLeadTags,
   useUpdateLead,
+  useTransferLead,
   useCreateLeadTask,
   useCreateLeadReminder,
   useCreateLeadNote,
@@ -167,6 +168,7 @@ export function ProfileSectionContainer() {
       }
     : null;
   const updateLead       = useUpdateLead(orgId);
+  const transferLead     = useTransferLead(orgId);
   const updateContact    = useUpdateContact(orgId, lead?.contact_id || '');
   const createTask       = useCreateLeadTask(orgId, leadId);
   const createReminder   = useCreateLeadReminder(orgId, leadId);
@@ -214,16 +216,24 @@ export function ProfileSectionContainer() {
   const handleAssigneeChange = async (assigneeId: string | null) => {
     if (!lead) return;
     try {
+      if (assigneeId) {
+        await transferLead.mutateAsync({
+          leadId,
+          payload: { assigned_to: assigneeId },
+        });
+        return;
+      }
+
       await updateLead.mutateAsync({
         id: leadId,
-        payload: { assigned_to: assigneeId ?? undefined },
+        payload: { assigned_to: null },
       });
     } catch (error) {
       console.error('Failed to update lead assignee:', error);
     }
   };
 
-  // ── Task toggle ───────────────────────────────────────────────────────────────
+  // -- Task toggle ───────────────────────────────────────────────────────────────
 
   const toggleTask = async (taskId: string) => {
     if (!lead) return;

@@ -1,25 +1,14 @@
-import type { LucideIcon } from "lucide-react";
 import {
     UserCog,
     ShieldCheck,
-    Trash2,
-    Webhook,
-    Key,
-    ShieldAlert,
-    Phone,
-    Plug,
-    Tag,
 } from "lucide-react";
+import type { PermissionedNavItem, PermissionedNavSection } from "@/lib/permissions";
 
-export interface SettingsNavItem {
-    href: string;
-    label: string;
+export interface SettingsNavItem extends PermissionedNavItem {
     description: string;
-    icon: LucideIcon;
 }
 
-export interface SettingsNavSection {
-    label: string;
+export interface SettingsNavSection extends Omit<PermissionedNavSection, "items"> {
     items: SettingsNavItem[];
 }
 
@@ -32,12 +21,14 @@ export const SETTINGS_NAV_SECTIONS: SettingsNavSection[] = [
                 label: "Team",
                 description: "Manage members, roles, and invitations",
                 icon: UserCog,
+                requiredPermissions: ["team:read", "team:invite", "team:remove"],
             },
             {
                 href: "/settings/roles",
                 label: "Roles",
                 description: "Define role permissions and access levels",
                 icon: ShieldCheck,
+                requiredPermissions: ["roles:read", "roles:write"],
             },
             // {
             //     href: "/settings/tags/access",
@@ -91,3 +82,4 @@ export const SETTINGS_NAV_SECTIONS: SettingsNavSection[] = [
 ];
 
 export const SETTINGS_NAV_ITEMS: SettingsNavItem[] = SETTINGS_NAV_SECTIONS.flatMap((section) => section.items);
+

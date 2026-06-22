@@ -2,18 +2,21 @@ import { useRouter } from "next/navigation";
 import type {
   useDeleteLead,
   useRestoreLead,
+  useTransferLead,
   useUpdateLead,
   useVoidLead,
 } from "@/hooks/use-lead";
 import type { UILeadListItem } from "@/types";
 
 type UpdateLeadMutation = ReturnType<typeof useUpdateLead>;
+type TransferLeadMutation = ReturnType<typeof useTransferLead>;
 type VoidLeadMutation = ReturnType<typeof useVoidLead>;
 type RestoreLeadMutation = ReturnType<typeof useRestoreLead>;
 type DeleteLeadMutation = ReturnType<typeof useDeleteLead>;
 
 interface UseLeadRowActionsOptions {
   updateLead: UpdateLeadMutation;
+  transferLead: TransferLeadMutation;
   voidLead: VoidLeadMutation;
   restoreLead: RestoreLeadMutation;
   deleteLead: DeleteLeadMutation;
@@ -21,6 +24,7 @@ interface UseLeadRowActionsOptions {
 
 export function useLeadRowActions({
   updateLead,
+  transferLead,
   voidLead,
   restoreLead,
   deleteLead,
@@ -40,9 +44,16 @@ export function useLeadRowActions({
   };
 
   const handleAssignLead = async (leadId: string, memberId: string | null): Promise<void> => {
-    await updateLead
-      .mutateAsync({ id: leadId, payload: { assigned_to: memberId } })
-      .catch((error) => console.error("Failed to assign lead:", error));
+    if (!memberId) {
+      await updateLead
+        .mutateAsync({ id: leadId, payload: { assigned_to: null } })
+        .catch((error) => console.error("Failed to unassign lead:", error));
+      return;
+    }
+
+    await transferLead
+      .mutateAsync({ leadId, payload: { assigned_to: memberId } })
+      .catch((error) => console.error("Failed to transfer lead:", error));
   };
 
   const handleVoidLead = (leadId: string, reason?: string): Promise<void> =>
@@ -73,4 +84,3 @@ export function useLeadRowActions({
     handleDeleteForever,
   };
 }
-

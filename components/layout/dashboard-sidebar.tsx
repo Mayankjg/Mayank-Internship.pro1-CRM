@@ -6,22 +6,20 @@ import { usePathname, useRouter } from "next/navigation";
 import { memo, useState } from "react";
 import { cn } from "@/lib/utils";
 import {
-  LayoutDashboard,
   UserPlus,
   Settings,
   Menu,
   Contact,
   Package,
   Tag,
-  Tags,
-  GitBranch,
   FolderTree,
   Handshake,
-  Workflow,
-  ListTodo,
   Bell,
+  ListTodo,
 } from "lucide-react";
 import { useMobileSidebar } from "@/stores/mobile-sidebar-store";
+import { useCurrentPermissions } from "@/hooks/use-current-permissions";
+import { filterPermissionedItems, type PermissionRequirement } from "@/lib/permissions";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import {
   AlertDialog,
@@ -38,20 +36,20 @@ type NavItem = {
   label: string;
   href: string;
   icon: React.ElementType;
+  requiredPermissions?: PermissionRequirement;
 };
 
 const navItems: NavItem[] = [
-  { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-  { label: "Leads", href: "/leads", icon: UserPlus },
-  { label: "Contacts", href: "/contacts", icon: Contact },
-  { label: "Pipelines", href: "/pipelines", icon: Workflow },
-  { label: "Products", href: "/products", icon: Package },
-  { label: "Tags", href: "/tags", icon: Tag },
-  { label: "Categories", href: "/categories", icon: FolderTree },
-  { label: "Deals", href: "/deals", icon: Handshake },
+  // { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+  { label: "Leads", href: "/leads", icon: UserPlus, requiredPermissions: "leads:read" },
+  { label: "Deals", href: "/deals", icon: Handshake, requiredPermissions: "deals:read" },
+  { label: "Contacts", href: "/contacts", icon: Contact, requiredPermissions: "contacts:read" },
   { label: "Tasks", href: "/tasks", icon: ListTodo },
+  { label: "Tags", href: "/tags", icon: Tag, requiredPermissions: ["tags:read", "tags:write"] },
   { label: "Reminders", href: "/reminders", icon: Bell },
-  { label: "Settings", href: "/settings", icon: Settings },
+  { label: "Products", href: "/products", icon: Package, requiredPermissions: "products:read" },
+  { label: "Categories", href: "/categories", icon: FolderTree },
+  { label: "Settings", href: "/settings", icon: Settings, requiredPermissions: ["org:settings", "team:read", "team:invite", "roles:read", "roles:write"] },
 ];
 
 function isActiveRoute(pathname: string, href: string): boolean {
@@ -75,7 +73,7 @@ const NavLinks = memo(function NavLinks({
 }: NavLinksProps) {
   const handleClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
     // Check if there are unsaved changes
-    if (typeof window !== "undefined" && (window as any).__hasUnsavedChanges) {
+    if (typeof window !== "undefined" && (window as Window & { __hasUnsavedChanges?: boolean }).__hasUnsavedChanges) {
       e.preventDefault();
 
       // Trigger the navigation attempt callback
@@ -143,14 +141,15 @@ const NavLinks = memo(function NavLinks({
   );
 });
 
-interface DashboardSidebarProps {}
 
 export const DashboardSidebar = memo(function DashboardSidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const { isOpen, close } = useMobileSidebar();
+  const { permissionKeys, hasFullAccess } = useCurrentPermissions();
   const [showExitDialog, setShowExitDialog] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState<string | null>(null);
+  const visibleNavItems = filterPermissionedItems(navItems, permissionKeys, hasFullAccess);
 
   const handleNavigationAttempt = (href: string) => {
     setPendingNavigation(href);
@@ -161,7 +160,7 @@ export const DashboardSidebar = memo(function DashboardSidebar() {
     if (pendingNavigation) {
       // Clear the unsaved changes flag
       if (typeof window !== "undefined") {
-        (window as any).__hasUnsavedChanges = false;
+        (window as Window & { __hasUnsavedChanges?: boolean }).__hasUnsavedChanges = false;
       }
       setShowExitDialog(false);
       router.push(pendingNavigation);
@@ -197,7 +196,7 @@ export const DashboardSidebar = memo(function DashboardSidebar() {
         <div className="flex-1 overflow-y-auto overflow-x-hidden">
           <nav className="flex flex-col items-center pt-2 min-h-full">
             <NavLinks
-              items={navItems}
+              items={visibleNavItems}
               pathname={pathname}
               variant="desktop"
               onNavigationAttempt={handleNavigationAttempt}
@@ -227,7 +226,7 @@ export const DashboardSidebar = memo(function DashboardSidebar() {
             <div className="flex-1 overflow-y-auto overflow-x-hidden">
               <nav className="py-2">
                 <NavLinks
-                  items={navItems}
+                  items={visibleNavItems}
                   pathname={pathname}
                   variant="mobile"
                   onNavigate={close}
@@ -273,3 +272,4 @@ export function MobileSidebarTrigger() {
     </button>
   );
 }
+

@@ -23,7 +23,7 @@ const createOrgSchema = z.object({
     .min(2, "Slug must be at least 2 characters")
     .max(255)
     .regex(/^[a-z0-9-]+$/, "Slug can only contain lowercase letters, numbers, and hyphens"),
-  plan: z.string().default("free"),
+  plan: z.string(),
   website: z.string().optional(),
   phone: z.string().optional(),
   address: z.string().optional(),

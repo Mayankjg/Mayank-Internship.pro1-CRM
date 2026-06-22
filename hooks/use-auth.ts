@@ -161,7 +161,7 @@ export function useLogin(options?: LoginOptions) {
             // Single org — auto-select and go to dashboard
             const org = orgResData.data!.organizations![0];
             useOrgStore.getState().setOrg(toActiveOrgFromList(org));
-            router.replace("/dashboard");
+            router.replace("/leads");
           } else {
             // Multiple orgs — show selector
             router.replace("/select-organization");

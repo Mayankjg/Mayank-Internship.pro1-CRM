@@ -28,21 +28,22 @@ export function VoidLeadDialogPresenter({
   isVoiding = false,
   leadName = "this lead",
 }: VoidLeadDialogPresenterProps) {
-  const [reason, setReason] = useState("");
 
+  const DEFAULT_VOID_REASON = "Lead marked as void (reason not specified)";
+  const [reason, setReason] = useState(DEFAULT_VOID_REASON);
   const handleConfirm = () => {
-    onConfirm(reason.trim());
+    onConfirm(reason.trim() || DEFAULT_VOID_REASON);
   };
 
   const handleOpenChange = (open: boolean) => {
     if (!open) {
-      setReason("");
+      setReason(DEFAULT_VOID_REASON);
     }
     onOpenChange(open);
   };
 
   const handleCancel = () => {
-    setReason("");
+    setReason(DEFAULT_VOID_REASON);
     onOpenChange(false);
   };
 

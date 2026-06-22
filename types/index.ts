@@ -14,4 +14,3 @@ export * from "./team";
 export * from "./reminder";
 export * from "./task";
 export * from "./deal";
-export * from "./pipeline";

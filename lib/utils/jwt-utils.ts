@@ -5,8 +5,9 @@ import { getCookie, COOKIE_NAMES } from './cookie-utils';
 const EXPIRY_BUFFER_MS = 30 * 1000;
 
 export interface TokenPayload {
-  id: number;
-  customer_id: number;
+  sub?: string;
+  id?: number | string;
+  customer_id?: number;
   role: 'agent' | 'admin' | 'manager' | 'owner';
   type: 'subuser' | 'customer';
   iat: number;
@@ -87,3 +88,4 @@ export function getUserType(): TokenPayload['type'] | null {
   const decoded = getDecodedToken();
   return decoded?.type || null;
 }
+

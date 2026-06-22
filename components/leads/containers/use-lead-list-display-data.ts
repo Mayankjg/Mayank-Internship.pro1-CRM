@@ -78,7 +78,7 @@ export function useLeadListDisplayData({
       { title: "Missed Follow-Ups", value: tabCounts.Missed.toString(), change: "0", color: "bg-red-100", icon: "alert-circle" },
       { title: "Hot Leads", value: tabCounts.Hot.toString(), change: "0", color: "bg-orange-100", icon: "flame" },
       { title: "CONVERTED", value: tabCounts.Won.toString(), change: "0", color: "bg-emerald-100", icon: "trophy" },
-      { title: "UNQUALIFIED", value: tabCounts.Lost.toString(), change: "0", color: "bg-cyan-100", icon: "check-circle" },
+      { title: "UNQUALIFIED / LOST", value: tabCounts.Lost.toString(), change: "0", color: "bg-cyan-100", icon: "check-circle" },
     ],
     [tabCounts]
   );

@@ -2,12 +2,10 @@
 
 export function SocialLogin() {
   const handleGoogleLogin = () => {
-    console.log("Google login clicked");
     // Add Google OAuth logic here
   };
 
   const handleGithubLogin = () => {
-    console.log("GitHub login clicked");
     // Add GitHub OAuth logic here
   };
 

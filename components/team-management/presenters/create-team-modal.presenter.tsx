@@ -137,7 +137,7 @@ export function CreateTeamModalPresenter({
                   <SelectValue placeholder="Select parent team" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={rootValue}>Organization</SelectItem>
+                  <SelectItem value={rootValue}>No parent / Root level</SelectItem>
                   {teams.map((team) => (
                     <SelectItem key={team.id} value={team.id}>
                       {team.name} ({team.team_type_label})

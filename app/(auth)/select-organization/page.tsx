@@ -15,9 +15,9 @@ export default function SelectOrganizationPage() {
     if (orgsData && Array.isArray(orgsData)) {
       setOrganizations(orgsData);
 
-      // If only 1 org, auto-select and redirect to dashboard
+      // If only 1 org, auto-select and redirect to leads
       if (orgsData.length === 1) {
-        router.replace("/dashboard");
+        router.replace("/leads");
       }
     }
   }, [orgsData, router]);

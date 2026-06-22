@@ -1,83 +1,115 @@
-import type { PipelineData, PipelineStageData } from "./pipeline.api";
+/**
+ * UI-layer types for Pipeline feature.
+ * Transforms API snake_case to camelCase for React components.
+ */
 
-export interface PipelineStage {
+import type {
+  PipelineData,
+  PipelineStageData,
+  DealData,
+  DealWithRelations,
+  DealStatus,
+} from "./pipeline.api";
+
+// ─── UI Pipeline ──────────────────────────────────────────────────────────────
+
+export interface UIPipeline {
+  id: string;
+  organizationId: string;
+  name: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export function toUIPipeline(data: PipelineData): UIPipeline {
+  return {
+    id: data.id,
+    organizationId: data.organization_id,
+    name: data.name,
+    createdAt: data.created_at,
+    updatedAt: data.updated_at,
+  };
+}
+
+// ─── UI Pipeline Stage ────────────────────────────────────────────────────────
+
+export interface UIPipelineStage {
   id: string;
   pipelineId: string;
   name: string;
   position: number;
   color: string;
-  probability?: number | null;
   createdAt: string;
-  updatedAt?: string | null;
 }
 
-export interface Pipeline {
-  id: string;
-  organizationId: string;
-  name: string;
-  description?: string | null;
-  isDefault?: boolean;
-  createdAt: string;
-  updatedAt?: string | null;
-  stages?: PipelineStage[];
+export function toUIPipelineStage(data: PipelineStageData): UIPipelineStage {
+  return {
+    id: data.id,
+    pipelineId: data.pipeline_id,
+    name: data.name,
+    position: data.position,
+    color: data.color,
+    createdAt: data.created_at,
+  };
 }
 
-export interface PipelineDealContact {
-  id: string;
-  name: string;
-  phone?: string | null;
-  email?: string | null;
-}
+// ─── UI Deal ──────────────────────────────────────────────────────────────────
 
-export interface PipelineDealAssignee {
-  id: string;
-  fullName: string;
-  email?: string | null;
-}
-
-export interface Deal {
+export interface UIDeal {
   id: string;
   organizationId: string;
   pipelineId: string;
   stageId: string;
   contactId: string | null;
-  conversationId: string | null;
-  assignedTo: string | null;
+  conversationId?: string | null;
+  assignedTo?: string | null;
   title: string;
   value: number;
-  currency: string;
+  currency?: string;
   notes?: string | null;
   expectedCloseDate?: string | null;
-  status: "open" | "won" | "lost" | string;
+  status: DealStatus;
   createdAt: string;
-  updatedAt?: string | null;
-  contact?: PipelineDealContact | null;
-  stage?: PipelineStage | null;
-  assignee?: PipelineDealAssignee | null;
+  updatedAt: string;
+  contact?: {
+    id: string;
+    name?: string;
+    phone?: string;
+    email?: string;
+  } | null;
+  stage?: UIPipelineStage | null;
+  assignee?: {
+    id: string;
+    fullName: string;
+    email: string;
+  } | null;
 }
 
-export function toUIPipelineStage(stage: PipelineStageData): PipelineStage {
+export function toUIDeal(data: DealWithRelations): UIDeal {
   return {
-    id: stage.id,
-    pipelineId: stage.pipeline_id,
-    name: stage.name,
-    position: stage.position,
-    color: stage.color ?? "#94a3b8",
-    probability: stage.probability,
-    createdAt: stage.created_at,
-    updatedAt: stage.updated_at,
-  };
-}
-
-export function toUIPipeline(pipeline: PipelineData): Pipeline {
-  return {
-    id: pipeline.id,
-    organizationId: pipeline.organization_id,
-    name: pipeline.name,
-    description: pipeline.description,
-    isDefault: Boolean(pipeline.is_default),
-    createdAt: pipeline.created_at,
-    updatedAt: pipeline.updated_at,
-    stages: pipeline.stages?.map(toUIPipelineStage),
+    id: data.id,
+    organizationId: data.organization_id,
+    pipelineId: data.pipeline_id,
+    stageId: data.stage_id,
+    contactId: data.contact_id,
+    conversationId: data.conversation_id,
+    assignedTo: data.assigned_to,
+    title: data.title,
+    value: data.value,
+    currency: data.currency,
+    notes: data.notes,
+    expectedCloseDate: data.expected_close_date,
+    status: data.status,
+    createdAt: data.created_at,
+    updatedAt: data.updated_at,
+    contact: data.contact,
+    stage: data.stage ? toUIPipelineStage(data.stage) : null,
+    assignee: data.assignee
+      ? {
+          id: data.assignee.id,
+          fullName: data.assignee.full_name,
+          email: data.assignee.email,
+        }
+      : null,
   };
 }

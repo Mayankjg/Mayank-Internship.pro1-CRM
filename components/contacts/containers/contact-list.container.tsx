@@ -142,8 +142,8 @@ const totalPages = pagination?.total_pages || 1;
   const handleEditClick = (contact: UIContact) => {
     setCurrentContact(contact);
     setEditingId(contact.id);
-    setFormFirstName(contact.first_name || "");
-    setFormLastName(contact.last_name || "");
+    setFormFirstName(contact.first_name);
+    setFormLastName(contact.last_name);
     setFormEmail(contact.email || "");
     phoneInput.loadFromFullNumber(contact.phone);
     mobileInput.loadFromFullNumber(contact.mobile);
@@ -299,7 +299,6 @@ const totalPages = pagination?.total_pages || 1;
         isOpen={isDeleteOpen}
         onOpenChange={setIsDeleteOpen}
         onConfirm={handleConfirmDelete}
-        isDeleting={deleteContactMutation.isPending}
       />
     </div>
   );

@@ -266,9 +266,7 @@ export function ProductListContainer() {
         isOpen={isDeleteOpen}
         onOpenChange={setIsDeleteOpen}
         onConfirm={handleConfirmDelete}
-        isDeleting={deleteProductMutation.isPending}
       />
     </div>
   );
 }
-

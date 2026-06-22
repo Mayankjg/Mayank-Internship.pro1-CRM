@@ -45,7 +45,7 @@ export function LeadActionsPresenter({
         className="h-9 px-4 rounded-lg border border-[#e2e6f0] bg-white text-sm hover:bg-[#f4f6fb] transition-all duration-150 flex items-center gap-2 cursor-pointer"
       >
         <ArrowRightLeft size={16} /> Transfer
-      </button>
+      </button> 
       <button
         onClick={onAddTagClick}
         className="h-9 px-4 rounded-lg border border-[#e2e6f0] bg-white text-sm hover:bg-[#f4f6fb] transition-all duration-150 flex items-center gap-2 cursor-pointer"

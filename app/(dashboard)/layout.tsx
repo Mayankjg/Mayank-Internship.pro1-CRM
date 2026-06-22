@@ -5,9 +5,12 @@ import { DashboardHeader } from "@/components/layout/dashboard-header";
 import { useAuthInit } from "@/hooks/use-auth";
 import { useMobileSidebar } from "@/stores/mobile-sidebar-store";
 import { useOrgStore } from "@/stores/org-store";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { Menu } from "lucide-react";
+import { AccessDenied } from "@/components/shared/access-denied";
+import { useCurrentPermissions } from "@/hooks/use-current-permissions";
+import { getRoutePermissionRequirement } from "@/lib/permissions";
 
 export default function DashboardLayout({
   children,
@@ -18,6 +21,10 @@ export default function DashboardLayout({
   const { open } = useMobileSidebar();
   const activeOrg = useOrgStore((state) => state.activeOrg);
   const router = useRouter();
+  const pathname = usePathname() ?? "/";
+  const { isLoading: isPermissionsLoading, hasFullAccess, canAccess } = useCurrentPermissions();
+  const routeRequirement = getRoutePermissionRequirement(pathname);
+  const isRouteAllowed = canAccess(routeRequirement);
 
   useEffect(() => {
     if (isAuthReady) {
@@ -29,7 +36,7 @@ export default function DashboardLayout({
     }
   }, [isAuthReady, authStatus, activeOrg, router]);
 
-  if (!isAuthReady || authStatus === "unauthenticated" || !activeOrg) {
+  if (!isAuthReady || authStatus === "unauthenticated" || !activeOrg || (!hasFullAccess && isPermissionsLoading)) {
     return (
       <div className="min-h-screen bg-slate-50 dark:bg-slate-900 flex items-center justify-center">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
@@ -58,8 +65,9 @@ export default function DashboardLayout({
           <DashboardHeader />
         </div>
         
-        <main className="flex-1 p-3 sm:p-4 md:p-6">{children}</main>
+        <main className="flex-1 p-3 sm:p-4 md:p-6">{isRouteAllowed ? children : <AccessDenied />}</main>
       </div>
     </div>
   );
 }
+

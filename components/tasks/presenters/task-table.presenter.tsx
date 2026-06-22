@@ -25,8 +25,6 @@ export interface TaskTablePresenterProps {
   onDeleteClick:       (id: string) => void;
   onEditClick:         (task: TaskData) => void;
   onToggleStatus:      (id: string) => void;
-  sortOrder:           "asc" | "desc";
-  onToggleSort:        () => void;
   currentPage:         number;
   totalPages:          number;
   totalItems:          number;
@@ -45,8 +43,6 @@ export function TaskTablePresenter({
   onDeleteClick,
   onEditClick,
   onToggleStatus,
-  sortOrder,
-  onToggleSort,
   currentPage,
   totalPages,
   totalItems,
@@ -107,16 +103,13 @@ export function TaskTablePresenter({
               <TableRow>
                 <TableHead className="w-[50px] text-center" />
                 <TableHead className="text-left">Title</TableHead>
-                <TableHead
-                  className="text-left cursor-pointer select-none"
-                  onClick={onToggleSort}
-                >
-                  Due Date {sortOrder === "asc" ? "↑" : "↓"}
+                <TableHead className="text-left">
+                  Due Date
                 </TableHead>
                 <TableHead className="text-center">Priority</TableHead>
                 <TableHead className="text-center">Status</TableHead>
                 <TableHead className="text-center">Assignee</TableHead>
-                <TableHead className="text-center">Lead</TableHead>
+                <TableHead className="text-center">Person</TableHead>
                 <TableHead className="w-[80px] text-center">Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -189,17 +182,17 @@ export function TaskTablePresenter({
                         {task.assigned_to_name || "Unassigned"}
                       </TableCell>
 
-                      {/* Lead link */}
+                      {/* Person link */}
                       <TableCell
                         className="text-center"
                         onClick={(e) => e.stopPropagation()}
                       >
-                        {task.lead_id && task.lead_title ? (
+                        {task.lead_id && (task.contact_name || task.lead_title) ? (
                           <Link
                             href={`/leads/${task.lead_id}`}
                             className="inline-flex items-center gap-1 text-slate-700 hover:text-primary hover:underline transition-colors"
                           >
-                            <span>{task.lead_title}</span>
+                            <span>{task.contact_name || task.lead_title}</span>
                             <ExternalLink size={12} className="text-muted-foreground" />
                           </Link>
                         ) : (

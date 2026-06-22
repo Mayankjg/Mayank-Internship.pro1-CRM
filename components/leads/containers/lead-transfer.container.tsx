@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { useBulkLeadAction, useLeads } from "@/hooks/use-lead";
+import { useBulkTransferLeads, useLeads } from "@/hooks/use-lead";
 import { useMembers } from "@/hooks/use-member";
 import { useTeamsTree } from "@/hooks/use-team";
 import { cn } from "@/lib/utils";
@@ -47,7 +47,7 @@ export function LeadTransferContainer() {
 
   const teamsTreeQuery = useTeamsTree(orgId);
   const membersQuery = useMembers(orgId);
-  const bulkTransfer = useBulkLeadAction(orgId);
+  const bulkTransfer = useBulkTransferLeads(orgId);
 
   const [fromUserId, setFromUserId] = useState<string | null>(null);
   const [toUserId, setToUserId] = useState<string | null>(null);
@@ -149,7 +149,6 @@ export function LeadTransferContainer() {
     try {
       await bulkTransfer.mutateAsync({
         lead_ids: selectedIds,
-        action: "assign",
         assigned_to: toMember.user_id,
         transfer_reason: reason.trim() || undefined,
         transfer_note: note.trim() || undefined,
@@ -308,10 +307,10 @@ export function LeadTransferContainer() {
                 type="button"
                 className="h-11 w-full rounded-lg"
                 onClick={handleTransfer}
-                disabled={bulkTransfer.isProcessing}
+                disabled={bulkTransfer.isTransferring}
               >
                 <ArrowRightLeft className="mr-2 h-4 w-4" />
-                {bulkTransfer.isProcessing ? "Transferring..." : `Transfer ${selectedIds.length} Lead${selectedIds.length === 1 ? "" : "s"}`}
+                {bulkTransfer.isTransferring ? "Transferring..." : `Transfer ${selectedIds.length} Lead${selectedIds.length === 1 ? "" : "s"}`}
               </Button>
             </div>
           </div>

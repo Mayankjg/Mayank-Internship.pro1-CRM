@@ -31,6 +31,7 @@ export function SearchableCountryCode({
   const [isOpen, setIsOpen] = React.useState(false);
   const [searchTerm, setSearchTerm] = React.useState("");
   const [highlightedIndex, setHighlightedIndex] = React.useState(-1);
+  const highlightSourceRef = React.useRef<"keyboard" | "mouse" | "open">("open");
   const containerRef = React.useRef<HTMLDivElement>(null);
   const listRef = React.useRef<HTMLDivElement>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
@@ -49,18 +50,9 @@ export function SearchableCountryCode({
     );
   }, [options, searchTerm]);
 
-  // When dropdown opens, highlight the selected option and scroll to it
-  React.useEffect(() => {
-    if (isOpen && value) {
-      const selectedIndex = filteredOptions.findIndex((o) => o.id === value);
-      setHighlightedIndex(selectedIndex >= 0 ? selectedIndex : -1);
-    } else {
-      setHighlightedIndex(-1);
-    }
-  }, [filteredOptions, isOpen, value]);
   // Scroll highlighted item into view
   React.useEffect(() => {
-    if (isOpen && listRef.current && highlightedIndex >= 0) {
+    if (isOpen && listRef.current && highlightedIndex >= 0 && highlightSourceRef.current !== "mouse") {
       const highlightedElement = listRef.current.children[highlightedIndex] as HTMLElement;
       if (highlightedElement) {
         highlightedElement.scrollIntoView({ block: "center" });
@@ -92,12 +84,14 @@ export function SearchableCountryCode({
     switch (e.key) {
       case "ArrowDown":
         e.preventDefault();
+        highlightSourceRef.current = "keyboard";
         setHighlightedIndex((prev) =>
           prev < filteredOptions.length - 1 ? prev + 1 : prev
         );
         break;
       case "ArrowUp":
         e.preventDefault();
+        highlightSourceRef.current = "keyboard";
         setHighlightedIndex((prev) => (prev > 0 ? prev - 1 : 0));
         break;
       case "Enter":
@@ -118,6 +112,7 @@ export function SearchableCountryCode({
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSearchTerm(e.target.value);
+    highlightSourceRef.current = "keyboard";
     setHighlightedIndex(0);
   };
 
@@ -129,8 +124,18 @@ export function SearchableCountryCode({
 
   const handleTriggerClick = () => {
     if (!disabled) {
-      setIsOpen(!isOpen);
+      const nextOpen = !isOpen;
+
+      if (nextOpen && value) {
+        const selectedIndex = options.findIndex((o) => o.id === value);
+        setHighlightedIndex(selectedIndex >= 0 ? selectedIndex : -1);
+      } else {
+        setHighlightedIndex(-1);
+      }
+
+      setIsOpen(nextOpen);
       setSearchTerm("");
+      highlightSourceRef.current = "open";
     }
   };
 
@@ -197,7 +202,10 @@ export function SearchableCountryCode({
                 <div
                   key={option.id}
                   onClick={() => handleOptionClick(option)}
-                  onMouseEnter={() => setHighlightedIndex(index)}
+                  onMouseEnter={() => {
+                    highlightSourceRef.current = "mouse";
+                    setHighlightedIndex(index);
+                  }}
                   className={cn(
                     "flex items-center gap-2 px-3 py-2.5 cursor-pointer text-[15px] text-foreground dark:text-slate-50",
                     highlightedIndex === index && "bg-muted dark:bg-slate-700",

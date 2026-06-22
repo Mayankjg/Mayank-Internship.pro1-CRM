@@ -7,8 +7,10 @@ import {
   Calendar,
   Globe,
   Mail,
+  MapPin,
   Megaphone,
   Phone,
+  ScanText,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ProfileCard } from "./profile-card";
@@ -63,8 +65,10 @@ export function ProfileLeftColumn({
         {[
           { icon: Mail, label: "Email", value: lead.email, isLink: true },
           { icon: Phone, label: "Phone", value: lead.phone, isLink: true },
+          { icon: ScanText, label: "Code", value: lead.countryCode },
           { icon: Building2, label: "Company", value: lead.company },
           { icon: Globe, label: "Website", value: lead.website, isLink: true },
+          { icon: MapPin, label: "Address", value: lead.address },
           { icon: Megaphone, label: "Source", value: lead.source },
           { icon: Calendar, label: "Created", value: lead.createdAt },
         ].map(({ icon: Icon, label, value, isLink }) => (

@@ -18,7 +18,7 @@ const protectedRoutes = [
 
 const authRoutes = [
   "/login",
-  "/register",
+  "/register", 
   "/forgot-password"
 ];
 
@@ -45,7 +45,7 @@ export function middleware(request: NextRequest) {
 
   // Redirect authenticated users away from auth pages
   if (isAuthRoute && token) {
-    const dashboardUrl = new URL("/dashboard", request.url);
+    const dashboardUrl = new URL("/leads", request.url);
     return NextResponse.redirect(dashboardUrl);
   }
 
