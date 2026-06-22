@@ -46,7 +46,7 @@ export const API_ENDPOINTS = {
     LIST:        (orgId: string) => `/api/v1/organizations/${orgId}/roles`,
     CREATE:      (orgId: string) => `/api/v1/organizations/${orgId}/roles`,
     BY_ID:       (orgId: string, roleId: string) => `/api/v1/organizations/${orgId}/roles/${roleId}`,
-    UPDATE:       (orgId: string, roleId: string) => `/api/v1/organizations/${orgId}/roles/${roleId}//permissions`,
+    UPDATE:       (orgId: string, roleId: string) => `/api/v1/organizations/${orgId}/roles/${roleId}/permissions`,
     PERMISSIONS: (orgId: string) => `/api/v1/organizations/${orgId}/roles/permissions`,
   },
 
