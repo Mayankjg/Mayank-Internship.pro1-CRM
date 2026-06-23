@@ -51,8 +51,9 @@ export interface LeadTablePresenterProps {
   isLeadSelected: (leadId: string) => boolean;
   onEditClick?: (lead: UILeadListItem) => void;
   onDeleteClick?: (lead: UILeadListItem) => void;
-  onRowClick?: (lead: UILeadListItem) => void;
+  onRowClick?: (lead: UILeadListItem, event: React.MouseEvent) => void;
   onAssignLead?: (leadId: string, memberId: string | null) => void;
+  onTransferLead?: (lead: UILeadListItem) => void;
   onVoidLead?: (leadId: string, reason?: string) => Promise<void>;
   onRestoreLead?: (leadId: string) => Promise<void>;
   onDeleteForever?: (leadId: string) => Promise<void>;
@@ -90,6 +91,7 @@ export function LeadTablePresenter({
   onDeleteClick,
   onRowClick,
   onAssignLead,
+  onTransferLead,
   onVoidLead,
   onRestoreLead,
   onDeleteForever,
@@ -106,7 +108,7 @@ export function LeadTablePresenter({
   onPageChange,
   onItemsPerPageChange,
 }: LeadTablePresenterProps) {
-  const showActions = Boolean(onVoidLead || onRestoreLead || onDeleteForever);
+  const showActions = Boolean(onTransferLead || onVoidLead || onRestoreLead || onDeleteForever);
   const visibleColumnHeaders = showActions
     ? COLUMN_HEADERS
     : COLUMN_HEADERS.filter((item) => item.label !== "Actions");
@@ -191,6 +193,7 @@ export function LeadTablePresenter({
                   onDeleteClick={onDeleteClick}
                   onRowClick={onRowClick}
                   onAssignLead={onAssignLead}
+                  onTransferLead={onTransferLead}
                   onVoidLead={onVoidLead}
                   onRestoreLead={onRestoreLead}
                   onDeleteForever={onDeleteForever}

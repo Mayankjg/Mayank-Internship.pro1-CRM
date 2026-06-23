@@ -19,6 +19,7 @@ interface UseLeadTablePresenterPropsOptions {
   onDeleteClick: LeadTablePresenterProps["onDeleteClick"];
   onRowClick: LeadTablePresenterProps["onRowClick"];
   onAssignLead: LeadTablePresenterProps["onAssignLead"];
+  onTransferLead: LeadTablePresenterProps["onTransferLead"];
   onVoidLead: LeadTablePresenterProps["onVoidLead"];
   onRestoreLead: LeadTablePresenterProps["onRestoreLead"];
   onDeleteForever: LeadTablePresenterProps["onDeleteForever"];
@@ -41,3 +42,4 @@ export function useLeadTablePresenterProps(
 ): LeadTablePresenterProps {
   return options;
 }
+

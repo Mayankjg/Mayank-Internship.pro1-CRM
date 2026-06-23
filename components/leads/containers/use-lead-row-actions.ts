@@ -2,21 +2,18 @@ import { useRouter } from "next/navigation";
 import type {
   useDeleteLead,
   useRestoreLead,
-  useTransferLead,
   useUpdateLead,
   useVoidLead,
 } from "@/hooks/use-lead";
 import type { UILeadListItem } from "@/types";
 
 type UpdateLeadMutation = ReturnType<typeof useUpdateLead>;
-type TransferLeadMutation = ReturnType<typeof useTransferLead>;
 type VoidLeadMutation = ReturnType<typeof useVoidLead>;
 type RestoreLeadMutation = ReturnType<typeof useRestoreLead>;
 type DeleteLeadMutation = ReturnType<typeof useDeleteLead>;
 
 interface UseLeadRowActionsOptions {
   updateLead: UpdateLeadMutation;
-  transferLead: TransferLeadMutation;
   voidLead: VoidLeadMutation;
   restoreLead: RestoreLeadMutation;
   deleteLead: DeleteLeadMutation;
@@ -24,13 +21,11 @@ interface UseLeadRowActionsOptions {
 
 export function useLeadRowActions({
   updateLead,
-  transferLead,
   voidLead,
   restoreLead,
   deleteLead,
 }: UseLeadRowActionsOptions) {
   const router = useRouter();
-
   const handleEditLead = () => {
     /* TODO */
   };
@@ -39,21 +34,19 @@ export function useLeadRowActions({
     /* TODO */
   };
 
-  const handleRowClick = (lead: UILeadListItem) => {
-    router.push(`/leads/${lead.id}`);
+  const handleRowClick = (lead: UILeadListItem, event: React.MouseEvent) => {
+    // Ctrl+click (Windows/Linux) or Cmd+click (Mac) → open in new tab
+    if (event.ctrlKey || event.metaKey) {
+      window.open(`/leads/${lead.id}`, "_blank");
+    } else {
+      router.push(`/leads/${lead.id}`);
+    }
   };
 
   const handleAssignLead = async (leadId: string, memberId: string | null): Promise<void> => {
-    if (!memberId) {
-      await updateLead
-        .mutateAsync({ id: leadId, payload: { assigned_to: null } })
-        .catch((error) => console.error("Failed to unassign lead:", error));
-      return;
-    }
-
-    await transferLead
-      .mutateAsync({ leadId, payload: { assigned_to: memberId } })
-      .catch((error) => console.error("Failed to transfer lead:", error));
+    await updateLead
+      .mutateAsync({ id: leadId, payload: { assigned_to: memberId } })
+      .catch((error) => console.error("Failed to assign lead:", error));
   };
 
   const handleVoidLead = (leadId: string, reason?: string): Promise<void> =>
@@ -84,3 +77,4 @@ export function useLeadRowActions({
     handleDeleteForever,
   };
 }
+

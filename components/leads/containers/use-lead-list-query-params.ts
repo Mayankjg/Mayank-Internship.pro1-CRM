@@ -1,9 +1,11 @@
 import { useMemo } from "react";
+import { useAuthStore } from "@/stores/auth-store";
 import type { ListLeadsParams } from "@/hooks/use-lead";
 import type { LeadFilterValues } from "@/stores/lead-store";
 
 const TAB_MAPPING: Record<string, string> = {
   All:        "all",
+  "My Leads": "my",
   New:        "new",
   Unassigned: "unassigned",
   Today:      "today",
@@ -36,6 +38,8 @@ export function useLeadListQueryParams({
   currentPage,
   itemsPerPage,
 }: UseLeadListQueryParamsOptions): ListLeadsParams {
+  const currentUser = useAuthStore((state) => state.user);
+
   return useMemo<ListLeadsParams>(() => {
     const params: ListLeadsParams = {
       page:  currentPage,
@@ -44,11 +48,17 @@ export function useLeadListQueryParams({
 
     if (searchValue.trim())            params.search      = searchValue.trim();
     if (TAB_MAPPING[activeTab])        params.tab         = TAB_MAPPING[activeTab];
-    if (filters.source.length > 0)     params.source      = filters.source[0];
-    if (filters.stage.length > 0)      params.status      = filters.stage[0];
-    if (filters.priority.length > 0)   params.priority    = filters.priority[0].toLowerCase();
-    if (filters.product.length > 0)    params.product_id  = filters.product[0];
-    if (filters.assignedTo.length > 0) params.assigned_to = filters.assignedTo[0];
+
+    // "My Leads" tab: also inject the current user's ID as assigned_to
+    if (activeTab === "My Leads" && currentUser?.id) {
+      params.assigned_to = currentUser.id;
+    } else {
+      if (filters.source.length > 0)     params.source      = filters.source[0];
+      if (filters.stage.length > 0)      params.status      = filters.stage[0];
+      if (filters.priority.length > 0)   params.priority    = filters.priority[0].toLowerCase();
+      if (filters.product.length > 0)    params.product_id  = filters.product[0];
+      if (filters.assignedTo.length > 0) params.assigned_to = filters.assignedTo[0];
+    }
 
     if (filters.followUpDate) {
       const today = new Date();
@@ -97,5 +107,5 @@ export function useLeadListQueryParams({
     }
 
     return params;
-  }, [activeTab, currentPage, filters, itemsPerPage, searchValue]);
+  }, [activeTab, currentPage, currentUser?.id, filters, itemsPerPage, searchValue]);
 }

@@ -143,6 +143,7 @@ export function ProfileSectionPresenter({
       )}
       {onEditReminder && (
         <EditReminderDialog
+          key={`${isAddingReminder ? "add" : "edit"}-${reminderInitial.title}-${reminderInitial.date}`}
           open={editReminderOpen}
           onOpenChange={setEditReminderOpen}
           initial={reminderInitial}
@@ -278,3 +279,4 @@ export function ProfileSectionPresenter({
     </>
   );
 }
+

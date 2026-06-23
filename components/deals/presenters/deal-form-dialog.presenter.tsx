@@ -1,13 +1,10 @@
 "use client";
 
-import { format, isValid } from "date-fns";
-import { Calendar as CalendarIcon, Loader2, Package, Plus, Trash2 } from "lucide-react";
+import { Loader2, Package, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Calendar } from "@/components/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Dialog,
   DialogContent,
@@ -23,9 +20,9 @@ import {
   SelectContent,
   SelectItem,
 } from "@/components/ui/select";
-import { cn } from "@/lib/utils";
 import type { TeamMember } from "@/components/leads/presenters/lead-assign-dropdown.presenter";
 import type { UIDeal, DealStage } from "@/types";
+import { DateTimePicker } from "@/components/shared/date-time-picker";
 
 export interface DealProductRowValue {
   product_id: string;
@@ -77,16 +74,6 @@ function formatStage(stage: string) {
   return stage.charAt(0).toUpperCase() + stage.slice(1);
 }
 
-function parseCloseDate(value: string) {
-  if (!value) return undefined;
-
-  const date = /^\d{4}-\d{2}-\d{2}$/.test(value)
-    ? new Date(`${value}T00:00:00`)
-    : new Date(value);
-
-  return isValid(date) ? date : undefined;
-}
-
 export function DealFormDialogPresenter({
   isOpen,
   onOpenChange,
@@ -122,15 +109,9 @@ export function DealFormDialogPresenter({
   onSubmit,
   isSubmitting = false,
 }: DealFormDialogPresenterProps) {
-  const closeDate = parseCloseDate(formCloseDate);
-
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     onSubmit();
-  };
-
-  const handleCloseDateSelect = (date: Date | undefined) => {
-    onFormCloseDateChange(date ? format(date, "yyyy-MM-dd") : "");
   };
 
   return (
@@ -455,30 +436,12 @@ export function DealFormDialogPresenter({
                 <Label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
                   Close Date
                 </Label>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      type="button"
-                      disabled={isSubmitting}
-                      className={cn(
-                        "h-9 border-[#e2e6f0] rounded-lg bg-white text-left font-normal text-sm w-full flex items-center justify-between px-3 text-slate-700 hover:bg-slate-50 cursor-pointer shadow-none",
-                        !closeDate && "text-slate-400"
-                      )}
-                    >
-                      <span>{closeDate ? format(closeDate, "PPP") : "Pick a date"}</span>
-                      <CalendarIcon size={14} className="text-slate-400" />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0 bg-white border border-[#e2e6f0]" align="start">
-                    <Calendar
-                      mode="single"
-                      selected={closeDate}
-                      onSelect={handleCloseDateSelect}
-                      autoFocus
-                    />
-                  </PopoverContent>
-                </Popover>
+                <DateTimePicker
+                  mode="date"
+                  value={formCloseDate}
+                  onChange={onFormCloseDateChange}
+                  disabled={isSubmitting}
+                />
               </div>
             </div>
 
@@ -543,3 +506,4 @@ export function DealFormDialogPresenter({
     </Dialog>
   );
 }
+

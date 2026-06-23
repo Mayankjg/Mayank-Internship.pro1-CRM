@@ -11,8 +11,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { DateTimePicker } from "@/components/shared/date-time-picker";
 
 export interface BulkFollowUpDialogPresenterProps {
   isOpen: boolean;
@@ -61,22 +61,22 @@ export function BulkFollowUpDialogPresenter({
         <div className="space-y-4 py-4">
           <div className="space-y-2">
             <Label htmlFor="followup-date">Date</Label>
-            <Input
+            <DateTimePicker
               id="followup-date"
-              type="date"
+              mode="date"
               value={date}
-              onChange={(e) => setDate(e.target.value)}
-              min={new Date().toISOString().split("T")[0]}
+              onChange={setDate}
+              minDate={new Date()}
             />
           </div>
 
           <div className="space-y-2">
             <Label htmlFor="followup-time">Time</Label>
-            <Input
+            <DateTimePicker
               id="followup-time"
-              type="time"
+              mode="time"
               value={time}
-              onChange={(e) => setTime(e.target.value)}
+              onChange={setTime}
             />
           </div>
 
@@ -119,3 +119,4 @@ export function BulkFollowUpDialogPresenter({
     </Dialog>
   );
 }
+

@@ -9,7 +9,6 @@ import {
   type ChangeLeadStatusPayload,
   type VoidLeadPayload,
   type TransferLeadPayload,
-  type BulkTransferLeadPayload,
   type BulkLeadPayload,
   type CreateLeadNotePayload,
   type CreateLeadReminderPayload,
@@ -33,7 +32,6 @@ import {
   changeLeadStatusPayloadSchema,
   voidLeadPayloadSchema,
   transferLeadPayloadSchema,
-  bulkTransferLeadPayloadSchema,
   createLeadNotePayloadSchema,
   createLeadReminderPayloadSchema,
   createLeadTaskPayloadSchema,
@@ -50,7 +48,6 @@ export {
   type ChangeLeadStatusPayload,
   type VoidLeadPayload,
   type TransferLeadPayload,
-  type BulkTransferLeadPayload,
   type BulkLeadPayload,
   type CreateLeadNotePayload,
   type CreateLeadReminderPayload,
@@ -205,42 +202,6 @@ export function useTransferLead(orgId: string) {
   };
 }
 
-/* =========================
-   useBulkTransferLeads
-   POST /v1/organizations/:orgId/leads/transfer
-========================= */
-
-export function useBulkTransferLeads(orgId: string) {
-  const queryClient = useQueryClient();
-
-  const mutation = useMutation({
-    mutationFn: async (payload: BulkTransferLeadPayload) => {
-      const parsedPayload = validateLeadPayload(bulkTransferLeadPayloadSchema, payload);
-      const res = await leadService.bulkTransfer(orgId, parsedPayload);
-      if (!res.data.success) {
-        throw toLeadApiError(res.data.message, "Bulk transfer failed");
-      }
-      return res.data;
-    },
-    onSuccess: (response) => {
-      queryClient.invalidateQueries({ queryKey: leadKeys.lists(orgId) });
-      const d = response.data;
-      toast.success(
-        response.message ??
-        `Transfer completed: ${d.success_count} succeeded, ${d.failed_count} failed.`
-      );
-    },
-    onError: (error) => {
-      toast.error(getUserFriendlyError(error, "bulkTransferLeads"));
-    },
-  });
-
-  return {
-    ...mutation,
-    bulkTransferResult: mutation.data?.data ?? null,
-    isTransferring: mutation.isPending,
-  };
-}
 export function useLeadActivities(orgId: string, id: string) {
   return useQuery({
     queryKey: leadKeys.activities(orgId, id),
@@ -843,3 +804,4 @@ export function useBulkLeadAction(orgId: string) {
     isProcessing: mutation.isPending,
   };
 }
+

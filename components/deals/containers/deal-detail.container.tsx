@@ -472,7 +472,7 @@ export function DealDetailContainer() {
         dealId,
         payload: {
           title: taskData.name,
-          due_at: taskData.due || undefined,
+          due_at: taskData.due ? new Date(taskData.due).toISOString() : undefined,
           description: taskData.description || undefined,
           assigned_to: taskData.assigned_to || undefined,
           priority: taskData.priority || undefined,

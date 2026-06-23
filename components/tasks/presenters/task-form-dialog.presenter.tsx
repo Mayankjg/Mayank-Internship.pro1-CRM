@@ -21,13 +21,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Calendar } from "@/components/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Calendar as CalendarIcon } from "lucide-react";
-import { format } from "date-fns";
-import { cn } from "@/lib/utils";
 import type { TaskPriority, TaskData } from "@/types/task";
 import type { CreateTaskPayload } from "@/types";
+import { DateTimePicker } from "@/components/shared/date-time-picker";
 
 export interface RelatedOption {
   id:   string;
@@ -216,29 +212,11 @@ export function TaskFormDialogPresenter({
                 <Label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
                   Due Date
                 </Label>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      type="button"
-                      className={cn(
-                        "h-9 border-[#e2e6f0] rounded-lg bg-white text-left font-normal text-sm w-full flex items-center justify-between px-3 text-slate-700 hover:bg-slate-50 cursor-pointer shadow-none",
-                        !dueDate && "text-slate-400"
-                      )}
-                    >
-                      <span>{dueDate ? format(dueDate, "PPP") : "Pick a date"}</span>
-                      <CalendarIcon size={14} className="text-slate-400" />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0 bg-white border border-[#e2e6f0]" align="start">
-                    <Calendar
-                      mode="single"
-                      selected={dueDate}
-                      onSelect={setDueDate}
-                      autoFocus
-                    />
-                  </PopoverContent>
-                </Popover>
+                <DateTimePicker
+                  mode="date"
+                  value={dueDate ? `${dueDate.getFullYear()}-${String(dueDate.getMonth() + 1).padStart(2, "0")}-${String(dueDate.getDate()).padStart(2, "0")}` : ""}
+                  onChange={(date) => setDueDate(date ? new Date(`${date}T00:00:00`) : undefined)}
+                />
               </div>
 
               <div className="flex flex-col gap-1.5">
@@ -287,3 +265,4 @@ export function TaskFormDialogPresenter({
     </Dialog>
   );
 }
+

@@ -1,11 +1,13 @@
 "use client";
 
+import { useState } from "react";
 import { LeadTablePresenter } from "../presenters/lead-table.presenter";
 import { LeadToolbarPresenter } from "../presenters/lead-toolbar.presenter";
 import { StatCardPresenter } from "../presenters/stat-card.presenter";
 import { LeadFormDialogPresenter } from "../presenters/lead-form-dialog.presenter";
 import { BulkAssignDialogPresenter } from "../presenters/bulk-assign-dialog.presenter";
 import { BulkTransferDialogPresenter } from "../presenters/bulk-transfer-dialog.presenter";
+import { SingleTransferDialogPresenter } from "../presenters/single-transfer-dialog.presenter";
 import { BulkStageDialogPresenter } from "../presenters/bulk-stage-dialog.presenter";
 import { BulkTagDialogPresenter } from "../presenters/bulk-tag-dialog.presenter";
 import { BulkFollowUpDialogPresenter } from "../presenters/bulk-followup-dialog.presenter";
@@ -25,10 +27,12 @@ import { useLeadToolbarPresenterProps } from "./use-lead-toolbar-presenter-props
 import { useOrgStore } from "@/stores/org-store";
 import { usePhoneInput } from "@/hooks/use-phone-input";
 import { useCurrentPermissions } from "@/hooks/use-current-permissions";
+import type { UILeadListItem } from "@/types";
 
 export function LeadListContainer() {
   const activeOrg = useOrgStore((state) => state.activeOrg);
   const orgId     = activeOrg?.id ?? "";
+  const [transferLeadTarget, setTransferLeadTarget] = useState<UILeadListItem | null>(null);
 
   const {
     createLead,
@@ -38,7 +42,6 @@ export function LeadListContainer() {
     deleteLead,
     bulkLeadAction,
     transferLead,
-    bulkTransferLeads,
   } = useLeadListMutations({ orgId });
 
   const {
@@ -79,7 +82,6 @@ export function LeadListContainer() {
     handleDeleteForever,
   } = useLeadRowActions({
     updateLead,
-    transferLead,
     voidLead,
     restoreLead,
     deleteLead,
@@ -143,7 +145,6 @@ export function LeadListContainer() {
     filteredLeads,
     hasSelectedLeads,
     bulkLeadAction,
-    bulkTransferLeads,
   });
 
   const {
@@ -165,6 +166,26 @@ export function LeadListContainer() {
     onVoid: handleBulkVoid,
     isProcessing: isBulkProcessing,
   });
+
+  const handleSingleTransfer = async (
+    memberId: string,
+    context?: { reason?: string }
+  ) => {
+    if (!transferLeadTarget) return;
+
+    try {
+      await transferLead.mutateAsync({
+        leadId: transferLeadTarget.id,
+        payload: {
+          assigned_to: memberId,
+          ...(context?.reason ? { reason: context.reason } : {}),
+        },
+      });
+      setTransferLeadTarget(null);
+    } catch (error) {
+      console.error("Failed to transfer lead:", error);
+    }
+  };
 
   const toolbarProps = useLeadToolbarPresenterProps({
     activeTab,
@@ -206,6 +227,7 @@ export function LeadListContainer() {
     onDeleteClick: handleDeleteLead,
     onRowClick: handleRowClick,
     onAssignLead: canWriteLeads ? handleAssignLead : undefined,
+    onTransferLead: canWriteLeads ? setTransferLeadTarget : undefined,
     onVoidLead: canDeleteLeads ? handleVoidLead : undefined,
     onRestoreLead: canDeleteLeads ? handleRestoreLead : undefined,
     onDeleteForever: canDeleteLeads ? handleDeleteForever : undefined,
@@ -214,7 +236,7 @@ export function LeadListContainer() {
     isRestoring: restoreLead.isRestoring,
     isDeleting: deleteLead.isDeleting,
     teamMembers,
-    isAssigning: updateLead.isUpdating || transferLead.isTransferring,
+    isAssigning: updateLead.isUpdating,
     onAddClick: canWriteLeads ? handleAddLeadClick : undefined,
     currentPage,
     totalPages,
@@ -248,6 +270,14 @@ export function LeadListContainer() {
 
         <BulkAssignDialogPresenter {...assignDialogProps} />
         <BulkTransferDialogPresenter {...transferDialogProps} />
+        <SingleTransferDialogPresenter
+          isOpen={Boolean(transferLeadTarget)}
+          onOpenChange={(open) => !open && setTransferLeadTarget(null)}
+          teamMembers={teamMembers}
+          leadName={transferLeadTarget?.contact_name || "this lead"}
+          onTransfer={handleSingleTransfer}
+          isTransferring={transferLead.isTransferring}
+        />
         <BulkStageDialogPresenter {...stageDialogProps} />
         <BulkTagDialogPresenter {...tagDialogProps} />
         <BulkFollowUpDialogPresenter {...followUpDialogProps} />
@@ -256,3 +286,4 @@ export function LeadListContainer() {
     </div>
   );
 }
+

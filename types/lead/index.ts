@@ -51,7 +51,6 @@ export type {
   ChangeLeadStatusPayload,
   VoidLeadPayload,
   TransferLeadPayload,
-  BulkTransferLeadPayload,
   CreateLeadNotePayload,
   CreateLeadReminderPayload,
   CreateLeadTaskPayload,
@@ -94,3 +93,4 @@ export {
   toUILeadTask,
   toUILeadDetail,
 } from "./lead.ui";
+

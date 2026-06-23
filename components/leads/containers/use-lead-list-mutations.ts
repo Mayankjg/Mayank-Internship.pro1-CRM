@@ -1,6 +1,5 @@
 import {
   useBulkLeadAction,
-  useBulkTransferLeads,
   useCreateLead,
   useDeleteLead,
   useRestoreLead,
@@ -21,7 +20,6 @@ export function useLeadListMutations({ orgId }: UseLeadListMutationsOptions) {
   const deleteLead = useDeleteLead(orgId);
   const bulkLeadAction = useBulkLeadAction(orgId);
   const transferLead = useTransferLead(orgId);
-  const bulkTransferLeads = useBulkTransferLeads(orgId);
 
   return {
     createLead,
@@ -31,6 +29,6 @@ export function useLeadListMutations({ orgId }: UseLeadListMutationsOptions) {
     deleteLead,
     bulkLeadAction,
     transferLead,
-    bulkTransferLeads,
   };
 }
+

@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { useBulkTransferLeads, useLeads } from "@/hooks/use-lead";
+import { useBulkLeadAction, useLeads } from "@/hooks/use-lead";
 import { useMembers } from "@/hooks/use-member";
 import { useTeamsTree } from "@/hooks/use-team";
 import { cn } from "@/lib/utils";
@@ -46,7 +46,7 @@ export function LeadTransferContainer() {
 
   const teamsTreeQuery = useTeamsTree(orgId);
   const membersQuery = useMembers(orgId);
-  const bulkTransfer = useBulkTransferLeads(orgId);
+  const bulkLeadAction = useBulkLeadAction(orgId);
 
   const [fromUserId, setFromUserId] = useState<string | null>(null);
   const [toUserId, setToUserId] = useState<string | null>(null);
@@ -77,7 +77,7 @@ export function LeadTransferContainer() {
     { enabled: !!orgId && !!fromUserId }
   );
 
-  const ownerLeads = leadsQuery.data?.leads ?? [];
+  const ownerLeads = useMemo(() => leadsQuery.data?.leads ?? [], [leadsQuery.data?.leads]);
   const visibleLeads = useMemo(() => {
     const query = leadSearch.trim().toLowerCase();
     if (!query) return ownerLeads;
@@ -145,10 +145,11 @@ export function LeadTransferContainer() {
     }
 
     try {
-      await bulkTransfer.mutateAsync({
+      await bulkLeadAction.mutateAsync({
         lead_ids: selectedIds,
+        action: "transfer",
         assigned_to: toMember.user_id,
-        reason: reason.trim() || undefined,
+        ...(reason.trim() ? { reason: reason.trim() } : {}),
       });
 
       setSelectedLeadIds({});
@@ -293,10 +294,10 @@ export function LeadTransferContainer() {
                 type="button"
                 className="h-11 w-full rounded-lg"
                 onClick={handleTransfer}
-                disabled={bulkTransfer.isTransferring}
+                disabled={bulkLeadAction.isProcessing}
               >
                 <ArrowRightLeft className="mr-2 h-4 w-4" />
-                {bulkTransfer.isTransferring ? "Transferring..." : `Transfer ${selectedIds.length} Lead${selectedIds.length === 1 ? "" : "s"}`}
+                {bulkLeadAction.isProcessing ? "Transferring..." : `Transfer ${selectedIds.length} Lead${selectedIds.length === 1 ? "" : "s"}`}
               </Button>
             </div>
           </div>
@@ -570,3 +571,4 @@ function getInitials(name: string) {
     .toUpperCase()
     .slice(0, 2);
 }
+

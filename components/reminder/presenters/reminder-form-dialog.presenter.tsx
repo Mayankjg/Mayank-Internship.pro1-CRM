@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, Calendar, Clock, FileText, Loader2, UserCircle } from "lucide-react";
+import { Bell, FileText, Loader2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -21,6 +21,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { ReminderData } from "@/types/reminder/reminder.api";
+import { DateTimePicker } from "@/components/shared/date-time-picker";
 
 export interface LeadOption {
   id: string;
@@ -162,18 +163,14 @@ export function ReminderFormDialogPresenter({
                   >
                     Date *
                   </Label>
-                  <div className="relative">
-                    <Calendar className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                    <Input
-                      required
-                      id="reminder-date"
-                      type="date"
-                      value={formRemindDate}
-                      onChange={(e) => onRemindDateChange(e.target.value)}
-                      min={new Date().toISOString().split("T")[0]}
-                      className="pl-9 h-9 border-[#e2e6f0] rounded-lg text-sm bg-white"
-                    />
-                  </div>
+                  <DateTimePicker
+                    id="reminder-date"
+                    required
+                    mode="date"
+                    value={formRemindDate}
+                    onChange={onRemindDateChange}
+                    minDate={new Date()}
+                  />
                 </div>
 
                 <div className="flex flex-col gap-1.5">
@@ -183,17 +180,13 @@ export function ReminderFormDialogPresenter({
                   >
                     Time *
                   </Label>
-                  <div className="relative">
-                    <Clock className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                    <Input
-                      required
-                      id="reminder-time"
-                      type="time"
-                      value={formRemindTime}
-                      onChange={(e) => onRemindTimeChange(e.target.value)}
-                      className="pl-9 h-9 border-[#e2e6f0] rounded-lg text-sm bg-white"
-                    />
-                  </div>
+                  <DateTimePicker
+                    id="reminder-time"
+                    required
+                    mode="time"
+                    value={formRemindTime}
+                    onChange={onRemindTimeChange}
+                  />
                 </div>
               </div>
             </div>
@@ -244,3 +237,4 @@ export function ReminderFormDialogPresenter({
     </Dialog>
   );
 }
+

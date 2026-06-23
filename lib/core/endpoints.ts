@@ -60,7 +60,6 @@ export const API_ENDPOINTS = {
     RESTORE:    (orgId: string, leadId: string) => `/api/v1/organizations/${orgId}/leads/${leadId}/restore`,
     DELETE:     (orgId: string, leadId: string) => `/api/v1/organizations/${orgId}/leads/${leadId}`,
     TRANSFER:   (orgId: string, leadId: string) => `/api/v1/organizations/${orgId}/leads/${leadId}/transfer`,
-    BULK_TRANSFER: (orgId: string) => `/api/v1/organizations/${orgId}/leads/transfer`,
     ACTIVITIES: (orgId: string, id: string) => `/api/v1/organizations/${orgId}/leads/${id}/activities`,
     NOTES:      (orgId: string, leadId: string) => `/api/v1/organizations/${orgId}/leads/${leadId}/notes`,
     PRODUCTS:    (orgId: string, leadId: string) => `/api/v1/organizations/${orgId}/leads/${leadId}/products`,
@@ -116,6 +115,12 @@ export const API_ENDPOINTS = {
     REOPEN:    (orgId: string, reminderId: string) => `/api/v1/organizations/${orgId}/reminders/${reminderId}/reopen`,
   },
  
+  EMAILS: {
+    LIST: (orgId: string) => `/api/v1/organizations/${orgId}/emails`,
+    SEND: (orgId: string) => `/api/v1/organizations/${orgId}/emails/send`,
+    BY_ID: (orgId: string, emailId: string) => `/api/v1/organizations/${orgId}/emails/${emailId}`,
+  },
+ 
   TASKS: {
     // Org-wide — not scoped to a lead
     LIST:      (orgId: string) => `/api/v1/organizations/${orgId}/tasks`,                                               // GET all tasks in org
@@ -153,3 +158,4 @@ export const API_ENDPOINTS = {
   },
   
 } as const;
+

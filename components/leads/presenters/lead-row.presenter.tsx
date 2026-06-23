@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { /* Phone, MessageCircle, Mail, */ Ban, RotateCcw, Trash2 /* , MoreVertical */ } from "lucide-react";
+import { /* Phone, MessageCircle, Mail, */ ArrowRightLeft, Ban, RotateCcw, Trash2 /* , MoreVertical */ } from "lucide-react";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
@@ -27,8 +27,9 @@ export interface LeadRowPresenterProps {
   onCheckboxChange: (id: string, checked: boolean) => void;
   onEditClick?:     (lead: UILeadListItem) => void;
   onDeleteClick?:   (lead: UILeadListItem) => void;
-  onRowClick?:      (lead: UILeadListItem) => void;
+  onRowClick?:      (lead: UILeadListItem, event: React.MouseEvent) => void;
   onAssignLead?:    (leadId: string, memberId: string | null) => void;
+  onTransferLead?:  (lead: UILeadListItem) => void;
   onVoidLead?:      (leadId: string, reason?: string) => Promise<void>;
   onRestoreLead?:   (leadId: string) => Promise<void>;
   onDeleteForever?: (leadId: string) => Promise<void>;
@@ -74,6 +75,7 @@ export function LeadRowPresenter({
   onCheckboxChange,
   onRowClick,
   onAssignLead,
+  onTransferLead,
   onVoidLead,
   onRestoreLead,
   onDeleteForever,
@@ -196,7 +198,7 @@ export function LeadRowPresenter({
   return (
     <>
       <TableRow
-        onClick={() => !isLeadVoided && !isVoided && onRowClick?.(lead)}
+        onClick={(e) => !isLeadVoided && !isVoided && onRowClick?.(lead, e)}
         className={cn(
           (isLeadVoided || isVoided) ? "opacity-60 bg-gray-50" : "cursor-pointer"
         )}
@@ -287,8 +289,8 @@ export function LeadRowPresenter({
       </TableCell>
 
       {/* Actions — Void/Restore buttons */}
-      {(onVoidLead || onRestoreLead || onDeleteForever) && (
-      <TableCell onClick={(e) => e.stopPropagation()} className="text-center w-[52px]">
+      {(onTransferLead || onVoidLead || onRestoreLead || onDeleteForever) && (
+      <TableCell onClick={(e) => e.stopPropagation()} className="text-center w-[120px]">
         {isLeadVoided ? (
           /* ── Voided mode — show restore/delete options ── */
           <div className="flex items-center justify-center gap-2">
@@ -310,15 +312,27 @@ export function LeadRowPresenter({
             </button>
           </div>
         ) : (
-          /* ── Normal mode — show void button only ── */
-          <button
-            onClick={handleVoidClick}
-            disabled={isVoiding}
-            className="p-1.5 rounded-md hover:bg-red-50 transition-colors text-red-500 hover:text-red-600 disabled:opacity-50"
-            title="Mark as Void"
-          >
-            <Ban size={16} />
-          </button>
+          <div className="flex items-center justify-center gap-2">
+            {onTransferLead && (
+              <button
+                onClick={() => onTransferLead(lead)}
+                className="p-1.5 rounded-md text-blue-600 transition-colors hover:bg-blue-50 hover:text-blue-700"
+                title="Transfer Lead"
+              >
+                <ArrowRightLeft size={16} />
+              </button>
+            )}
+            {onVoidLead && (
+              <button
+                onClick={handleVoidClick}
+                disabled={isVoiding}
+                className="p-1.5 rounded-md hover:bg-red-50 transition-colors text-red-500 hover:text-red-600 disabled:opacity-50"
+                title="Mark as Void"
+              >
+                <Ban size={16} />
+              </button>
+            )}
+          </div>
         )}
 
         {/* ── DROPDOWN VERSION (COMMENTED FOR FUTURE USE) ── */}
@@ -397,3 +411,4 @@ export function LeadRowPresenter({
     </>
   );
 }
+

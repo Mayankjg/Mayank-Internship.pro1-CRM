@@ -121,11 +121,6 @@ export const transferLeadPayloadSchema = z.object({
   reason:      z.string().optional(),
 });
 
-export const bulkTransferLeadPayloadSchema = z.object({
-  lead_ids:    z.array(z.string().min(1)).min(1),
-  assigned_to: z.string().min(1),
-  reason:      z.string().optional(),
-});
 
 export const createLeadNotePayloadSchema = z.object({
   content: z.string().min(1),
@@ -169,6 +164,12 @@ export const bulkLeadAssignPayloadSchema = bulkLeadIdsSchema.extend({
   transfer_note:   z.string().optional(),
 });
 
+export const bulkLeadTransferPayloadSchema = bulkLeadIdsSchema.extend({
+  action:      z.literal("transfer"),
+  assigned_to: z.string().min(1),
+  reason:      z.string().optional(),
+});
+
 export const bulkLeadAddTagPayloadSchema = bulkLeadIdsSchema.extend({
   action: z.literal("add_tag"),
   tag_id: z.string().min(1),
@@ -191,8 +192,10 @@ export const bulkLeadVoidPayloadSchema = bulkLeadIdsSchema.extend({
 
 export const bulkLeadPayloadSchema = z.discriminatedUnion("action", [
   bulkLeadAssignPayloadSchema,
+  bulkLeadTransferPayloadSchema,
   bulkLeadAddTagPayloadSchema,
   bulkLeadChangeStagePayloadSchema,
   bulkLeadSetReminderPayloadSchema,
   bulkLeadVoidPayloadSchema,
 ]);
+

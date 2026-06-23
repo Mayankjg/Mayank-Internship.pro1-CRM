@@ -9,7 +9,6 @@ import {
   Briefcase,
   FileText,
   DollarSign,
-  Calendar,
   Tag,
   Plus,
   Trash2,
@@ -42,6 +41,7 @@ import type { LeadStatus } from "@/types/lead/lead.constants";
 import { leadCreateFormSchema } from "@/types";
 import type { LeadCreateFormValues } from "@/types";
 import type { CountryCodeOption } from "@/components/ui/searchable-country-code";
+import { DateTimePicker } from "@/components/shared/date-time-picker";
 
 // ─── Product row shape ────────────────────────────────────────────────────────
 
@@ -558,15 +558,11 @@ export function LeadFormDialogPresenter({
                 <Label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
                   Expected Close Date
                 </Label>
-                <div className="relative">
-                  <Calendar className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                  <Input
-                    type="date"
-                    value={formExpectedClose}
-                    onChange={(e) => onFormExpectedCloseChange(e.target.value)}
-                    className="pl-9 h-9 border-[#e2e6f0] rounded-lg text-sm bg-white"
-                  />
-                </div>
+                <DateTimePicker
+                  mode="date"
+                  value={formExpectedClose}
+                  onChange={onFormExpectedCloseChange}
+                />
               </div>
 
               {/* Notes */}
@@ -835,3 +831,4 @@ export function LeadFormDialogPresenter({
     </Dialog>
   );
 }
+

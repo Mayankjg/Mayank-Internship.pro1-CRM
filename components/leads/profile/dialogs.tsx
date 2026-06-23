@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { DateTimePicker } from "@/components/shared/date-time-picker";
 import { Loader2, Plus, Package, Tag } from "lucide-react";
 import { SearchableCountryCode } from "@/components/ui/searchable-country-code";
 import { COUNTRY_CODES } from "@/config/constants";
@@ -393,8 +394,8 @@ function AddTaskDialogFields({
           <Input placeholder="Additional details..." value={form.description || ""} onChange={(e) => setForm(p => ({ ...p, description: e.target.value }))} />
         </div>
         <div className="grid gap-1.5">
-          <Label>Due date</Label>
-          <Input type="date" value={form.due} onChange={(e) => setForm(p => ({ ...p, due: e.target.value }))} />
+          <Label>Due date & time</Label>
+          <DateTimePicker mode="datetime" value={form.due} onChange={(due) => setForm(p => ({ ...p, due }))} minDate={new Date()} />
         </div>
         <div className="grid gap-1.5">
           <Label>Priority</Label>
@@ -615,10 +616,28 @@ interface EditReminderDialogProps {
   isAdding?: boolean;
 }
 
+function sanitizeReminderForm(initial: ReminderFormData, isAdding: boolean, currentUserId?: string): ReminderFormData {
+  if (isAdding) {
+    return {
+      title: "",
+      date: "",
+      description: "",
+      assigned_to: currentUserId ?? "",
+    };
+  }
+
+  return {
+    title: initial.title === "No upcoming reminder" ? "" : initial.title,
+    date: initial.date === "N/A" ? "" : initial.date,
+    description: initial.description === "N/A" ? "" : initial.description,
+    assigned_to: initial.assigned_to ?? "",
+  };
+}
+
 export function EditReminderDialog({ open, onOpenChange, initial, onSave, teamMembers = [], isAdding = false }: EditReminderDialogProps) {
   const currentUser = useAuthStore((state) => state.user);
   const [form, setForm] = useState<ReminderFormData>(() =>
-    isAdding && currentUser ? { ...initial, assigned_to: currentUser.id } : initial
+    sanitizeReminderForm(initial, isAdding, currentUser?.id)
   );
   
   return (
@@ -635,8 +654,8 @@ export function EditReminderDialog({ open, onOpenChange, initial, onSave, teamMe
             <Input placeholder="Additional details..." value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} />
           </div>
           <div className="grid gap-1.5">
-            <Label>Date & Time <span className="text-destructive">*</span></Label>
-            <Input type="datetime-local" value={form.date} onChange={e => setForm(p => ({ ...p, date: e.target.value }))} />
+            <Label>Reminder Date & Time <span className="text-destructive">*</span></Label>
+            <DateTimePicker mode="datetime" value={form.date} onChange={(date) => setForm(p => ({ ...p, date }))} minDate={new Date()} required />
           </div>
           {/* Show who is adding — read-only, auto-assigned to current user */}
           <div className="grid gap-1.5">
@@ -661,3 +680,4 @@ export function EditReminderDialog({ open, onOpenChange, initial, onSave, teamMe
     </Dialog>
   );
 }
+

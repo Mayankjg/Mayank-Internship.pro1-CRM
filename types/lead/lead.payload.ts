@@ -8,7 +8,6 @@ import type {
   bulkLeadPayloadSchema,
   bulkLeadSetReminderPayloadSchema,
   bulkLeadVoidPayloadSchema,
-  bulkTransferLeadPayloadSchema,
   changeLeadStatusPayloadSchema,
   createLeadNotePayloadSchema,
   createLeadPayloadSchema,
@@ -38,8 +37,6 @@ export type VoidLeadPayload = z.infer<typeof voidLeadPayloadSchema>;
 
 export type TransferLeadPayload = z.infer<typeof transferLeadPayloadSchema>;
 
-export type BulkTransferLeadPayload = z.infer<typeof bulkTransferLeadPayloadSchema>;
-
 export type CreateLeadNotePayload = z.infer<typeof createLeadNotePayloadSchema>;
 
 export type CreateLeadReminderPayload = z.infer<typeof createLeadReminderPayloadSchema>;
@@ -61,3 +58,4 @@ export type BulkLeadSetReminderPayload = z.infer<typeof bulkLeadSetReminderPaylo
 export type BulkLeadVoidPayload = z.infer<typeof bulkLeadVoidPayloadSchema>;
 
 export type BulkLeadPayload = z.infer<typeof bulkLeadPayloadSchema>;
+

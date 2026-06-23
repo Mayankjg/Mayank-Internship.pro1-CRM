@@ -231,6 +231,7 @@ export function DealDetailPresenter({
 
       {onAddReminder && (
         <EditReminderDialog
+          key={`${isAddingReminder ? "add" : "edit"}-${reminderInitial.title}-${reminderInitial.date}`}
           open={editReminderOpen}
           onOpenChange={setEditReminderOpen}
           initial={reminderInitial}

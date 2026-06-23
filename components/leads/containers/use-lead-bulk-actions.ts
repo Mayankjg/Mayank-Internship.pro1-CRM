@@ -2,23 +2,20 @@ import { toast } from "sonner";
 import { useLeadStore } from "@/stores/lead-store";
 import type { UILeadListItem } from "@/types";
 import type { LeadStatus } from "@/types/lead/lead.constants";
-import type { useBulkLeadAction, useBulkTransferLeads } from "@/hooks/use-lead";
+import type { useBulkLeadAction } from "@/hooks/use-lead";
 
 type BulkLeadActionMutation = ReturnType<typeof useBulkLeadAction>;
-type BulkTransferLeadsMutation = ReturnType<typeof useBulkTransferLeads>;
 
 interface UseLeadBulkActionsOptions {
   filteredLeads: UILeadListItem[];
   hasSelectedLeads: boolean;
   bulkLeadAction: BulkLeadActionMutation;
-  bulkTransferLeads: BulkTransferLeadsMutation;
 }
 
 export function useLeadBulkActions({
   filteredLeads,
   hasSelectedLeads,
   bulkLeadAction,
-  bulkTransferLeads,
 }: UseLeadBulkActionsOptions) {
   const {
     selectedRows,
@@ -79,7 +76,7 @@ export function useLeadBulkActions({
       await bulkLeadAction.mutateAsync({
         lead_ids: leadIds,
         action: "assign",
-        assigned_to: memberId,
+        assigned_to: memberId ?? "",
       });
       setIsBulkAssignOpen(false);
       setSelectAll(false);
@@ -99,9 +96,10 @@ export function useLeadBulkActions({
 
     const leadIds = getSelectedLeadIds();
     try {
-      await bulkTransferLeads.mutateAsync({
+      await bulkLeadAction.mutateAsync({
         lead_ids: leadIds,
-        assigned_to: memberId,
+        action: "transfer",
+        assigned_to: memberId ?? "",
         ...(context?.reason ? { reason: context.reason } : {}),
       });
       setIsBulkTransferOpen(false);
@@ -198,6 +196,7 @@ export function useLeadBulkActions({
     handleBulkAddTag,
     handleBulkSetFollowUp,
     handleBulkVoid,
-    isProcessing: bulkLeadAction.isProcessing || bulkTransferLeads.isTransferring,
+    isProcessing: bulkLeadAction.isProcessing,
   };
 }
+
