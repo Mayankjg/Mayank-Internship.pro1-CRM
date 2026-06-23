@@ -3,6 +3,35 @@ import type { LucideIcon } from "lucide-react";
 export type PermissionKey = `${string}:${string}`;
 
 export type PermissionRequirement = PermissionKey | PermissionKey[];
+export type PermissionModule =
+  | "activities"
+  | "categories"
+  | "contacts"
+  | "deals"
+  | "leads"
+  | "products"
+  | "reminders"
+  | "roles"
+  | "tags"
+  | "tasks"
+  | "team"
+  | "org";
+
+export interface ModuleCapabilities {
+  read: boolean;
+  write: boolean;
+  delete: boolean;
+  create: boolean;
+  update: boolean;
+  assign: boolean;
+  transfer: boolean;
+  changeStage: boolean;
+  manageTags: boolean;
+  setFollowUp: boolean;
+  mutateKanban: boolean;
+  bulkWrite: boolean;
+  bulkDelete: boolean;
+}
 
 export type PermissionedNavItem = {
   label: string;
@@ -16,7 +45,7 @@ export type PermissionedNavSection = {
   items: PermissionedNavItem[];
 };
 
-export const ADMIN_ORG_ROLES = new Set(["admin", "owner"]);
+export const ADMIN_ORG_ROLES = new Set(["owner"]);
 
 export function hasAnyPermission(
   permissionKeys: Set<string>,
@@ -42,6 +71,35 @@ export function filterPermissionedItems<T extends { requiredPermissions?: Permis
   );
 }
 
+
+export function getModuleCapabilities(
+  module: PermissionModule,
+  permissionKeys: Set<string>,
+  hasFullAccess = false
+): ModuleCapabilities {
+  const can = (action: "read" | "write" | "delete") =>
+    hasAnyPermission(permissionKeys, `${module}:${action}`, hasFullAccess);
+
+  const read = can("read");
+  const write = can("write");
+  const deletePermission = can("delete");
+
+  return {
+    read,
+    write,
+    delete: deletePermission,
+    create: write,
+    update: write,
+    assign: write,
+    transfer: write,
+    changeStage: write,
+    manageTags: write,
+    setFollowUp: write,
+    mutateKanban: write,
+    bulkWrite: write,
+    bulkDelete: deletePermission,
+  };
+}
 export function filterPermissionedSections<
   Item extends { requiredPermissions?: PermissionRequirement },
   Section extends { label: string; items: Item[] }

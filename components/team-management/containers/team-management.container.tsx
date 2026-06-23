@@ -10,6 +10,7 @@ import { ChangeMemberRoleModalContainer } from "./change-member-role-modal.conta
 import { CreateInviteCodeModalContainer } from "./create-invite-code-modal.container";
 import { ConfirmActionDialogPresenter } from "../presenters/confirm-action-dialog.presenter";
 import { useOrgStore } from "@/stores/org-store";
+import { useCurrentPermissions } from "@/hooks/use-current-permissions";
 import { useMembers } from "@/hooks/use-member";
 import {
   useCreateInviteCode,
@@ -57,6 +58,10 @@ type PendingConfirm =
 export function TeamManagementContainer() {
   const activeOrg = useOrgStore((state) => state.activeOrg);
   const orgId = activeOrg?.id || "";
+  const { canAccess } = useCurrentPermissions();
+  const canInviteTeam = canAccess("team:invite");
+  const canRemoveTeam = canAccess("team:remove");
+  const canChangeRoles = canAccess("roles:write");
 
   // Real hooks
   const membersQuery = useMembers(orgId);
@@ -112,6 +117,7 @@ export function TeamManagementContainer() {
   });
 
   const handleInviteMember = async (data: SendEmailInvitePayload) => {
+    if (!canInviteTeam) return;
     try {
       await sendEmailInvite.mutateAsync(data);
       setIsInviteOpen(false);
@@ -121,6 +127,7 @@ export function TeamManagementContainer() {
   };
 
   const handleCreateTeam = async (payload: CreateTeamUnitPayload) => {
+    if (!canInviteTeam) return;
     try {
       await createTeamUnit.mutateAsync(payload);
       setIsCreateTeamOpen(false);
@@ -131,6 +138,7 @@ export function TeamManagementContainer() {
   };
 
   const handleCreateInviteCode = async (payload: CreateInviteCodePayload) => {
+    if (!canInviteTeam) return;
     try {
       await createInviteCode.mutateAsync(payload);
       setIsCreateCodeOpen(false);
@@ -144,6 +152,7 @@ export function TeamManagementContainer() {
     unitId: string,
     payload: AssignTeamUnitMemberPayload
   ) => {
+    if (!canInviteTeam) return;
     try {
       await assignTeamMember.mutateAsync({ unitId, payload });
       setAddMemberTeamId(null);
@@ -157,6 +166,7 @@ export function TeamManagementContainer() {
     updatePayload: UpdateTeamUnitPayload,
     movePayload: MoveTeamUnitPayload | null
   ) => {
+    if (!canInviteTeam) return;
     try {
       await updateTeamUnit.mutateAsync({ unitId, payload: updatePayload });
       if (movePayload) {
@@ -169,6 +179,7 @@ export function TeamManagementContainer() {
   };
 
   const handleDeleteTeam = async (teamId: string) => {
+    if (!canRemoveTeam) return;
     const team = teams.find((item) => item.id === teamId);
     setPendingConfirm({
       type: "delete-team",
@@ -183,6 +194,7 @@ export function TeamManagementContainer() {
     teamMemberId: string,
     payload: ChangeTeamMemberRolePayload
   ) => {
+    if (!canChangeRoles) return;
     try {
       await changeMemberRole.mutateAsync({ teamMemberId, payload });
       setChangeRoleMemberId(null);
@@ -195,6 +207,7 @@ export function TeamManagementContainer() {
     teamMemberId: string,
     payload: ChangeTeamMemberStatusPayload
   ) => {
+    if (!canRemoveTeam) return;
     try {
       await changeMemberStatus.mutateAsync({ teamMemberId, payload });
     } catch {
@@ -203,6 +216,7 @@ export function TeamManagementContainer() {
   };
 
   const handleDeleteMember = async (teamMemberId: string) => {
+    if (!canRemoveTeam) return;
     const member = members.find((item) => item.team_id === teamMemberId);
     setPendingConfirm({
       type: "delete-member",
@@ -214,6 +228,7 @@ export function TeamManagementContainer() {
   };
 
   const handleRemoveMemberFromTeam = async (member: UIMember) => {
+    if (!canRemoveTeam) return;
     const assignment = memberAssignments[member.user.id];
     if (!assignment) return;
     setPendingConfirm({
@@ -227,6 +242,9 @@ export function TeamManagementContainer() {
 
   const handleConfirmAction = async () => {
     if (!pendingConfirm) return;
+    if (pendingConfirm.type === "delete-team" && !canRemoveTeam) return;
+    if (pendingConfirm.type === "delete-member" && !canRemoveTeam) return;
+    if (pendingConfirm.type === "remove-member-from-team" && !canRemoveTeam) return;
 
     try {
       if (pendingConfirm.type === "delete-team") {
@@ -270,47 +288,53 @@ export function TeamManagementContainer() {
         isInviteEmailsLoading={inviteEmailsQuery.isLoading}   
         searchTerm={searchTerm}
         onSearchChange={setSearchTerm}
-        onInviteClick={() => setIsInviteOpen(true)}
-        onCreateTeamClick={() => setIsCreateTeamOpen(true)}
-        onCreateCodeClick={() => setIsCreateCodeOpen(true)}
-        onAddMemberClick={(teamId) => setAddMemberTeamId(teamId)}
-        onEditTeamClick={(teamId) => setEditTeamId(teamId)}
-        onDeleteTeamClick={handleDeleteTeam}
+        onInviteClick={canInviteTeam ? () => setIsInviteOpen(true) : undefined}
+        onCreateTeamClick={canInviteTeam ? () => setIsCreateTeamOpen(true) : undefined}
+        onCreateCodeClick={canInviteTeam ? () => setIsCreateCodeOpen(true) : undefined}
+        onAddMemberClick={canInviteTeam ? (teamId) => setAddMemberTeamId(teamId) : undefined}
+        onEditTeamClick={canInviteTeam ? (teamId) => setEditTeamId(teamId) : undefined}
+        onDeleteTeamClick={canRemoveTeam ? handleDeleteTeam : undefined}
         isDeletingTeam={deleteTeamUnit.isPending}
-        onChangeMemberRoleClick={(teamMemberId) => setChangeRoleMemberId(teamMemberId)}
-        onChangeMemberStatus={handleChangeMemberStatus}
-        onDeleteMember={handleDeleteMember}
-        onRemoveMemberFromTeam={handleRemoveMemberFromTeam}
+        onChangeMemberRoleClick={canChangeRoles ? (teamMemberId) => setChangeRoleMemberId(teamMemberId) : undefined}
+        onChangeMemberStatus={canRemoveTeam ? handleChangeMemberStatus : undefined}
+        onDeleteMember={canRemoveTeam ? handleDeleteMember : undefined}
+        onRemoveMemberFromTeam={canRemoveTeam ? handleRemoveMemberFromTeam : undefined}
       />
 
-      <InviteMemberModalContainer
-        isOpen={isInviteOpen}
-        onClose={() => setIsInviteOpen(false)}
-        teams={teams}
-        members={members}
-        roles={roles}
-        isRolesLoading={rolesQuery.isLoading}
-        onSubmit={handleInviteMember}
-        isSubmitting={sendEmailInvite.isPending}
-      />
+      {canInviteTeam && (
+        <InviteMemberModalContainer
+          isOpen={isInviteOpen}
+          onClose={() => setIsInviteOpen(false)}
+          teams={teams}
+          members={members}
+          roles={roles}
+          isRolesLoading={rolesQuery.isLoading}
+          onSubmit={handleInviteMember}
+          isSubmitting={sendEmailInvite.isPending}
+        />
+      )}
 
-      <CreateTeamModalContainer
-        isOpen={isCreateTeamOpen}
-        onClose={() => setIsCreateTeamOpen(false)}
-        teams={teams}
-        members={members}
-        onSubmit={handleCreateTeam}
-        isSubmitting={createTeamUnit.isPending}
-      />
+      {canInviteTeam && (
+        <CreateTeamModalContainer
+          isOpen={isCreateTeamOpen}
+          onClose={() => setIsCreateTeamOpen(false)}
+          teams={teams}
+          members={members}
+          onSubmit={handleCreateTeam}
+          isSubmitting={createTeamUnit.isPending}
+        />
+      )}
 
-      <CreateInviteCodeModalContainer
-        isOpen={isCreateCodeOpen}
-        onClose={() => setIsCreateCodeOpen(false)}
-        onSubmit={handleCreateInviteCode}
-        isSubmitting={createInviteCode.isPending}
-      />
+      {canInviteTeam && (
+        <CreateInviteCodeModalContainer
+          isOpen={isCreateCodeOpen}
+          onClose={() => setIsCreateCodeOpen(false)}
+          onSubmit={handleCreateInviteCode}
+          isSubmitting={createInviteCode.isPending}
+        />
+      )}
 
-      {addMemberTeamId && (
+      {canInviteTeam && addMemberTeamId && (
         <AddTeamMemberModalContainer
           key={addMemberTeamId}
           isOpen={!!addMemberTeamId}
@@ -323,7 +347,7 @@ export function TeamManagementContainer() {
         />
       )}
 
-      {editingTeam && (
+      {canInviteTeam && editingTeam && (
         <EditTeamModalContainer
           key={editingTeam.id}
           isOpen={!!editingTeam}
@@ -336,7 +360,7 @@ export function TeamManagementContainer() {
         />
       )}
 
-      {roleMember && (
+      {canChangeRoles && roleMember && (
         <ChangeMemberRoleModalContainer
           key={roleMember.team_id}
           isOpen={!!roleMember}
@@ -348,7 +372,6 @@ export function TeamManagementContainer() {
           isSubmitting={changeMemberRole.isPending}
         />
       )}
-
       <ConfirmActionDialogPresenter
         isOpen={!!pendingConfirm}
         title={pendingConfirm?.title ?? ""}

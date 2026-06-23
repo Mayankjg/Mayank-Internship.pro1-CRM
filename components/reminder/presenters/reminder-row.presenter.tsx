@@ -18,15 +18,16 @@ export interface ReminderRowPresenterProps {
   reminder:       ReminderData;
   index:          number;
   teamMembers:    TeamMember[];
-  onEdit:         (reminder: ReminderData) => void;
-  onDelete:       (reminder: ReminderData) => void;
-  onMarkDone:     (reminder: ReminderData) => void;
-  onReopen:       (reminder: ReminderData) => void;
-  onAssign:       (reminderId: string, leadId: string, memberId: string | null) => void;
+  onEdit?:        (reminder: ReminderData) => void;
+  onDelete?:      (reminder: ReminderData) => void;
+  onMarkDone?:    (reminder: ReminderData) => void;
+  onReopen?:      (reminder: ReminderData) => void;
+  onAssign?:      (reminderId: string, leadId: string, memberId: string | null) => void;
   isMarkingDone?: boolean;
   isReopening?:   boolean;
   isDeleting?:    boolean;
   isAssigning?:   boolean;
+  showActions?:   boolean;
 }
 
 function formatDate(iso: string) {
@@ -52,6 +53,7 @@ export function ReminderRowPresenter({
   isReopening   = false,
   isDeleting    = false,
   isAssigning   = false,
+  showActions = Boolean(onEdit || onDelete || onMarkDone || onReopen),
 }: ReminderRowPresenterProps) {
   const isPending   = reminder.status === "pending";
   const isCompleted = reminder.status === "completed";
@@ -102,15 +104,24 @@ export function ReminderRowPresenter({
 
       {/* Assigned To */}
       <TableCell onClick={(e) => e.stopPropagation()} className="text-center w-37.5">
-        <LeadAssignDropdownPresenter
-          currentAssignee={reminder.assigned_to}
-          currentAssigneeName={reminder.assigned_to_name}
-          teamMembers={teamMembers}
-          onAssign={(memberId) => onAssign(reminder.id, reminder.lead_id, memberId)}
-          isLoading={isAssigning}
-          avatarColor={assignedColors[index % assignedColors.length]}
-          initials={assignedInitials}
-        />
+        {onAssign ? (
+          <LeadAssignDropdownPresenter
+            currentAssignee={reminder.assigned_to}
+            currentAssigneeName={reminder.assigned_to_name}
+            teamMembers={teamMembers}
+            onAssign={(memberId) => onAssign(reminder.id, reminder.lead_id, memberId)}
+            isLoading={isAssigning}
+            avatarColor={assignedColors[index % assignedColors.length]}
+            initials={assignedInitials}
+          />
+        ) : (
+          <div className="mx-auto flex w-[140px] items-center gap-2 rounded border border-gray-200 px-2 py-1.5">
+            <div className={`w-7 h-7 min-w-7 rounded-full text-white text-xs-minus font-bold flex items-center justify-center ${assignedColors[index % assignedColors.length]}`}>
+              {assignedInitials}
+            </div>
+            <span className="truncate text-xs-plus font-medium text-foreground">{assignedName}</span>
+          </div>
+        )}
       </TableCell>
 
       {/* Description */}
@@ -125,57 +136,56 @@ export function ReminderRowPresenter({
         <p className="text-sm">{formatDate(reminder.created_at)}</p>
       </TableCell>
 
-      {/* Actions — three-dot dropdown */}
-      <TableCell className="text-center w-13" onClick={(e) => e.stopPropagation()}>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button className="p-1.5 rounded-md hover:bg-gray-100 transition-colors text-gray-400 hover:text-gray-700">
-              <MoreVertical size={16} />
-            </button>
-          </DropdownMenuTrigger>
-
-          <DropdownMenuContent align="end" className="w-48">
-            {isPending ? (
-              <DropdownMenuItem
-                disabled={isMarkingDone}
-                onClick={() => onMarkDone(reminder)}
-                className="gap-2 text-green-600 focus:text-green-600"
-              >
-                <CheckCircle size={14} />
-                {isMarkingDone ? "Marking..." : "Mark as Done"}
-              </DropdownMenuItem>
-            ) : (
-              <DropdownMenuItem
-                disabled={isReopening}
-                onClick={() => onReopen(reminder)}
-                className="gap-2 text-blue-500 focus:text-blue-500"
-              >
-                <RotateCcw size={14} />
-                {isReopening ? "Reopening..." : "Reopen"}
-              </DropdownMenuItem>
-            )}
-
-            <DropdownMenuItem
-              onClick={() => onEdit(reminder)}
-              className="gap-2"
-            >
-              <Pencil size={14} />
-              Edit
-            </DropdownMenuItem>
-
-            <DropdownMenuSeparator />
-
-            <DropdownMenuItem
-              disabled={isDeleting}
-              onClick={() => onDelete(reminder)}
-              className="gap-2 text-red-500 focus:text-red-500"
-            >
-              <Trash2 size={14} />
-              {isDeleting ? "Deleting..." : "Delete"}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </TableCell>
-    </TableRow>
+      {/* Actions */}
+      {showActions && (
+        <TableCell className="text-center w-13" onClick={(e) => e.stopPropagation()}>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button className="p-1.5 rounded-md hover:bg-gray-100 transition-colors text-gray-400 hover:text-gray-700">
+                <MoreVertical size={16} />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48">
+              {isPending && onMarkDone && (
+                <DropdownMenuItem
+                  disabled={isMarkingDone}
+                  onClick={() => onMarkDone(reminder)}
+                  className="gap-2 text-green-600 focus:text-green-600"
+                >
+                  <CheckCircle size={14} />
+                  {isMarkingDone ? "Marking..." : "Mark as Done"}
+                </DropdownMenuItem>
+              )}
+              {!isPending && onReopen && (
+                <DropdownMenuItem
+                  disabled={isReopening}
+                  onClick={() => onReopen(reminder)}
+                  className="gap-2 text-blue-500 focus:text-blue-500"
+                >
+                  <RotateCcw size={14} />
+                  {isReopening ? "Reopening..." : "Reopen"}
+                </DropdownMenuItem>
+              )}
+              {onEdit && (
+                <DropdownMenuItem onClick={() => onEdit(reminder)} className="gap-2">
+                  <Pencil size={14} />
+                  Edit
+                </DropdownMenuItem>
+              )}
+              {(onEdit || onDelete) && <DropdownMenuSeparator />}
+              {onDelete && (
+                <DropdownMenuItem
+                  disabled={isDeleting}
+                  onClick={() => onDelete(reminder)}
+                  className="gap-2 text-red-500 focus:text-red-500"
+                >
+                  <Trash2 size={14} />
+                  {isDeleting ? "Deleting..." : "Delete"}
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </TableCell>
+      )}    </TableRow>
   );
 }

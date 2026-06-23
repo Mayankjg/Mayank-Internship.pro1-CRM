@@ -10,6 +10,8 @@ import {
   useUpdateRole 
 } from "@/hooks/use-role";
 import { useOrgStore } from "@/stores/org-store";
+import { useCurrentPermissions } from "@/hooks/use-current-permissions";
+import { AccessDenied } from "@/components/shared/access-denied";
 import { RoleFormPresenter } from "../presenters/role-form.presenter";
 import { usePermissionSet } from "../presenters/permission-editor.presenter";
 import { roleFormSchema, type PermissionGroupData, type RolePermissionData } from "@/types";
@@ -51,6 +53,8 @@ export function RoleFormContainer({ roleId }: Props) {
 
   const activeOrg = useOrgStore((state) => state.activeOrg);
   const orgId = activeOrg?.id || "";
+  const { canAccess } = useCurrentPermissions();
+  const canWriteRoles = canAccess("roles:write");
 
   // Real hooks
   const roleQuery     = useRole(orgId, roleId ?? "");
@@ -127,6 +131,7 @@ export function RoleFormContainer({ roleId }: Props) {
   // ─── Save ─────────────────────────────────────────────────────────────────────
 
   const handleSave = async () => {
+    if (!canWriteRoles) return;
     const parsed = roleFormSchema.safeParse({
       name,
       description,
@@ -169,6 +174,10 @@ export function RoleFormContainer({ roleId }: Props) {
   const isLoading = (isEdit && roleQuery.isLoading) || permsQuery.isLoading;
   const isSaving = createRole.isCreating || updateRole.isUpdating;
 
+  if (!isEdit && !canWriteRoles) {
+    return <AccessDenied />;
+  }
+
   return (
     <RoleFormPresenter
       name={name}
@@ -181,13 +190,21 @@ export function RoleFormContainer({ roleId }: Props) {
       loading={isLoading}
       saving={isSaving}
       dirty={dirty}
+      canWrite={canWriteRoles}
       nameError={nameError}
       onNameChange={(next) => {
+        if (!canWriteRoles) return;
         setName(next);
         if (nameError) setNameError(null);
       }}
-      onDescriptionChange={setDescription}
-      onPermissionsChange={setSelected}
+      onDescriptionChange={(next) => {
+        if (!canWriteRoles) return;
+        setDescription(next);
+      }}
+      onPermissionsChange={(next) => {
+        if (!canWriteRoles) return;
+        setSelected(next);
+      }}
       onSave={handleSave}
     />
   );

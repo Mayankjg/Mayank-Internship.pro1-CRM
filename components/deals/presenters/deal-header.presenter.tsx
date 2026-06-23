@@ -13,7 +13,7 @@ interface DealHeaderPresenterProps {
   activeTab: DealTab;
   onTabChange: (tab: DealTab) => void;
   counts: DealTabCounts;
-  onAddClick: () => void;
+  onAddClick?: () => void;
 }
 
 const TAB_COUNT_COLORS: Record<DealTab, string> = {
@@ -85,9 +85,11 @@ export function DealHeaderPresenter({
           </button>
         </div>
 
-        <Button onClick={onAddClick}>
-          <Plus className="h-4 w-4 mr-1" /> New Deal
-        </Button>
+        {onAddClick && (
+          <Button onClick={onAddClick}>
+            <Plus className="h-4 w-4 mr-1" /> New Deal
+          </Button>
+        )}
       </div>
     </div>
   );

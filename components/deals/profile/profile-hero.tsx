@@ -132,14 +132,14 @@ export function ProfileHero({
               value={stageValue}
               options={stageOptions}
               tone="blue"
-              onValueChange={(val) => onStageChange?.(val as DealStage)}
+              onValueChange={onStageChange ? (val) => onStageChange(val as DealStage) : undefined}
             />
             <HeadingSelect
               label="Priority"
               value={lead.priority || "Warm"}
               options={priorityOptions}
               tone="amber"
-              onValueChange={(value) => onPriorityChange?.(value as Priority)}
+              onValueChange={onPriorityChange ? (value) => onPriorityChange(value as Priority) : undefined}
             />
             <div className="flex items-center gap-1.5">
               <span className="text-xs font-semibold text-muted-foreground">Website:</span>
@@ -164,7 +164,7 @@ export function ProfileHero({
               value={assigneeValue}
               options={assigneeOptions}
               tone="purple"
-              onValueChange={(value) => onAssigneeChange?.(value === "unassigned" ? null : value)}
+              onValueChange={onAssigneeChange ? (value) => onAssigneeChange(value === "unassigned" ? null : value) : undefined}
             />
             <div className="flex items-center gap-1.5">
               <span className="text-xs font-semibold text-muted-foreground">Tags:</span>

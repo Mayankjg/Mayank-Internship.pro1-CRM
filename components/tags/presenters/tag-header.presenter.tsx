@@ -4,7 +4,7 @@ import { Tag, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export interface TagHeaderPresenterProps {
-  onAddClick: () => void;
+  onAddClick?: () => void;
 }
 
 export function TagHeaderPresenter({ onAddClick }: TagHeaderPresenterProps) {
@@ -17,9 +17,11 @@ export function TagHeaderPresenter({ onAddClick }: TagHeaderPresenterProps) {
         </div>
         <p className="text-gray-500 mt-1">Manage and organize your CRM tags.</p>
       </div>
-      <Button onClick={onAddClick}>
-        <Plus className="h-4 w-4 mr-1" /> New Tag
-      </Button>
+      {onAddClick && (
+        <Button onClick={onAddClick}>
+          <Plus className="h-4 w-4 mr-1" /> New Tag
+        </Button>
+      )}
     </div>
   );
 }

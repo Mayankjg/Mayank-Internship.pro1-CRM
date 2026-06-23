@@ -44,6 +44,7 @@ export interface LeadTablePresenterProps {
   selectedCount: number;
   totalCount: number;
   showSelectAllBanner: boolean;
+  showSelection?: boolean;
   onSelectAllChange: (checked: boolean) => void;
   onSelectAllAcrossPages: () => void;
   onCheckboxChange: (leadId: string, checked: boolean) => void;
@@ -80,6 +81,7 @@ export function LeadTablePresenter({
   selectedCount,
   totalCount,
   showSelectAllBanner,
+  showSelection = true,
   onSelectAllChange,
   onSelectAllAcrossPages,
   onCheckboxChange,
@@ -104,6 +106,11 @@ export function LeadTablePresenter({
   onPageChange,
   onItemsPerPageChange,
 }: LeadTablePresenterProps) {
+  const showActions = Boolean(onVoidLead || onRestoreLead || onDeleteForever);
+  const visibleColumnHeaders = showActions
+    ? COLUMN_HEADERS
+    : COLUMN_HEADERS.filter((item) => item.label !== "Actions");
+
   // Show empty state only when not loading and no search query
   if (!isLoading && leads.length === 0 && !searchQuery) {
     return (
@@ -125,7 +132,7 @@ export function LeadTablePresenter({
   return (
     <>
       {/* Selection Banner */}
-      {hasSelectedLeads && (
+      {showSelection && hasSelectedLeads && (
         <div className="bg-[#00b87a]/10 text-[#00b87a] px-4 py-2 flex items-center justify-between">
           <span className="text-sm font-medium">
             {showSelectAllBanner
@@ -150,14 +157,16 @@ export function LeadTablePresenter({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-12.5 text-center">
-                <Checkbox
-                  checked={isIndeterminate ? "indeterminate" : isAllSelected}
-                  onCheckedChange={(value) => onSelectAllChange(Boolean(value))}
-                  aria-label="Select all"
-                />
-              </TableHead>
-              {COLUMN_HEADERS.map((item) => (
+              {showSelection && (
+                <TableHead className="w-12.5 text-center">
+                  <Checkbox
+                    checked={isIndeterminate ? "indeterminate" : isAllSelected}
+                    onCheckedChange={(value) => onSelectAllChange(Boolean(value))}
+                    aria-label="Select all"
+                  />
+                </TableHead>
+              )}
+              {visibleColumnHeaders.map((item) => (
                 <TableHead key={item.label} className={`${item.align ?? "text-center"} ${item.width}`}>
                   {item.label}
                 </TableHead>
@@ -174,7 +183,8 @@ export function LeadTablePresenter({
                   key={lead.id}
                   lead={lead}
                   index={index}
-                  isChecked={isLeadSelected(lead.id)}
+                  isChecked={showSelection && isLeadSelected(lead.id)}
+                  showSelection={showSelection}
                   isVoided={isVoidedTab}
                   onCheckboxChange={onCheckboxChange}
                   onEditClick={onEditClick}

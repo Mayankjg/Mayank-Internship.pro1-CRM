@@ -6,6 +6,8 @@ import type {
   LeadWithProductsData,
   LeadDetailData,
   LeadActivityData,
+  LeadActivityAction,
+  LeadActivityMetadata,
   LeadContactData,
   LeadNoteData,
   LeadReminderData,
@@ -141,9 +143,9 @@ export interface UILeadWithProducts extends UILead {
 
 export interface UILeadActivity {
   id:                  string;
-  action:              string;
+  action:              LeadActivityAction;
   description:         string;
-  metadata:            Record<string, unknown>;
+  metadata:            LeadActivityMetadata;
   created_at:          string;
   performed_by:        string;
   performed_by_name:   string;

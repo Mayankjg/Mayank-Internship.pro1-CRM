@@ -18,13 +18,19 @@ import {
 import { useOrgStore } from "@/stores/org-store";
 import { COUNTRY_CODES } from "@/config/constants";
 import { usePhoneInput } from "@/hooks/use-phone-input";
+import { useCurrentPermissions } from "@/hooks/use-current-permissions";
 import type { UIContact } from "@/types/contact";
 
 export function ContactListContainer() {
   const activeOrg = useOrgStore((state) => state.activeOrg);
   const orgId     = activeOrg?.id || "";
+  const { getModuleCapabilities } = useCurrentPermissions();
+  const contactCapabilities = getModuleCapabilities("contacts");
+  const canWriteContacts = contactCapabilities.write;
+  const canDeleteContacts = contactCapabilities.delete;
+  const canSelectContacts = contactCapabilities.bulkWrite || contactCapabilities.bulkDelete;
 
-  // ── Server-side filter state ──────────────────────────────────────────────
+  // â”€â”€ Server-side filter state â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const [searchQuery,  setSearchQuery]  = useState("");
   const [sortField,    setSortField]    = useState("created_at");
   const [sortOrder,    setSortOrder]    = useState<"asc" | "desc">("desc");
@@ -32,7 +38,7 @@ export function ContactListContainer() {
   const [currentPage,  setCurrentPage]  = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(20);
 
-  // Build API params — all filtering is server-side
+  // Build API params â€” all filtering is server-side
   const apiParams = useMemo<ListContactsParams>(() => {
     const params: ListContactsParams = {
       page:  currentPage,
@@ -45,21 +51,21 @@ export function ContactListContainer() {
     return params;
   }, [currentPage, itemsPerPage, searchQuery, activeOnly, sortField, sortOrder]);
 
-  // ── API hooks ─────────────────────────────────────────────────────────────
+  // â”€â”€ API hooks â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const contactsQuery        = useContacts(orgId, apiParams);
   const contacts             = contactsQuery.data?.contacts || [];
   const pagination           = contactsQuery.data?.pagination;
   const createContact        = useCreateContact(orgId);
   const deleteContactMutation = useDeleteContact(orgId);
 
-  // Update contact — id known only at edit time, so use a ref approach
+  // Update contact â€” id known only at edit time, so use a ref approach
   const [editingId, setEditingId] = useState<string | null>(null);
   const updateContact = useUpdateContact(orgId, editingId ?? "");
 
 const totalItems = pagination?.total       || 0;
 const totalPages = pagination?.total_pages || 1;
 
-  // ── Selection ─────────────────────────────────────────────────────────────
+  // â”€â”€ Selection â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   const isAllSelected = useMemo(
@@ -79,7 +85,7 @@ const totalPages = pagination?.total_pages || 1;
     });
   };
 
-  // ── Filter / sort handlers ─────────────────────────────────────────────
+  // â”€â”€ Filter / sort handlers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const handleSearchChange = (value: string) => {
     setSearchQuery(value);
     setCurrentPage(1);
@@ -100,7 +106,7 @@ const totalPages = pagination?.total_pages || 1;
     setCurrentPage(1);
   };
 
-  // ── Pagination handlers ────────────────────────────────────────────────
+  // â”€â”€ Pagination handlers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const handlePageChange = (page: number) => setCurrentPage(page);
 
   const handleItemsPerPageChange = (items: number) => {
@@ -108,7 +114,7 @@ const totalPages = pagination?.total_pages || 1;
     setCurrentPage(1);
   };
 
-  // ── Form state ────────────────────────────────────────────────────────────
+  // â”€â”€ Form state â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const [isFormOpen,      setIsFormOpen]      = useState(false);
   const [currentContact,  setCurrentContact]  = useState<UIContact | null>(null);
 
@@ -128,6 +134,7 @@ const totalPages = pagination?.total_pages || 1;
   const mobileInput = usePhoneInput("IN");
 
   const handleAddClick = () => {
+    if (!canWriteContacts) return;
     setCurrentContact(null);
     setEditingId(null);
     setFormFirstName(""); setFormLastName(""); setFormEmail("");
@@ -140,6 +147,7 @@ const totalPages = pagination?.total_pages || 1;
   };
 
   const handleEditClick = (contact: UIContact) => {
+    if (!canWriteContacts) return;
     setCurrentContact(contact);
     setEditingId(contact.id);
     setFormFirstName(contact.first_name);
@@ -160,6 +168,7 @@ const totalPages = pagination?.total_pages || 1;
 
   const handleSaveContact = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!canWriteContacts) return;
 
     if (!formFirstName.trim() || !formLastName.trim()) {
       toast.error("First name and last name are required");
@@ -194,16 +203,18 @@ const totalPages = pagination?.total_pages || 1;
     }
   };
 
-  // ── Delete handlers ───────────────────────────────────────────────────────
+  // â”€â”€ Delete handlers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const [isDeleteOpen,  setIsDeleteOpen]  = useState(false);
   const [deleteContact, setDeleteContact] = useState<UIContact | null>(null);
 
   const handleDeleteClick = (contact: UIContact) => {
+    if (!canDeleteContacts) return;
     setDeleteContact(contact);
     setIsDeleteOpen(true);
   };
 
   const handleConfirmDelete = async () => {
+    if (!canDeleteContacts) return;
     if (!deleteContact) return;
     try {
       await deleteContactMutation.mutateAsync(deleteContact.id);
@@ -219,7 +230,7 @@ const totalPages = pagination?.total_pages || 1;
     setDeleteContact(null);
   };
 
-  // ── Misc handlers ─────────────────────────────────────────────────────────
+  // â”€â”€ Misc handlers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const handleCallContact = (contact: UIContact) => {
     const phoneNumber = contact.phone || contact.mobile || "";
     toast(`Calling ${contact.full_name} at ${phoneNumber}...`, {
@@ -228,10 +239,10 @@ const totalPages = pagination?.total_pages || 1;
     });
   };
 
-  // ── Render ────────────────────────────────────────────────────────────────
+  // â”€â”€ Render â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   return (
     <div className="flex flex-col gap-6">
-      <ContactHeaderPresenter onAddClick={handleAddClick} />
+      <ContactHeaderPresenter onAddClick={canWriteContacts ? handleAddClick : undefined} />
 
       <ContactSearchPresenter
         value={searchQuery}
@@ -245,8 +256,9 @@ const totalPages = pagination?.total_pages || 1;
         isLoading={contactsQuery.isLoading || contactsQuery.isFetching}
         onSelectAll={handleSelectAll}
         onSelectRow={handleSelectRow}
-        onEdit={handleEditClick}
-        onDelete={handleDeleteClick}
+        showSelection={canSelectContacts}
+        onEdit={canWriteContacts ? handleEditClick : undefined}
+        onDelete={canDeleteContacts ? handleDeleteClick : undefined}
         onCall={handleCallContact}
         currentPage={currentPage}
         totalPages={totalPages}
@@ -254,6 +266,7 @@ const totalPages = pagination?.total_pages || 1;
         itemsPerPage={itemsPerPage}
         onPageChange={handlePageChange}
         onItemsPerPageChange={handleItemsPerPageChange}
+        onAddClick={canWriteContacts ? handleAddClick : undefined}
       />
 
       <ContactFormDialogPresenter

@@ -26,8 +26,9 @@ interface DealKanbanPresenterProps {
   draggedDealId: string | null;
   onDragStart:   (event: DragStartEvent) => void;
   onDragEnd:     (event: DragEndEvent) => void;
-  openEditModal: (deal: UIDeal) => void;
-  triggerDelete: (id: string) => void;
+  openEditModal?: (deal: UIDeal) => void;
+  triggerDelete?: (id: string) => void;
+  canDrag?: boolean;
 }
 
 const formatINR = (value: number) =>
@@ -49,9 +50,10 @@ export function DealKanbanPresenter({
   onDragEnd,
   openEditModal,
   triggerDelete,
+  canDrag = true,
 }: DealKanbanPresenterProps) {
   return (
-    <DndContext onDragStart={onDragStart} onDragEnd={onDragEnd}>
+    <DndContext onDragStart={canDrag ? onDragStart : undefined} onDragEnd={canDrag ? onDragEnd : undefined}>
       <div className="flex flex-row overflow-x-auto gap-4 items-start w-full pb-4 kanban-scrollbar">
         {stages.map((stage) => {
           const stageDeals = filteredDeals.filter((deal) => deal.stage === stage);
@@ -63,6 +65,7 @@ export function DealKanbanPresenter({
               openEditModal={openEditModal}
               triggerDelete={triggerDelete}
               activeId={draggedDealId}
+              canDrag={canDrag}
             />
           );
         })}
@@ -80,14 +83,15 @@ export function DealKanbanPresenter({
 
 interface KanbanCardProps {
   deal:          UIDeal;
-  openEditModal: (deal: UIDeal) => void;
-  triggerDelete: (id: string) => void;
+  openEditModal?: (deal: UIDeal) => void;
+  triggerDelete?: (id: string) => void;
+  canDrag?: boolean;
   isDragged:     boolean;
 }
 
-function KanbanCard({ deal, openEditModal, triggerDelete, isDragged }: KanbanCardProps) {
+function KanbanCard({ deal, openEditModal, triggerDelete, isDragged, canDrag }: KanbanCardProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
-    useSortable({ id: deal.id });
+    useSortable({ id: deal.id, disabled: !canDrag });
 
   const style = { transform: CSS.Transform.toString(transform), transition };
 
@@ -95,26 +99,32 @@ function KanbanCard({ deal, openEditModal, triggerDelete, isDragged }: KanbanCar
     <div
       ref={setNodeRef}
       style={style}
-      {...attributes}
-      {...listeners}
-      className={`bg-white border border-slate-200 p-4 rounded-xl shadow hover:shadow-md transition-all flex flex-col gap-3 group cursor-grab active:cursor-grabbing ${
+      {...(canDrag ? attributes : {})}
+      {...(canDrag ? listeners : {})}
+      className={`bg-white border border-slate-200 p-4 rounded-xl shadow hover:shadow-md transition-all flex flex-col gap-3 group ${canDrag ? "cursor-grab active:cursor-grabbing" : "cursor-default"} ${
         isDragging || isDragged ? "opacity-40 border-dashed border-primary/30" : ""
       }`}
     >
       <div className="flex items-start justify-between gap-2">
-        <button
-          onClick={(e) => { e.stopPropagation(); openEditModal(deal); }}
-          onPointerDown={(e) => e.stopPropagation()}
-          className="font-bold text-slate-800 text-left hover:underline break-words cursor-pointer"
-        >
-          {deal.title}
-        </button>
+        {openEditModal ? (
+          <button
+            onClick={(e) => { e.stopPropagation(); openEditModal(deal); }}
+            onPointerDown={(e) => e.stopPropagation()}
+            className="font-bold text-slate-800 text-left hover:underline break-words cursor-pointer"
+          >
+            {deal.title}
+          </button>
+        ) : (
+          <span className="font-bold text-slate-800 text-left break-words">{deal.title}</span>
+        )}
 
+        {(openEditModal || triggerDelete) && (
         <div
           className="opacity-0 group-hover:opacity-100 flex gap-1 transition-all"
           onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => e.stopPropagation()}
         >
+          {openEditModal && (
           <Button
             variant="ghost"
             size="icon-sm"
@@ -123,6 +133,8 @@ function KanbanCard({ deal, openEditModal, triggerDelete, isDragged }: KanbanCar
           >
             <Pencil className="h-4 w-4" />
           </Button>
+          )}
+          {triggerDelete && (
           <Button
             variant="ghost"
             size="icon-sm"
@@ -131,7 +143,9 @@ function KanbanCard({ deal, openEditModal, triggerDelete, isDragged }: KanbanCar
           >
             <Trash2 className="h-4 w-4" />
           </Button>
+          )}
         </div>
+        )}
       </div>
 
       <div className="text-sm font-medium">{formatINR(deal.value)}</div>
@@ -157,12 +171,13 @@ function KanbanCard({ deal, openEditModal, triggerDelete, isDragged }: KanbanCar
 interface KanbanColumnProps {
   stage:         DealStage;
   deals:         UIDeal[];
-  openEditModal: (deal: UIDeal) => void;
-  triggerDelete: (id: string) => void;
+  openEditModal?: (deal: UIDeal) => void;
+  triggerDelete?: (id: string) => void;
+  canDrag?: boolean;
   activeId:      string | null;
 }
 
-function KanbanColumn({ stage, deals, openEditModal, triggerDelete, activeId }: KanbanColumnProps) {
+function KanbanColumn({ stage, deals, openEditModal, triggerDelete, activeId, canDrag }: KanbanColumnProps) {
   const { setNodeRef, isOver } = useDroppable({ id: stage });
 
   const totalAmount = deals.reduce((sum, d) => sum + d.value, 0);
@@ -198,6 +213,7 @@ function KanbanColumn({ stage, deals, openEditModal, triggerDelete, activeId }: 
                 openEditModal={openEditModal}
                 triggerDelete={triggerDelete}
                 isDragged={activeId === deal.id}
+                canDrag={canDrag}
               />
             ))
           ) : (

@@ -29,6 +29,7 @@ import { DealDeleteDialogPresenter } from "../presenters/deal-delete-dialog.pres
 import { useOrgStore } from "@/stores/org-store";
 import { useMembers } from "@/hooks/use-member";
 import { useProducts } from "@/hooks/use-product";
+import { useCurrentPermissions } from "@/hooks/use-current-permissions";
 import type { TeamMember } from "@/components/leads/presenters/lead-assign-dropdown.presenter";
 import {
   useDeals,
@@ -71,6 +72,11 @@ export function DealListContainer() {
   const router = useRouter();
   const activeOrg = useOrgStore((state) => state.activeOrg);
   const orgId = activeOrg?.id || "";
+  const { getModuleCapabilities } = useCurrentPermissions();
+  const dealCapabilities = getModuleCapabilities("deals");
+  const canWriteDeals = dealCapabilities.write;
+  const canDeleteDeals = dealCapabilities.delete;
+  const canSelectDeals = dealCapabilities.bulkWrite || dealCapabilities.bulkDelete;
 
   const [viewMode, setViewMode]   = useState<"kanban" | "table">("table");
   const [activeTab, setActiveTab] = useState<DealTab>(DEAL_TAB.ALL);
@@ -179,10 +185,12 @@ export function DealListContainer() {
   const [draggedDealId, setDraggedDealId] = useState<string | null>(null);
 
   const handleDragStart = (event: DragStartEvent) => {
+    if (!dealCapabilities.mutateKanban) return;
     setDraggedDealId(String(event.active.id));
   };
 
   const handleDragEnd = async (event: DragEndEvent) => {
+    if (!dealCapabilities.mutateKanban) return;
     const { active, over } = event;
     setDraggedDealId(null);
     if (!over) return;
@@ -203,6 +211,7 @@ export function DealListContainer() {
   };
 
   const moveDealStage = async (dealId: string, stage: DealStage) => {
+    if (!dealCapabilities.changeStage) return;
     const deal = deals.find((item) => item.id === dealId);
 
     if (!deal || deal.stage === stage) return;
@@ -318,6 +327,7 @@ export function DealListContainer() {
   );
 
   const handleAddClick = () => {
+    if (!canWriteDeals) return;
     setCurrentDeal(null);
     setFormTitle("");
     setFormAmount("");
@@ -334,6 +344,7 @@ export function DealListContainer() {
   };
 
   const handleEditClick = (deal: UIDeal) => {
+    if (!canWriteDeals) return;
     setCurrentDeal(deal);
     setFormTitle(deal.title);
     setFormAmount(deal.value.toString());
@@ -350,6 +361,7 @@ export function DealListContainer() {
   };
 
   const handleSaveDeal = async () => {
+    if (!canWriteDeals) return;
     const amount = Number(formAmount);
     const probability = formProbability ? Number(formProbability) : undefined;
 
@@ -412,6 +424,7 @@ export function DealListContainer() {
   };
 
   const handleDeleteClick = (id: string) => {
+    if (!canDeleteDeals) return;
     setDeleteDealId(id);
     setIsDeleteOpen(true);
   };
@@ -421,6 +434,7 @@ export function DealListContainer() {
   };
 
   const handleAssignDeal = async (dealId: string, memberId: string | null) => {
+    if (!dealCapabilities.assign) return;
     try {
       await updateDealMutation.mutateAsync({
         dealId,
@@ -432,6 +446,7 @@ export function DealListContainer() {
   };
 
   const handleConfirmDelete = async () => {
+    if (!canDeleteDeals) return;
     if (deleteDealId) {
       try {
         await deleteDealMutation.mutateAsync(deleteDealId);
@@ -470,7 +485,7 @@ export function DealListContainer() {
             activeTab={activeTab}
             onTabChange={(tab) => { setActiveTab(tab); setCurrentPage(1); }}
             counts={tabCounts}
-            onAddClick={handleAddClick}
+            onAddClick={canWriteDeals ? handleAddClick : undefined}
           />
 
           <DealFiltersPresenter
@@ -498,13 +513,14 @@ export function DealListContainer() {
             isAllSelected={isAllSelected}
             onSelectAll={handleSelectAll}
             onSelectRow={handleSelectRow}
-            onEdit={handleEditClick}
-            onDelete={handleDeleteClick}
+            showSelection={canSelectDeals}
+            onEdit={canWriteDeals ? handleEditClick : undefined}
+            onDelete={canDeleteDeals ? handleDeleteClick : undefined}
             onRowClick={handleRowClick}
-            onAssignDeal={handleAssignDeal}
+            onAssignDeal={dealCapabilities.assign ? handleAssignDeal : undefined}
             teamMembers={teamMembers}
             isAssigning={updateDealMutation.isPending}
-            onAddClick={handleAddClick}
+            onAddClick={canWriteDeals ? handleAddClick : undefined}
             currentPage={currentPage}
             totalPages={totalPages}
             totalItems={totalRows}
@@ -520,8 +536,9 @@ export function DealListContainer() {
             draggedDealId={draggedDealId}
             onDragStart={handleDragStart}
             onDragEnd={handleDragEnd}
-            openEditModal={handleEditClick}
-            triggerDelete={handleDeleteClick}
+            openEditModal={canWriteDeals ? handleEditClick : undefined}
+            triggerDelete={canDeleteDeals ? handleDeleteClick : undefined}
+            canDrag={dealCapabilities.mutateKanban}
           />
         )}
       </div>
@@ -600,5 +617,4 @@ export function DealListContainer() {
     </div>
   );
 }
-
 

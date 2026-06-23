@@ -32,11 +32,11 @@ export interface ReminderTablePresenterProps {
   isLoading:       boolean;
   searchQuery?:    string;
   teamMembers:     TeamMember[];
-  onEdit:          (reminder: ReminderData) => void;
-  onDelete:        (reminder: ReminderData) => void;
-  onMarkDone:      (reminder: ReminderData) => void;
-  onReopen:        (reminder: ReminderData) => void;
-  onAssign:        (reminderId: string, leadId: string, memberId: string | null) => void;
+  onEdit?:         (reminder: ReminderData) => void;
+  onDelete?:       (reminder: ReminderData) => void;
+  onMarkDone?:     (reminder: ReminderData) => void;
+  onReopen?:       (reminder: ReminderData) => void;
+  onAssign?:       (reminderId: string, leadId: string, memberId: string | null) => void;
   markingDoneId?:  string | null;
   reopeningId?:    string | null;
   deletingId?:     string | null;
@@ -73,6 +73,7 @@ export function ReminderTablePresenter({
   onPageChange,
   onItemsPerPageChange,
 }: ReminderTablePresenterProps) {
+  const showActions = Boolean(onEdit || onDelete || onMarkDone || onReopen);
   // Show empty state only when not loading and no search query
   if (!isLoading && reminders.length === 0 && !searchQuery) {
     return (
@@ -97,7 +98,7 @@ export function ReminderTablePresenter({
         <Table>
           <TableHeader>
             <TableRow>
-              {COLUMN_HEADERS.map((col) => (
+              {COLUMN_HEADERS.filter((col) => showActions || col.label !== "Actions").map((col) => (
                 <TableHead key={col.label} className={`${col.align ?? "text-center"} ${col.width}`}>
                   {col.label}
                 </TableHead>
@@ -107,7 +108,7 @@ export function ReminderTablePresenter({
 
           <TableBody>
             {isLoading ? (
-              <ReminderTableSkeleton />
+              <ReminderTableSkeleton showActions={showActions} />
             ) : (
               reminders.map((reminder, index) => (
                 <ReminderRowPresenter
@@ -120,6 +121,7 @@ export function ReminderTablePresenter({
                   onMarkDone={onMarkDone}
                   onReopen={onReopen}
                   onAssign={onAssign}
+                  showActions={showActions}
                   isMarkingDone={markingDoneId === reminder.id}
                   isReopening={reopeningId === reminder.id}
                   isDeleting={deletingId === reminder.id}
@@ -143,7 +145,7 @@ export function ReminderTablePresenter({
   );
 }
 
-function ReminderTableSkeleton() {
+function ReminderTableSkeleton({ showActions }: { showActions: boolean }) {
   return (
     <>
       {Array.from({ length: 6 }).map((_, i) => (

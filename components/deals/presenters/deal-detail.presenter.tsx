@@ -39,28 +39,28 @@ interface DealDetailPresenterProps {
   notes: NoteItem[];
   timeline: TimelineGroup[];
   priority: Priority;
-  onPriorityChange: (p: Priority) => void;
-  onToggleTask: (id: string) => void;
-  onToggleReminder: (id: string) => void;
-  onAddTask: (data: TaskFormData) => void;
-  onAddReminder: (data: ReminderFormData) => void;
-  onAddNote: (content: string) => void;
-  onAddTag: (tagId: string, name: string) => void;
-  onRemoveTag: (tagId: string) => void;
-  onProductAdd: (data: ProductFormData) => void;
-  onRemoveProduct: (productId: string) => void;
+  onPriorityChange?: (p: Priority) => void;
+  onToggleTask?: (id: string) => void;
+  onToggleReminder?: (id: string) => void;
+  onAddTask?: (data: TaskFormData) => void;
+  onAddReminder?: (data: ReminderFormData) => void;
+  onAddNote?: (content: string) => void;
+  onAddTag?: (tagId: string, name: string) => void;
+  onRemoveTag?: (tagId: string) => void;
+  onProductAdd?: (data: ProductFormData) => void;
+  onRemoveProduct?: (productId: string) => void;
 
   isLoading: boolean;
   error: unknown;
   teamMembers: { id: string; name: string; role?: string }[];
   contacts: { id: string; name: string }[];
   productOptions: { id: string; name: string; price: string; currency: string }[];
-  onAssigneeChange: (memberId: string | null) => void;
-  onStageChange: (stage: DealStage) => void;
+  onAssigneeChange?: (memberId: string | null) => void;
+  onStageChange?: (stage: DealStage) => void;
   onSourceChange?: (source: string) => void;
   onBack?: () => void;
-  onContactSave: (data: ContactFormData) => Promise<void>;
-  onSaveDeal: () => Promise<void>;
+  onContactSave?: (data: ContactFormData) => Promise<void>;
+  onSaveDeal?: () => Promise<void>;
   isSavingDeal: boolean;
 
   // Form states for Edit Dialog
@@ -174,7 +174,7 @@ export function DealDetailPresenter({
 
   const handleAddLocalNote = () => {
     if (!newNoteText.trim()) return;
-    onAddNote(newNoteText);
+    onAddNote?.(newNoteText);
     setNewNoteText("");
   };
 
@@ -211,30 +211,37 @@ export function DealDetailPresenter({
   return (
     <>
       {/* ─── Dialogs ──────────────────────────────────────────────────────── */}
-      <EditContactDialog
-        open={editContactOpen}
-        onOpenChange={setEditContactOpen}
-        initial={contactInitial}
-        onSave={(data) => onContactSave(data)}
-      />
+      {onContactSave && (
+        <EditContactDialog
+          open={editContactOpen}
+          onOpenChange={setEditContactOpen}
+          initial={contactInitial}
+          onSave={onContactSave}
+        />
+      )}
 
-      <AddTaskDialog
-        open={addTaskOpen}
-        onOpenChange={setAddTaskOpen}
-        onAdd={onAddTask}
-        teamMembers={teamMembers}
-      />
+      {onAddTask && (
+        <AddTaskDialog
+          open={addTaskOpen}
+          onOpenChange={setAddTaskOpen}
+          onAdd={onAddTask}
+          teamMembers={teamMembers}
+        />
+      )}
 
-      <EditReminderDialog
-        open={editReminderOpen}
-        onOpenChange={setEditReminderOpen}
-        initial={reminderInitial}
-        onSave={onAddReminder}
-        teamMembers={teamMembers}
-        isAdding={isAddingReminder}
-      />
+      {onAddReminder && (
+        <EditReminderDialog
+          open={editReminderOpen}
+          onOpenChange={setEditReminderOpen}
+          initial={reminderInitial}
+          onSave={onAddReminder}
+          teamMembers={teamMembers}
+          isAdding={isAddingReminder}
+        />
+      )}
 
-      <DealFormDialogPresenter
+      {onSaveDeal && (
+        <DealFormDialogPresenter
         isOpen={isEditOpen}
         onOpenChange={setIsEditOpen}
         deal={deal}
@@ -273,11 +280,12 @@ export function DealDetailPresenter({
         onSubmit={onSaveDeal}
         isSubmitting={isSavingDeal}
       />
+      )}
 
 
 
       {/* Product and Tag create Dialogs for quick action popups */}
-      {productFormOpen && (
+      {onProductAdd && productFormOpen && (
         <AddProductContent
           isFormOpen={productFormOpen}
           onFormOpenChange={setProductFormOpen}
@@ -290,7 +298,7 @@ export function DealDetailPresenter({
         />
       )}
 
-      {tagFormOpen && (
+      {onAddTag && tagFormOpen && (
         <AddTagContent
           isFormOpen={tagFormOpen}
           onFormOpenChange={setTagFormOpen}
@@ -323,7 +331,7 @@ export function DealDetailPresenter({
             teamMembers={teamMembers}
             onStageChange={onStageChange}
             onPriorityChange={onPriorityChange}
-            onWebsiteClick={() => setEditContactOpen(true)}
+            onWebsiteClick={onContactSave ? () => setEditContactOpen(true) : undefined}
             onSourceChange={onSourceChange}
             onAssigneeChange={onAssigneeChange}
             onAddTag={onAddTag}
@@ -335,28 +343,28 @@ export function DealDetailPresenter({
             {/* Left Column */}
             <ProfileLeftColumn
               lead={leadInfo}
-              onEditContact={() => setEditContactOpen(true)}
+              onEditContact={onContactSave ? () => setEditContactOpen(true) : undefined}
               addProductOpen={addProductOpen}
               setAddProductOpen={setAddProductOpen}
               productFormOpen={productFormOpen}
               setProductFormOpen={setProductFormOpen}
-              onProductAdd={(data) => {
+              onProductAdd={onProductAdd ? (data) => {
                 onProductAdd(data);
                 setAddProductOpen(false);
-              }}
+              } : undefined}
               addTagOpen={addTagOpen}
               setAddTagOpen={setAddTagOpen}
               tagFormOpen={tagFormOpen}
               setTagFormOpen={setTagFormOpen}
-              onTagAdd={(tagId, tagName) => {
+              onTagAdd={onAddTag ? (tagId, tagName) => {
                 onAddTag(tagId, tagName);
                 setAddTagOpen(false);
-              }}
+              } : undefined}
               onRemoveTag={onRemoveTag}
               onRemoveProduct={onRemoveProduct}
               changePipelineOpen={changePipelineOpen}
               setChangePipelineOpen={setChangePipelineOpen}
-              onStageSelect={(stage) => onStageChange(stage as DealStage)}
+              onStageSelect={onStageChange ? (stage) => onStageChange(stage as DealStage) : undefined}
             />
 
             {/* Middle Column */}
@@ -377,11 +385,11 @@ export function DealDetailPresenter({
                 reminders={reminders}
                 onTabChange={setActiveTab}
                 onToggleTask={onToggleTask}
-                onAddTask={() => setAddTaskOpen(true)}
+                onAddTask={onAddTask ? () => setAddTaskOpen(true) : undefined}
                 onNewNoteChange={setNewNoteText}
-                onAddNote={handleAddLocalNote}
+                onAddNote={onAddNote ? handleAddLocalNote : undefined}
                 onToggleReminder={onToggleReminder}
-                onAddReminder={handleOpenAddReminder}
+                onAddReminder={onAddReminder ? handleOpenAddReminder : undefined}
               />
             </div>
 
@@ -394,12 +402,12 @@ export function DealDetailPresenter({
               onPriorityChange={onPriorityChange}
               onToggleTask={onToggleTask}
               onToggleReminder={onToggleReminder}
-              onAddTask={() => setAddTaskOpen(true)}
-              onAddTag={handleQuickActionAddTag}
-              onAddProduct={handleQuickActionAddProduct}
-              onAddNote={handleQuickActionAddNote}
-              onAddReminder={handleOpenAddReminder}
-              onChangePipeline={() => setChangePipelineOpen(true)}
+              onAddTask={onAddTask ? () => setAddTaskOpen(true) : undefined}
+              onAddTag={onAddTag ? handleQuickActionAddTag : undefined}
+              onAddProduct={onProductAdd ? handleQuickActionAddProduct : undefined}
+              onAddNote={onAddNote ? handleQuickActionAddNote : undefined}
+              onAddReminder={onAddReminder ? handleOpenAddReminder : undefined}
+              onChangePipeline={onStageChange ? () => setChangePipelineOpen(true) : undefined}
             />
 
           </div>

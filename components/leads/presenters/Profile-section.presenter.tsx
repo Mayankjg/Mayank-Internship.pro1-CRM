@@ -81,7 +81,7 @@ export function ProfileSectionPresenter({
   }
 
   function handleToggleTask(taskId: string) {
-    onToggleTask(taskId);
+    onToggleTask?.(taskId);
   }
 
   function handleAddLocalTask(data: { name: string; due: string }) {
@@ -135,36 +135,46 @@ export function ProfileSectionPresenter({
   return (
     <>
       {/* ─── Dialogs ──────────────────────────────────────────────────────── */}
-      <EditContactDialog open={editContactOpen} onOpenChange={setEditContactOpen} initial={contactInitial} onSave={(d) => onContactSave?.(d)} />
-      <AddTaskDialog open={addTaskOpen} onOpenChange={setAddTaskOpen} onAdd={handleAddLocalTask} teamMembers={teamMembers} />
-      <EditReminderDialog 
-        open={editReminderOpen} 
-        onOpenChange={setEditReminderOpen} 
-        initial={reminderInitial} 
-        onSave={(d) => onEditReminder?.(d)} 
-        teamMembers={teamMembers}
-        isAdding={isAddingReminder}
-      />
+      {onContactSave && (
+        <EditContactDialog open={editContactOpen} onOpenChange={setEditContactOpen} initial={contactInitial} onSave={onContactSave} />
+      )}
+      {onAddTask && (
+        <AddTaskDialog open={addTaskOpen} onOpenChange={setAddTaskOpen} onAdd={handleAddLocalTask} teamMembers={teamMembers} />
+      )}
+      {onEditReminder && (
+        <EditReminderDialog
+          open={editReminderOpen}
+          onOpenChange={setEditReminderOpen}
+          initial={reminderInitial}
+          onSave={onEditReminder}
+          teamMembers={teamMembers}
+          isAdding={isAddingReminder}
+        />
+      )}
       
       {/* Product and Tag create dialogs - rendered at top level for proper centering */}
-      <AddProductContent
-        isFormOpen={productFormOpen}
-        onFormOpenChange={setProductFormOpen}
-        onAdd={(d) => {
-          onProductAdd?.(d);
-          setAddProductOpen(false);
-        }}
-        renderFormOnly={true}
-      />
-      <AddTagContent
-        isFormOpen={tagFormOpen}
-        onFormOpenChange={setTagFormOpen}
-        onAdd={(tagId, tagName) => {
-          onAddTag?.(tagId, tagName);
-          setAddTagOpen(false);
-        }}
-        renderFormOnly={true}
-      />
+      {onProductAdd && (
+        <AddProductContent
+          isFormOpen={productFormOpen}
+          onFormOpenChange={setProductFormOpen}
+          onAdd={(d) => {
+            onProductAdd(d);
+            setAddProductOpen(false);
+          }}
+          renderFormOnly={true}
+        />
+      )}
+      {onAddTag && (
+        <AddTagContent
+          isFormOpen={tagFormOpen}
+          onFormOpenChange={setTagFormOpen}
+          onAdd={(tagId, tagName) => {
+            onAddTag(tagId, tagName);
+            setAddTagOpen(false);
+          }}
+          renderFormOnly={true}
+        />
+      )}
 
       {/* ─── Layout ───────────────────────────────────────────────────────── */}
       <div style={{ transform: "scale(0.95)", transformOrigin: "top left", width: `${(1 / 0.95) * 100}%`, fontWeight: 500 }}>
@@ -186,7 +196,7 @@ export function ProfileSectionPresenter({
             teamMembers={teamMembers}
             onStageChange={onStageChange}
             onPriorityChange={onPriorityChange}
-            onWebsiteClick={() => setEditContactOpen(true)}
+            onWebsiteClick={onContactSave ? () => setEditContactOpen(true) : undefined}
             onSourceChange={onSourceChange}
             onAssigneeChange={onAssigneeChange}
             onAddTag={onAddTag}
@@ -195,30 +205,30 @@ export function ProfileSectionPresenter({
           <div className="grid grid-cols-1 gap-3 xl:grid-cols-[minmax(220px,0.8fr)_minmax(420px,1.7fr)_minmax(220px,0.8fr)]">
             <ProfileLeftColumn
               lead={lead}
-              onEditContact={() => setEditContactOpen(true)}
-              onAddProduct={handleLeftColumnAddProduct}
-              onAddTag={handleLeftColumnAddTag}
+              onEditContact={onContactSave ? () => setEditContactOpen(true) : undefined}
+              onAddProduct={onProductAdd ? handleLeftColumnAddProduct : undefined}
+              onAddTag={onAddTag ? handleLeftColumnAddTag : undefined}
               addProductOpen={addProductOpen}
               setAddProductOpen={setAddProductOpen}
               productFormOpen={productFormOpen}
               setProductFormOpen={setProductFormOpen}
-              onProductAdd={(d) => {
-                onProductAdd?.(d);
+              onProductAdd={onProductAdd ? (d) => {
+                onProductAdd(d);
                 setAddProductOpen(false);
-              }}
+              } : undefined}
               addTagOpen={addTagOpen}
               setAddTagOpen={setAddTagOpen}
               tagFormOpen={tagFormOpen}
               setTagFormOpen={setTagFormOpen}
-              onTagAdd={(tagId, tagName) => {
-                onAddTag?.(tagId, tagName);
+              onTagAdd={onAddTag ? (tagId, tagName) => {
+                onAddTag(tagId, tagName);
                 setAddTagOpen(false);
-              }}
+              } : undefined}
               onRemoveTag={onRemoveTag}
               onRemoveProduct={onRemoveProduct}
               changePipelineOpen={changePipelineOpen}
               setChangePipelineOpen={setChangePipelineOpen}
-              onStageSelect={(stage) => onChangePipeline?.({ pipeline: lead.pipeline, stage })}
+              onStageSelect={onChangePipeline ? (stage) => onChangePipeline({ pipeline: lead.pipeline, stage }) : undefined}
             />
 
             <div className="flex min-w-0 flex-col gap-3">
@@ -237,12 +247,12 @@ export function ProfileSectionPresenter({
                 newNote={newNote}
                 reminders={reminders}
                 onTabChange={onTabChange}
-                onToggleTask={handleToggleTask}
-                onAddTask={() => setAddTaskOpen(true)}
+                onToggleTask={onToggleTask ? handleToggleTask : undefined}
+                onAddTask={onAddTask ? () => setAddTaskOpen(true) : undefined}
                 onNewNoteChange={setNewNote}
-                onAddNote={handleAddNote}
-                onToggleReminder={handleToggleReminder}
-                onAddReminder={handleOpenAddReminder}
+                onAddNote={onAddNote ? handleAddNote : undefined}
+                onToggleReminder={onToggleReminder ? handleToggleReminder : undefined}
+                onAddReminder={onEditReminder ? handleOpenAddReminder : undefined}
               />
             </div>
 
@@ -252,14 +262,14 @@ export function ProfileSectionPresenter({
               localTasks={tasks}
               reminders={reminders}
               onPriorityChange={onPriorityChange}
-              onToggleTask={handleToggleTask}
-              onToggleReminder={handleToggleReminder}
-              onAddTask={() => setAddTaskOpen(true)}
-              onAddTag={handleQuickActionAddTag}
-              onAddProduct={handleQuickActionAddProduct}
-              onAddNote={handleQuickActionAddNote}
-              onAddReminder={handleOpenAddReminder}
-              onChangePipeline={() => setChangePipelineOpen(true)}
+              onToggleTask={onToggleTask ? handleToggleTask : undefined}
+              onToggleReminder={onToggleReminder ? handleToggleReminder : undefined}
+              onAddTask={onAddTask ? () => setAddTaskOpen(true) : undefined}
+              onAddTag={onAddTag ? handleQuickActionAddTag : undefined}
+              onAddProduct={onProductAdd ? handleQuickActionAddProduct : undefined}
+              onAddNote={onAddNote ? handleQuickActionAddNote : undefined}
+              onAddReminder={onEditReminder ? handleOpenAddReminder : undefined}
+              onChangePipeline={onChangePipeline ? () => setChangePipelineOpen(true) : undefined}
               onQuickAction={onQuickAction}
             />
           </div>

@@ -145,5 +145,11 @@ export const API_ENDPOINTS = {
     REMINDERS:  (orgId: string, dealId: string) => `/api/v1/organizations/${orgId}/deals/${dealId}/reminders`,
     TASKS:      (orgId: string, dealId: string) => `/api/v1/organizations/${orgId}/deals/${dealId}/tasks`
   },
+
+  NOTIFICATIONS: {
+    LIST: (orgId: string) => `/api/v1/organizations/${orgId}/notifications`,
+    READ: (orgId: string, notificationId: string) => `/api/v1/organizations/${orgId}/notifications/${notificationId}/read`,
+    READ_ALL: (orgId: string) => `/api/v1/organizations/${orgId}/notifications/read-all`,
+  },
   
 } as const;

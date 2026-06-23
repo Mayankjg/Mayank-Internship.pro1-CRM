@@ -17,11 +17,16 @@ import {
   type UpdateCategoryPayload,
 } from "@/hooks/use-category";
 import { useOrgStore } from "@/stores/org-store";
+import { useCurrentPermissions } from "@/hooks/use-current-permissions";
 
 export function CategoryListContainer() {
   // Get organization ID from store
   const activeOrg = useOrgStore((state) => state.activeOrg);
   const orgId = activeOrg?.id || "";
+  const { getModuleCapabilities } = useCurrentPermissions();
+  const categoryCapabilities = getModuleCapabilities("categories");
+  const canWriteCategories = categoryCapabilities.write;
+  const canDeleteCategories = categoryCapabilities.delete;
 
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
@@ -91,6 +96,7 @@ export function CategoryListContainer() {
 
   // Open add modal
   const handleAddClick = () => {
+    if (!canWriteCategories) return;
     setCurrentCategory(null);
     resetForm();
     setIsFormOpen(true);
@@ -98,6 +104,7 @@ export function CategoryListContainer() {
 
   // Open edit modal
   const handleEditClick = (category: Category) => {
+    if (!canWriteCategories) return;
     setCurrentCategory(category);
     setFormName(category.name);
     setFormSlug(category.slug);
@@ -112,6 +119,7 @@ export function CategoryListContainer() {
 
   // Save category
   const handleSaveCategory = async () => {
+    if (!canWriteCategories) return;
     if (!formName.trim()) {
       return; // Hook will show error toast
     }
@@ -149,11 +157,13 @@ export function CategoryListContainer() {
 
   // Delete handlers
   const handleDeleteClick = (category: Category) => {
+    if (!canDeleteCategories) return;
     setDeleteTargetCategory(category);
     setIsDeleteOpen(true);
   };
 
   const handleConfirmDelete = async () => {
+    if (!canDeleteCategories) return;
     if (deleteTargetCategory) {
       await deleteCategory.mutateAsync(deleteTargetCategory.id);
     }
@@ -169,16 +179,16 @@ export function CategoryListContainer() {
 
   return (
     <div className="flex flex-col gap-6">
-      <CategoryHeaderPresenter onAddClick={handleAddClick} />
+      <CategoryHeaderPresenter onAddClick={canWriteCategories ? handleAddClick : undefined} />
 
       <CategorySearchPresenter value={searchQuery} onChange={setSearchQuery} />
 
       <CategoryTablePresenter
         categories={filteredCategories}
         searchQuery={searchQuery}
-        onEdit={handleEditClick}
-        onDelete={handleDeleteClick}
-        onAddClick={handleAddClick}
+        onEdit={canWriteCategories ? handleEditClick : undefined}
+        onDelete={canDeleteCategories ? handleDeleteClick : undefined}
+        onAddClick={canWriteCategories ? handleAddClick : undefined}
         currentPage={currentPage}
         totalPages={totalPages}
         totalItems={totalItems}

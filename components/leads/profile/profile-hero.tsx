@@ -58,25 +58,32 @@ function HeadingSelect({
     gray: "bg-gray-50 text-gray-700 border-gray-200",
     purple: "bg-violet-50 text-violet-700 border-violet-100",
   }[tone];
+  const displayValue = options.find((option) => option.value === value)?.label ?? value ?? placeholder;
 
   return (
     <div className="flex items-center gap-1.5">
       <span className="text-xs font-semibold text-muted-foreground">{label}:</span>
-      <Select value={value} onValueChange={onValueChange}>
-        <SelectTrigger
-          className={`h-8 min-w-[76px] rounded-md px-3 text-xs font-semibold shadow-sm ${toneClass}`}
-          size="sm"
-        >
-          <SelectValue placeholder={placeholder} />
-        </SelectTrigger>
-        <SelectContent>
-          {options.map((option) => (
-            <SelectItem key={option.value} value={option.value}>
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      {onValueChange ? (
+        <Select value={value} onValueChange={onValueChange}>
+          <SelectTrigger
+            className={`h-8 min-w-[76px] rounded-md px-3 text-xs font-semibold shadow-sm ${toneClass}`}
+            size="sm"
+          >
+            <SelectValue placeholder={placeholder} />
+          </SelectTrigger>
+          <SelectContent>
+            {options.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      ) : (
+        <span className={`flex h-8 min-w-[76px] items-center rounded-md border px-3 text-xs font-semibold shadow-sm ${toneClass}`}>
+          {displayValue}
+        </span>
+      )}
     </div>
   );
 }
@@ -110,7 +117,6 @@ export function ProfileHero({
         <div className="min-w-[200px] flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-2xl font-semibold text-primary-dark">{lead.name}</span>
-            {/* <Badge variant="emerald">{lead.status}</Badge> */}
           </div>
           <div className="mt-[3px] text-sm text-muted-foreground">{lead.company}</div>
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -126,88 +132,72 @@ export function ProfileHero({
               value={lead.priority || "Warm"}
               options={LEAD_PRIORITY_OPTIONS}
               tone="amber"
-              onValueChange={(value) => onPriorityChange?.(value as Priority)}
+              onValueChange={onPriorityChange ? (value) => onPriorityChange(value as Priority) : undefined}
             />
-            {/* <div className="flex items-center gap-1.5">
-              <span className="text-xs font-semibold text-muted-foreground">Website:</span>
-              <button
-                className="flex h-8 min-w-[76px] items-center justify-between gap-2 rounded-md border border-gray-200 bg-gray-50 px-3 text-xs font-semibold text-gray-700 shadow-sm transition-colors hover:bg-muted/50"
-                type="button"
-                onClick={onWebsiteClick}
-              >
-                <span className="truncate">{lead.website || "N/A"}</span>
-                <ChevronDown className="size-3.5 shrink-0 opacity-70" />
-              </button>
-            </div> */}
-            {/* <HeadingSelect
-              label="Source"
-              value={sourceValue}
-              options={
-                LEAD_SOURCE_OPTIONS.some((option) => option.value === lead.source)
-                  ? (LEAD_SOURCE_OPTIONS as any)
-                  : [{ value: lead.source, label: lead.source }, ...(LEAD_SOURCE_OPTIONS as any)]
-              }
-              tone="blue"
-              onValueChange={onSourceChange}
-            /> */}
             <HeadingSelect
               label="Assign To"
               value={assigneeValue}
               options={assigneeOptions}
               tone="purple"
-              onValueChange={(value) => onAssigneeChange?.(value === "unassigned" ? null : value)}
+              onValueChange={onAssigneeChange ? (value) => onAssigneeChange(value === "unassigned" ? null : value) : undefined}
             />
             <div className="flex items-center gap-1.5">
               <span className="text-xs font-semibold text-muted-foreground">Tags:</span>
-              <Popover open={tagPickerOpen} onOpenChange={setTagPickerOpen}>
-                <PopoverTrigger asChild>
-                   <button
-                    className="flex h-8 min-w-[104px] items-center justify-between gap-2 rounded-md border px-3 text-xs font-semibold shadow-sm transition-colors hover:opacity-80"
-                    type="button"
-                    style={
-                      lead.tags.length > 0
-                        ? {
-                            borderColor: lead.tags[0].color,
-                            color: lead.tags[0].color,
-                            backgroundColor: lead.tags[0].color + '1A',
-                          }
-                        : {
-                            borderColor: '#e5e7eb',
-                            color: '#374151',
-                            backgroundColor: '#f9fafb',
-                          }
-                    }
-                  >
-                    <span className="flex items-center gap-1.5 truncate">
-                      {lead.tags.length > 0 && (
-                        <span
-                          className="inline-block size-2 rounded-full shrink-0"
-                          style={{ backgroundColor: lead.tags[0].color }}
-                        />
-                      )}
-                      {lead.tags.length === 0
-                        ? 'Select tags'
-                        : lead.tags.length === 1
-                        ? lead.tags[0].name
-                        : `${lead.tags[0].name} +${lead.tags.length - 1}`}
-                    </span>
-                    <ChevronDown className="size-3.5 shrink-0 opacity-70" />
-                  </button>
-                </PopoverTrigger>
-                <PopoverContent className="w-80 p-0" align="start" side="bottom">
-                  <AddTagContent
-                    isFormOpen={tagFormOpen}
-                    onFormOpenChange={setTagFormOpen}
-                    onAdd={(tagId, tagName) => {
-                      onAddTag?.(tagId, tagName);
-                      setTagPickerOpen(false);
-                      setTagFormOpen(false);
-                    }}
-                    onPopoverClose={() => setTagPickerOpen(false)}
-                    renderFormOnly={false}
-                  />
-                </PopoverContent>
-              </Popover>
+              {onAddTag ? (
+                <Popover open={tagPickerOpen} onOpenChange={setTagPickerOpen}>
+                  <PopoverTrigger asChild>
+                    <button
+                      className="flex h-8 min-w-[104px] items-center justify-between gap-2 rounded-md border px-3 text-xs font-semibold shadow-sm transition-colors hover:opacity-80"
+                      type="button"
+                      style={
+                        lead.tags.length > 0
+                          ? {
+                              borderColor: lead.tags[0].color,
+                              color: lead.tags[0].color,
+                              backgroundColor: lead.tags[0].color + "1A",
+                            }
+                          : {
+                              borderColor: "#e5e7eb",
+                              color: "#374151",
+                              backgroundColor: "#f9fafb",
+                            }
+                      }
+                    >
+                      <span className="flex items-center gap-1.5 truncate">
+                        {lead.tags.length > 0 && (
+                          <span
+                            className="inline-block size-2 rounded-full shrink-0"
+                            style={{ backgroundColor: lead.tags[0].color }}
+                          />
+                        )}
+                        {lead.tags.length === 0
+                          ? "Select tags"
+                          : lead.tags.length === 1
+                            ? lead.tags[0].name
+                            : `${lead.tags[0].name} +${lead.tags.length - 1}`}
+                      </span>
+                      <ChevronDown className="size-3.5 shrink-0 opacity-70" />
+                    </button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-80 p-0" align="start" side="bottom">
+                    <AddTagContent
+                      isFormOpen={tagFormOpen}
+                      onFormOpenChange={setTagFormOpen}
+                      onAdd={(tagId, tagName) => {
+                        onAddTag(tagId, tagName);
+                        setTagPickerOpen(false);
+                        setTagFormOpen(false);
+                      }}
+                      onPopoverClose={() => setTagPickerOpen(false)}
+                      renderFormOnly={false}
+                    />
+                  </PopoverContent>
+                </Popover>
+              ) : (
+                <span className="flex h-8 min-w-[104px] items-center rounded-md border border-gray-200 bg-gray-50 px-3 text-xs font-semibold text-gray-700 shadow-sm">
+                  {lead.tags.length === 0 ? "No tags" : lead.tags.map((tag) => tag.name).join(", ")}
+                </span>
+              )}
             </div>
           </div>
         </div>

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRoles, useDeleteRole } from "@/hooks/use-role";
 import { useOrgStore } from "@/stores/org-store";
+import { useCurrentPermissions } from "@/hooks/use-current-permissions";
 import { RoleListPresenter } from "../presenters/role-list.presenter";
 import { DeleteRoleModalPresenter } from "../presenters/delete-role-modal.presenter";
 import type { RoleListItem } from "@/types";
@@ -11,6 +12,8 @@ import { toast } from "sonner";
 export function RoleListContainer() {
   const activeOrg = useOrgStore((state) => state.activeOrg);
   const orgId = activeOrg?.id || "";
+  const { canAccess } = useCurrentPermissions();
+  const canWriteRoles = canAccess("roles:write");
 
   // Real hooks
   const rolesQuery = useRoles(orgId);
@@ -25,6 +28,7 @@ export function RoleListContainer() {
   // ─── Handlers ────────────────────────────────────────────────────────────────
 
   const handleProvision = async () => {
+    if (!canWriteRoles) return;
     // TODO: wire up provision API when available
     toast.info("Provision default roles coming soon.");
   };
@@ -32,7 +36,7 @@ export function RoleListContainer() {
 
 
   const handleDelete = async () => {
-    if (!deleteTarget) return;
+    if (!deleteTarget || !canWriteRoles) return;
 
     try {
       // Toast is handled by the useDeleteRole hook
@@ -49,13 +53,14 @@ export function RoleListContainer() {
       <RoleListPresenter
         roles={roles}
         loading={rolesQuery.isLoading}
-        onProvision={handleProvision}
-        onDelete={setDeleteTarget}
+        onProvision={canWriteRoles ? handleProvision : undefined}
+        onDelete={canWriteRoles ? setDeleteTarget : undefined}
       />
 
 
 
-      <DeleteRoleModalPresenter
+      {canWriteRoles && (
+        <DeleteRoleModalPresenter
         role={deleteTarget}
         open={!!deleteTarget}
         onOpenChange={(open) => {
@@ -64,6 +69,7 @@ export function RoleListContainer() {
         onDelete={handleDelete}
         deleting={deleteRole.isDeleting}
       />
+      )}
     </>
   );
 }

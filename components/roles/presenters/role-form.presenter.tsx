@@ -27,6 +27,7 @@ interface Props {
   loading: boolean;
   saving: boolean;
   dirty: boolean;
+  canWrite: boolean;
   nameError?: string | null;
   
   // Callbacks
@@ -47,6 +48,7 @@ export function RoleFormPresenter({
   loading,
   saving,
   dirty,
+  canWrite,
   nameError,
   onNameChange,
   onDescriptionChange,
@@ -65,26 +67,28 @@ export function RoleFormPresenter({
           </Button>
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">
-              {isEdit ? "Edit Role" : "Create Role"}
+              {isEdit ? (canWrite ? "Edit Role" : "View Role") : "Create Role"}
             </h1>
             <p className="text-sm text-muted-foreground mt-0.5">
               {isEdit
-                ? "Modify role details and permissions"
+                ? canWrite ? "Modify role details and permissions" : "Review role details and permissions"
                 : "Define a new role with custom permissions"}
             </p>
           </div>
         </div>
-        <Button
-          onClick={onSave}
-          disabled={saving || loading || !dirty || name.trim().length < 1}
-        >
+        {canWrite && (
+          <Button
+            onClick={onSave}
+            disabled={saving || loading || !dirty || name.trim().length < 1}
+          >
           {saving ? (
             <Loader2 className="size-4 animate-spin" />
           ) : (
             <Save className="size-4" />
           )}
-          {isEdit ? "Save Changes" : "Save Role"}
-        </Button>
+            {isEdit ? "Save Changes" : "Save Role"}
+          </Button>
+        )}
       </div>
 
       {/* Content */}
@@ -106,7 +110,7 @@ export function RoleFormPresenter({
                 placeholder="e.g. Account Manager"
                 value={name}
                 onChange={(e) => onNameChange(e.target.value)}
-                disabled={loading || (isEdit && isSystem)}
+                disabled={loading || !canWrite || (isEdit && isSystem)}
                 aria-invalid={!!nameError}
                 aria-describedby={nameError ? "role-name-error" : undefined}
                 className={nameError ? "border-destructive focus-visible:ring-destructive/30" : undefined}
@@ -130,7 +134,7 @@ export function RoleFormPresenter({
                 placeholder="What can this role do?"
                 value={description}
                 onChange={(e) => onDescriptionChange(e.target.value)}
-                disabled={loading}
+                disabled={loading || !canWrite}
               />
             </div>
             {isEdit && (
@@ -168,7 +172,7 @@ export function RoleFormPresenter({
               selected={selected}
               onChange={onPermissionsChange}
               loading={loading}
-              disabled={saving}
+              disabled={saving || !canWrite}
             />
           </CardContent>
         </Card>

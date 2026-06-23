@@ -83,11 +83,37 @@ export interface LeadProductData {
 
 // ─── Lead activity ────────────────────────────────────────────────────────────
 
+export type LeadActivityAction =
+  | "lead.assigned"
+  | "lead.unassigned"
+  | "lead.updated"
+  | "lead.reminder_set"
+  | "lead.note_added"
+  | "lead.status_changed"
+  | (string & {});
+
+export interface LeadActivityMetadata {
+  lead_id?: string;
+  lead_url?: string;
+  event_key?: string;
+  assigned_to?: string | null;
+  old_assigned_to?: string | null;
+  to?: string | null;
+  from?: string | null;
+  reason?: string;
+  title?: string;
+  status?: string;
+  remind_at?: string;
+  reminder_id?: string;
+  note_id?: string;
+  [key: string]: unknown;
+}
+
 export interface LeadActivityData {
   id:                  string;
-  action:              string;
+  action:              LeadActivityAction;
   description:         string;
-  metadata:            Record<string, unknown>;
+  metadata:            LeadActivityMetadata;
   created_at:          string;
   performed_by:        string;
   performed_by_name:   string;

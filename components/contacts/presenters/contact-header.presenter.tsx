@@ -4,7 +4,7 @@ import { Users, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export interface ContactHeaderPresenterProps {
-  onAddClick: () => void;
+  onAddClick?: () => void;
 }
 
 export function ContactHeaderPresenter({ onAddClick }: ContactHeaderPresenterProps) {
@@ -17,9 +17,11 @@ export function ContactHeaderPresenter({ onAddClick }: ContactHeaderPresenterPro
         </div>
         <p className="text-gray-500 mt-1">Manage contacts that can be associated with leads.</p>
       </div>
-      <Button onClick={onAddClick}>
-        <Plus className="h-4 w-4 mr-1" /> New Contact
-      </Button>
+      {onAddClick && (
+        <Button onClick={onAddClick}>
+          <Plus className="h-4 w-4 mr-1" /> New Contact
+        </Button>
+      )}
     </div>
   );
 }

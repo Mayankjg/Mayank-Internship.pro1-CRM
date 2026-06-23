@@ -17,11 +17,16 @@ import {
   type UpdateProductPayload,
 } from "@/hooks/use-product";
 import { useOrgStore } from "@/stores/org-store";
+import { useCurrentPermissions } from "@/hooks/use-current-permissions";
 
 export function ProductListContainer() {
   // Get organization ID from store
   const activeOrg = useOrgStore((state) => state.activeOrg);
   const orgId = activeOrg?.id || "";
+  const { getModuleCapabilities } = useCurrentPermissions();
+  const productCapabilities = getModuleCapabilities("products");
+  const canWriteProducts = productCapabilities.write;
+  const canDeleteProducts = productCapabilities.delete;
 
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -116,6 +121,7 @@ export function ProductListContainer() {
 
   // Open add modal
   const handleAddClick = () => {
+    if (!canWriteProducts) return;
     setCurrentProduct(null);
     resetForm();
     setIsFormOpen(true);
@@ -123,6 +129,7 @@ export function ProductListContainer() {
 
   // Open edit modal
   const handleEditClick = (product: UIProduct) => {
+    if (!canWriteProducts) return;
     setCurrentProduct(product);
     setFormName(product.name);
     setFormSku(product.sku);
@@ -143,6 +150,7 @@ export function ProductListContainer() {
 
   // Save product
   const handleSaveProduct = async () => {
+    if (!canWriteProducts) return;
     if (!formName.trim() || !formSku.trim() || !formPrice.trim()) {
       return; // Hook will show error toast
     }
@@ -192,11 +200,13 @@ export function ProductListContainer() {
 
   // Delete handlers
   const handleDeleteClick = (product: UIProduct) => {
+    if (!canDeleteProducts) return;
     setDeleteProduct(product);
     setIsDeleteOpen(true);
   };
 
   const handleConfirmDelete = async () => {
+    if (!canDeleteProducts) return;
     if (deleteProduct) {
       await deleteProductMutation.mutateAsync(deleteProduct.id);
     }
@@ -206,7 +216,7 @@ export function ProductListContainer() {
 
   return (
     <div className="flex flex-col gap-6">
-      <ProductHeaderPresenter onAddClick={handleAddClick} />
+      <ProductHeaderPresenter onAddClick={canWriteProducts ? handleAddClick : undefined} />
 
       <ProductSearchPresenter value={searchQuery} onChange={handleSearchChange} />
 
@@ -214,9 +224,9 @@ export function ProductListContainer() {
         products={products}
         searchQuery={searchQuery}
         isLoading={productsQuery.isLoading}
-        onEdit={handleEditClick}
-        onDelete={handleDeleteClick}
-        onAddClick={handleAddClick}
+        onEdit={canWriteProducts ? handleEditClick : undefined}
+        onDelete={canDeleteProducts ? handleDeleteClick : undefined}
+        onAddClick={canWriteProducts ? handleAddClick : undefined}
         currentPage={currentPage}
         totalPages={totalPages}
         totalItems={totalItems}

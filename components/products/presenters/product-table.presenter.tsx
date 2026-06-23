@@ -19,8 +19,8 @@ export interface ProductTablePresenterProps {
   products: UIProduct[];
   searchQuery: string;
   isLoading: boolean;
-  onEdit: (product: UIProduct) => void;
-  onDelete: (product: UIProduct) => void;
+  onEdit?: (product: UIProduct) => void;
+  onDelete?: (product: UIProduct) => void;
   onAddClick?: () => void;
   // Pagination props
   currentPage: number;
@@ -45,6 +45,7 @@ export function ProductTablePresenter({
   onPageChange,
   onItemsPerPageChange,
 }: ProductTablePresenterProps) {
+  const showActions = Boolean(onEdit || onDelete);
   // Show empty state only when not loading and no search query
   if (!isLoading && products.length === 0 && !searchQuery) {
     return (
@@ -75,7 +76,7 @@ export function ProductTablePresenter({
               <TableHead className="text-center">Category</TableHead>
               <TableHead className="text-center">Status</TableHead>
               <TableHead className="text-center">Created</TableHead>
-              <TableHead className="text-center">Actions</TableHead>
+              {showActions && <TableHead className="text-center">Actions</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -88,6 +89,7 @@ export function ProductTablePresenter({
                   product={product}
                   onEdit={onEdit}
                   onDelete={onDelete}
+                  showActions={showActions}
                 />
               ))
             )}

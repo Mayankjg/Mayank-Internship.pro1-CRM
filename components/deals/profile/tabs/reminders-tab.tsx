@@ -6,8 +6,8 @@ import type { ReminderItem } from "../types";
 
 interface RemindersTabProps {
   reminders: ReminderItem[];
-  onToggle: (reminderId: string) => void;
-  onAdd: () => void;
+  onToggle?: (reminderId: string) => void;
+  onAdd?: () => void;
 }
 
 export function RemindersTab({ reminders, onToggle, onAdd }: RemindersTabProps) {
@@ -17,9 +17,11 @@ export function RemindersTab({ reminders, onToggle, onAdd }: RemindersTabProps) 
         <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
           {reminders.filter((r) => r.status !== "done").length} pending
         </span>
-        <Button size="sm" variant="input-outline" className="h-7 text-xs px-3" type="button" onClick={onAdd}>
-          <Plus className="size-3 mr-1" /> Add Reminder
-        </Button>
+        {onAdd && (
+          <Button size="sm" variant="input-outline" className="h-7 text-xs px-3" type="button" onClick={onAdd}>
+            <Plus className="size-3 mr-1" /> Add Reminder
+          </Button>
+        )}
       </div>
 
       {reminders.length === 0 ? (
@@ -38,34 +40,39 @@ export function RemindersTab({ reminders, onToggle, onAdd }: RemindersTabProps) 
             )}
           >
             <div className="flex items-start gap-2.5">
-              <button
-                type="button"
-                onClick={() => onToggle(reminder.id)}
-                className={cn(
-                  "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border-2 transition-all",
-                  reminder.status === "done"
-                    ? "border-green-500 bg-green-500"
-                    : "border-amber-400 bg-transparent hover:bg-amber-100",
-                )}
-              >
-                {reminder.status === "done" && <Check className="size-2.5 text-white" />}
-              </button>
+              {onToggle ? (
+                <button
+                  type="button"
+                  onClick={() => onToggle(reminder.id)}
+                  className={cn(
+                    "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border-2 transition-all",
+                    reminder.status === "done"
+                      ? "border-green-500 bg-green-500"
+                      : "border-amber-400 bg-transparent",
+                    reminder.status !== "done" ? "hover:bg-amber-100" : "cursor-default",
+                  )}
+                >
+                  {reminder.status === "done" && <Check className="size-2.5 text-white" />}
+                </button>
+              ) : (
+                <span
+                  className={cn(
+                    "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border-2",
+                    reminder.status === "done"
+                      ? "border-green-500 bg-green-500"
+                      : "border-amber-400 bg-transparent",
+                  )}
+                >
+                  {reminder.status === "done" && <Check className="size-2.5 text-white" />}
+                </span>
+              )}
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <span
-                    className={cn(
-                      "text-xs-plus font-semibold",
-                      reminder.status === "done" ? "text-muted-foreground line-through" : "text-foreground",
-                    )}
-                  >
+                  <span className={cn("text-xs-plus font-semibold", reminder.status === "done" ? "text-muted-foreground line-through" : "text-foreground")}>
                     {reminder.title}
                   </span>
                   <Badge
-                    variant={
-                      reminder.status === "done" ? "ghost"
-                      : reminder.status === "overdue" ? "destructive"
-                      : "amber"
-                    }
+                    variant={reminder.status === "done" ? "ghost" : reminder.status === "overdue" ? "destructive" : "amber"}
                     className="text-2xs py-0"
                   >
                     {reminder.status === "done" ? "Done" : reminder.status === "overdue" ? "Overdue" : "Pending"}

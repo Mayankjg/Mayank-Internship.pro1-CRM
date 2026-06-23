@@ -25,8 +25,8 @@ import type { RoleListItem } from "@/types";
 interface Props {
   roles: RoleListItem[];
   loading: boolean;
-  onProvision: () => void;
-  onDelete: (role: RoleListItem) => void;
+  onProvision?: () => void;
+  onDelete?: (role: RoleListItem) => void;
 }
 
 import { useState } from "react";
@@ -38,8 +38,10 @@ export function RoleListPresenter({
   onDelete,
 }: Props) {
   const [provisioning, setProvisioning] = useState(false);
+  const showActions = Boolean(onDelete);
 
   const handleProvision = async () => {
+    if (!onProvision) return;
     setProvisioning(true);
     await onProvision();
     setProvisioning(false);
@@ -62,12 +64,14 @@ export function RoleListPresenter({
         </div>
 
         <div className="flex items-center gap-2">
-          <Button asChild>
-            <Link href="/settings/roles/new">
-              <Plus className="mr-2 h-4 w-4" />
-              Create Role
-            </Link>
-          </Button>
+          {onProvision && (
+            <Button asChild>
+              <Link href="/settings/roles/new">
+                <Plus className="mr-2 h-4 w-4" />
+                Create Role
+              </Link>
+            </Button>
+          )}
         </div>
       </div>
 
@@ -88,13 +92,13 @@ export function RoleListPresenter({
                 <TableHead className="w-[300px] text-center">Role</TableHead>
                 <TableHead className="text-center">Permissions</TableHead>
                 <TableHead className="text-center">Type</TableHead>
-                <TableHead className="w-[70px]" />
+                {showActions && <TableHead className="w-[70px]" />}
               </TableRow>
             </TableHeader>
             <TableBody>
               {roles.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={4} className="h-40 py-8">
+                  <TableCell colSpan={showActions ? 4 : 3} className="h-40 py-8">
                     <div className="flex flex-col items-center justify-center gap-3 text-center">
                       <Shield className="h-10 w-10 text-gray-300" />
                       <div>
@@ -103,19 +107,21 @@ export function RoleListPresenter({
                           Provision default roles or create a custom role to get started.
                         </p>
                       </div>
-                      <div className="flex gap-2">
-                        <Button onClick={handleProvision} disabled={provisioning}>
-                          {provisioning ? (
+                      {onProvision && (
+                        <div className="flex gap-2">
+                          <Button onClick={handleProvision} disabled={provisioning}>
+                            {provisioning ? (
                             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                           ) : (
                             <Sparkles className="mr-2 h-4 w-4" />
                           )}
-                          Provision Default Roles
-                        </Button>
-                        <Button variant="outline" asChild>
-                          <Link href="/settings/roles/new">Create Custom Role</Link>
-                        </Button>
-                      </div>
+                            Provision Default Roles
+                          </Button>
+                          <Button variant="outline" asChild>
+                            <Link href="/settings/roles/new">Create Custom Role</Link>
+                          </Button>
+                        </div>
+                      )}
                     </div>
                   </TableCell>
                 </TableRow>
@@ -152,14 +158,15 @@ export function RoleListPresenter({
                         Custom
                       </Badge>
                     </TableCell>
-                    <TableCell>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
+                    {onDelete && (
+                      <TableCell>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
                           <Button variant="ghost" size="icon" className="h-8 w-8">
                             <MoreHorizontal className="h-4 w-4" />
                           </Button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
+                          <DropdownMenuContent align="end">
                           <DropdownMenuItem asChild>
                             <Link href={`/settings/roles/${role.id}`}>
                               <Pencil className="mr-2 h-4 w-4" />
@@ -174,9 +181,10 @@ export function RoleListPresenter({
                             <Trash2 className="mr-2 h-4 w-4" />
                             Delete
                           </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    )}
                   </TableRow>
                 ))
               )}

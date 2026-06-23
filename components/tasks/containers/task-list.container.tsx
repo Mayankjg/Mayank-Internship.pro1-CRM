@@ -13,6 +13,7 @@ import { useMembers } from "@/hooks/use-member";
 import { useLeads } from "@/hooks/use-lead";
 import { useOrgStore } from "@/stores/org-store";
 import { useAuthStore } from "@/stores/auth-store";
+import { useCurrentPermissions } from "@/hooks/use-current-permissions";
 import {
   useTasks,
   useCreateTask,
@@ -41,6 +42,10 @@ const formatDateParam = (date: Date) => {
 export function TaskListContainer() {
   const activeOrg = useOrgStore((state) => state.activeOrg);
   const orgId     = activeOrg?.id || "";
+  const { getModuleCapabilities } = useCurrentPermissions();
+  const taskCapabilities = getModuleCapabilities("tasks");
+  const canWriteTasks = taskCapabilities.write;
+  const canDeleteTasks = taskCapabilities.delete;
   const currentUserId = useAuthStore((state) => state.user?.id);
 
   // ── Filter state ────────────────────────────────────────────────────────────
@@ -65,7 +70,10 @@ export function TaskListContainer() {
 
   // ── Local Kanban sections (UI only) ─────────────────────────────────────────
   const [sections, setSections] = useState<string[]>(DEFAULT_SECTIONS);
-  const addSection = (name: string) => setSections((prev) => [...prev, name]);
+  const addSection = (name: string) => {
+    if (!taskCapabilities.mutateKanban) return;
+    setSections((prev) => [...prev, name]);
+  };
 
   // ── Build server-side params from filters ────────────────────────────────────
   const apiParams = useMemo<ListTasksParams>(() => {
@@ -165,6 +173,7 @@ export function TaskListContainer() {
   };
 
   const handleToggleStatus = async (id: string) => {
+    if (!canWriteTasks) return;
     const task = allTasks.find((t) => t.id === id);
     if (!task) return;
 
@@ -191,6 +200,7 @@ export function TaskListContainer() {
     taskId:         string,
     assignedToId:   string | undefined
   ) => {
+    if (!taskCapabilities.assign) return;
     const task = allTasks.find((t) => t.id === taskId);
     if (!task) return;
 
@@ -212,6 +222,7 @@ export function TaskListContainer() {
   };
 
   const handleTaskMove = async (taskId: string, newStatus: TaskStatus) => {
+    if (!taskCapabilities.changeStage) return;
     const task = allTasks.find((t) => t.id === taskId);
     if (!task) return;
 
@@ -236,11 +247,13 @@ export function TaskListContainer() {
   const handleReorderTasks = () => {};
 
   const handleDeleteTaskClick = (id: string) => {
+    if (!canDeleteTasks) return;
     setTaskIdToDelete(id);
     setIsDeleteOpen(true);
   };
 
   const handleConfirmDeleteTask = async () => {
+    if (!canDeleteTasks) return;
     if (!taskIdToDelete) return;
 
     const task = allTasks.find((t) => t.id === taskIdToDelete);
@@ -265,6 +278,7 @@ export function TaskListContainer() {
   };
 
   const handleFormSubmit = async (payload: CreateTaskPayload, leadId: string) => {
+    if (!canWriteTasks) return;
     if (!leadId) {
       toast.error("Please select a lead to associate with this task");
       return;
@@ -297,6 +311,7 @@ export function TaskListContainer() {
   };
 
   const handleEditTaskClick = (task: TaskData) => {
+    if (!canWriteTasks) return;
     setTaskToEdit(task);
     setIsFormOpen(true);
   };
@@ -309,10 +324,12 @@ export function TaskListContainer() {
   };
 
   const handleDragStart = (event: DragStartEvent) => {
+    if (!taskCapabilities.mutateKanban) return;
     setDraggedTaskId(String(event.active.id));
   };
 
   const handleDragEnd = () => {
+    if (!taskCapabilities.mutateKanban) return;
     setDraggedTaskId(null);
   };
 
@@ -378,13 +395,15 @@ export function TaskListContainer() {
               </div>
 
               {/* Create Task Button */}
-              <Button
-                onClick={() => setIsFormOpen(true)}
-                className="bg-black hover:bg-zinc-800 text-white font-semibold text-sm h-9 rounded-lg flex items-center gap-1.5 cursor-pointer shadow-sm border-none"
-              >
-                <Plus className="h-4 w-4" />
-                Create Task
-              </Button>
+              {canWriteTasks && (
+                <Button
+                  onClick={() => setIsFormOpen(true)}
+                  className="bg-black hover:bg-zinc-800 text-white font-semibold text-sm h-9 rounded-lg flex items-center gap-1.5 cursor-pointer shadow-sm border-none"
+                >
+                  <Plus className="h-4 w-4" />
+                  Create Task
+                </Button>
+              )}
             </div>
           </div>
 
@@ -403,16 +422,16 @@ export function TaskListContainer() {
             tasks={allTasks}
             isLoading={isLoading}
             searchQuery={filters.search}
-            onDeleteClick={handleDeleteTaskClick}
-            onEditClick={handleEditTaskClick}
-            onToggleStatus={handleToggleStatus}
+            onDeleteClick={canDeleteTasks ? handleDeleteTaskClick : undefined}
+            onEditClick={canWriteTasks ? handleEditTaskClick : undefined}
+            onToggleStatus={canWriteTasks ? handleToggleStatus : undefined}
             currentPage={currentPage}
             totalPages={totalPages}
             totalItems={totalItems}
             itemsPerPage={itemsPerPage}
             onPageChange={setCurrentPage}
             onItemsPerPageChange={setItemsPerPage}
-            onAddClick={() => setIsFormOpen(true)}
+            onAddClick={canWriteTasks ? () => setIsFormOpen(true) : undefined}
           />
         ) : (
           <TaskKanbanPresenter
@@ -421,15 +440,17 @@ export function TaskListContainer() {
             draggedTaskId={draggedTaskId}
             onDragStart={handleDragStart}
             onDragEnd={handleDragEnd}
-            onTaskMove={handleTaskMove}
-            onDeleteClick={handleDeleteTaskClick}
-            onEditClick={handleEditTaskClick}
-            onToggleStatus={handleToggleStatus}
+            onTaskMove={taskCapabilities.changeStage ? handleTaskMove : undefined}
+            onDeleteClick={canDeleteTasks ? handleDeleteTaskClick : undefined}
+            onEditClick={canWriteTasks ? handleEditTaskClick : undefined}
+            onToggleStatus={canWriteTasks ? handleToggleStatus : undefined}
             teamMembers={teamMembers}
-            onAssignTask={handleAssignTask}
-            onReorderTasks={handleReorderTasks}
+            onAssignTask={taskCapabilities.assign ? handleAssignTask : undefined}
+            onReorderTasks={taskCapabilities.mutateKanban ? handleReorderTasks : undefined}
             sections={sections}
-            onAddSection={addSection}
+            onAddSection={taskCapabilities.mutateKanban ? addSection : undefined}
+            canDrag={taskCapabilities.mutateKanban}
+            canManageSections={taskCapabilities.mutateKanban}
           />
         )}
       </div>

@@ -10,6 +10,7 @@ interface UseLeadTablePresenterPropsOptions {
   selectedCount: LeadTablePresenterProps["selectedCount"];
   totalCount: LeadTablePresenterProps["totalCount"];
   showSelectAllBanner: LeadTablePresenterProps["showSelectAllBanner"];
+  showSelection: LeadTablePresenterProps["showSelection"];
   onSelectAllChange: LeadTablePresenterProps["onSelectAllChange"];
   onSelectAllAcrossPages: LeadTablePresenterProps["onSelectAllAcrossPages"];
   onCheckboxChange: LeadTablePresenterProps["onCheckboxChange"];

@@ -24,6 +24,7 @@ import { useLeadToolbarActions } from "./use-lead-toolbar-actions";
 import { useLeadToolbarPresenterProps } from "./use-lead-toolbar-presenter-props";
 import { useOrgStore } from "@/stores/org-store";
 import { usePhoneInput } from "@/hooks/use-phone-input";
+import { useCurrentPermissions } from "@/hooks/use-current-permissions";
 
 export function LeadListContainer() {
   const activeOrg = useOrgStore((state) => state.activeOrg);
@@ -56,6 +57,11 @@ export function LeadListContainer() {
 
   const phoneInput  = usePhoneInput("IN");
   const mobileInput = usePhoneInput("IN");
+  const { getModuleCapabilities } = useCurrentPermissions();
+  const leadCapabilities = getModuleCapabilities("leads");
+  const canWriteLeads = leadCapabilities.write;
+  const canDeleteLeads = leadCapabilities.delete;
+  const canSelectLeads = leadCapabilities.bulkWrite || leadCapabilities.bulkDelete;
 
   const { handleAddLeadClick, handleFormSubmit } = useLeadFormActions({
     createLead,
@@ -172,13 +178,13 @@ export function LeadListContainer() {
     productOptions,
     assignedToOptions: teamMembers,
     hasSelectedLeads,
-    onAssignClick: handleBulkAssignClick,
-    onTransferClick: handleBulkTransferClick,
-    onAddTagClick: handleBulkAddTagClick,
-    onChangeStageClick: handleBulkChangeStageClick,
-    onSetFollowUpClick: handleBulkSetFollowUpClick,
-    onVoidClick: handleBulkVoidClick,
-    onAddLeadClick: handleAddLeadClick,
+    onAssignClick: canWriteLeads ? handleBulkAssignClick : undefined,
+    onTransferClick: canWriteLeads ? handleBulkTransferClick : undefined,
+    onAddTagClick: canWriteLeads ? handleBulkAddTagClick : undefined,
+    onChangeStageClick: canWriteLeads ? handleBulkChangeStageClick : undefined,
+    onSetFollowUpClick: canWriteLeads ? handleBulkSetFollowUpClick : undefined,
+    onVoidClick: canDeleteLeads ? handleBulkVoidClick : undefined,
+    onAddLeadClick: canWriteLeads ? handleAddLeadClick : undefined,
   });
 
   const tableProps = useLeadTablePresenterProps({
@@ -191,6 +197,7 @@ export function LeadListContainer() {
     selectedCount,
     totalCount: pagination?.total ?? filteredLeads.length,
     showSelectAllBanner,
+    showSelection: canSelectLeads,
     onSelectAllChange: handleSelectAllChange,
     onSelectAllAcrossPages: handleSelectAllAcrossPages,
     onCheckboxChange: handleCheckboxChange,
@@ -198,17 +205,17 @@ export function LeadListContainer() {
     onEditClick: handleEditLead,
     onDeleteClick: handleDeleteLead,
     onRowClick: handleRowClick,
-    onAssignLead: handleAssignLead,
-    onVoidLead: handleVoidLead,
-    onRestoreLead: handleRestoreLead,
-    onDeleteForever: handleDeleteForever,
+    onAssignLead: canWriteLeads ? handleAssignLead : undefined,
+    onVoidLead: canDeleteLeads ? handleVoidLead : undefined,
+    onRestoreLead: canDeleteLeads ? handleRestoreLead : undefined,
+    onDeleteForever: canDeleteLeads ? handleDeleteForever : undefined,
     isVoidedTab: activeTab === "Void",
     isVoiding: voidLead.isVoiding,
     isRestoring: restoreLead.isRestoring,
     isDeleting: deleteLead.isDeleting,
     teamMembers,
     isAssigning: updateLead.isUpdating || transferLead.isTransferring,
-    onAddClick: handleAddLeadClick,
+    onAddClick: canWriteLeads ? handleAddLeadClick : undefined,
     currentPage,
     totalPages,
     itemsPerPage,

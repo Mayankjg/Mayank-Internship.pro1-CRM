@@ -3,6 +3,7 @@
 import { useState, useMemo } from "react";
 import { toast } from "sonner";
 import { useOrgStore } from "@/stores/org-store";
+import { useCurrentPermissions } from "@/hooks/use-current-permissions";
 import { ReminderToolbarPresenter } from "@/components/reminder/presenters/reminder-toolbar.presenter";
 import type { ReminderTabCounts } from "@/components/reminder/presenters/reminder-tabs.presenter";
 import type { ReminderFilterValues } from "@/components/reminder/presenters/reminder-filters-compact.presenter";
@@ -24,6 +25,10 @@ import type { ReminderData } from "@/types/reminder/reminder.api";
 export function ReminderListContainer() {
   const activeOrg = useOrgStore((state) => state.activeOrg);
   const orgId     = activeOrg?.id || "";
+  const { getModuleCapabilities } = useCurrentPermissions();
+  const reminderCapabilities = getModuleCapabilities("reminders");
+  const canWriteReminders = reminderCapabilities.write;
+  const canDeleteReminders = reminderCapabilities.delete;
 
   // ── Search, Filters & Pagination ────────────────────────────────────────
   const [searchQuery,  setSearchQuery]  = useState("");
@@ -211,11 +216,13 @@ export function ReminderListContainer() {
   };
 
   const openCreate = () => {
+    if (!canWriteReminders) return;
     resetForm();
     setIsFormOpen(true);
   };
 
   const openEdit = (reminder: ReminderData) => {
+    if (!canWriteReminders) return;
     setCurrentReminder(reminder);
     setFormTitle(reminder.title);
     setFormDescription(reminder.description ?? "");
@@ -227,6 +234,7 @@ export function ReminderListContainer() {
   };
 
   const handleSubmit = async () => {
+    if (!canWriteReminders) return;
     if (!formTitle.trim() || !formRemindDate || !formRemindTime) {
       toast.error("Title, date and time are required.");
       return;
@@ -259,6 +267,7 @@ export function ReminderListContainer() {
 
   // ── Mark done ────────────────────────────────────────────────────────────────
   const handleMarkDone = async (reminder: ReminderData) => {
+    if (!canWriteReminders) return;
     setMarkingDoneId(reminder.id);
     try {
       await markDone.mutateAsync({ reminderId: reminder.id, leadId: reminder.lead_id });
@@ -269,6 +278,7 @@ export function ReminderListContainer() {
 
   // ── Reopen ───────────────────────────────────────────────────────────────────
   const handleReopen = async (reminder: ReminderData) => {
+    if (!canWriteReminders) return;
     setReopeningId(reminder.id);
     try {
       await reopen.mutateAsync({ reminderId: reminder.id, leadId: reminder.lead_id });
@@ -278,8 +288,9 @@ export function ReminderListContainer() {
   };
 
   // ── Delete ───────────────────────────────────────────────────────────────────
-  const handleDeleteClick   = (reminder: ReminderData) => { setDeleteTarget(reminder); setIsDeleteOpen(true); };
+  const handleDeleteClick   = (reminder: ReminderData) => { if (!canDeleteReminders) return; setDeleteTarget(reminder); setIsDeleteOpen(true); };
   const handleConfirmDelete = async () => {
+    if (!canDeleteReminders) return;
     if (!deleteTarget) return;
     setDeletingId(deleteTarget.id);
     try {
@@ -292,6 +303,7 @@ export function ReminderListContainer() {
   };
 
   const handleAssign = (reminderId: string, leadId: string, memberId: string | null) => {
+    if (!canWriteReminders) return;
     if (!memberId) return;
     setAssigningId(reminderId);
     updateReminder.mutate(
@@ -313,7 +325,7 @@ export function ReminderListContainer() {
         onClearFilters={handleClearFilters}
         members={members}
         leads={leads}
-        onAddReminderClick={openCreate}
+        onAddReminderClick={canWriteReminders ? openCreate : undefined}
       />
 
       <ReminderTablePresenter
@@ -321,16 +333,16 @@ export function ReminderListContainer() {
         isLoading={remindersQuery.isLoading}
         searchQuery={searchQuery}
         teamMembers={members}
-        onEdit={openEdit}
-        onDelete={handleDeleteClick}
-        onMarkDone={handleMarkDone}
-        onReopen={handleReopen}
-        onAssign={handleAssign}
+        onEdit={canWriteReminders ? openEdit : undefined}
+        onDelete={canDeleteReminders ? handleDeleteClick : undefined}
+        onMarkDone={canWriteReminders ? handleMarkDone : undefined}
+        onReopen={canWriteReminders ? handleReopen : undefined}
+        onAssign={canWriteReminders ? handleAssign : undefined}
         markingDoneId={markingDoneId}
         reopeningId={reopeningId}
         deletingId={deletingId}
         assigningId={assigningId}
-        onAddClick={openCreate}
+        onAddClick={canWriteReminders ? openCreate : undefined}
         currentPage={currentPage}
         totalPages={totalPages}
         totalItems={totalItems}

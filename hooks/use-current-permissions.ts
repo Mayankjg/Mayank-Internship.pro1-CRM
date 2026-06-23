@@ -8,7 +8,9 @@ import { decodeAccessToken } from "@/lib/utils/jwt-utils";
 import { getCurrentToken } from "@/lib/core/api";
 import {
   ADMIN_ORG_ROLES,
+  getModuleCapabilities,
   hasAnyPermission,
+  type PermissionModule,
   type PermissionRequirement,
 } from "@/lib/permissions";
 
@@ -48,6 +50,8 @@ export function useCurrentPermissions() {
     isLoading: membersQuery.isLoading || membersQuery.isFetching,
     canAccess: (requiredPermissions?: PermissionRequirement) =>
       hasAnyPermission(permissionKeys, requiredPermissions, hasFullAccess),
+    getModuleCapabilities: (module: PermissionModule) =>
+      getModuleCapabilities(module, permissionKeys, hasFullAccess),
   };
 }
 

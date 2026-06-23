@@ -30,9 +30,11 @@ import { useMarkTaskDone } from '@/hooks/use-task';
 import { useMarkReminderDone } from '@/hooks/use-reminder';
 import { useMembers } from '@/hooks/use-member';
 import { useOrgStore } from '@/stores/org-store';
+import { useCurrentPermissions } from '@/hooks/use-current-permissions';
 import { parsePhoneNumber } from '@/lib/utils/phone';
 import type { LeadStatus } from '@/types/lead';
-import type { UILeadContact, UILeadDetail } from '@/types/lead';
+import type { UILeadActivity, UILeadContact, UILeadDetail } from '@/types/lead';
+import { notificationService } from "@/services/notification-service";
 import type {
   TaskFormData,
   ReminderFormData,
@@ -146,6 +148,9 @@ export function ProfileSectionContainer() {
 
   const activeOrg = useOrgStore((state) => state.activeOrg);
   const orgId     = activeOrg?.id || '';
+  const { getModuleCapabilities } = useCurrentPermissions();
+  const leadCapabilities = getModuleCapabilities('leads');
+  const canWriteLead = leadCapabilities.write;
 
   const { data: leadBase, isLoading, error } = useLead(orgId, leadId);
   const { data: activityData } = useLeadActivities(orgId, leadId);
@@ -228,6 +233,14 @@ export function ProfileSectionContainer() {
         id: leadId,
         payload: { assigned_to: null },
       });
+
+      if (assigneeId) {
+        const leadTitle = lead.title || "Untitled Lead"; // ✅ FIX: Fallback for empty title
+        notificationService.createDummyNotification(assigneeId, leadTitle);
+        const member = teamMembers.find(m => m.id === assigneeId);
+        toast.success(`Lead "${leadTitle}" assigned to ${member?.name || "assignee"}.`);
+      }
+
     } catch (error) {
       console.error('Failed to update lead assignee:', error);
     }
@@ -518,13 +531,33 @@ export function ProfileSectionContainer() {
         return { iconBg: '#EEF1FE', iconColor: '#4F6EF7', icon: 'ti-plus' };
       };
 
-      const getEnhancedDescription = (a: typeof lead.activities[0]): string => {
+      const getActivityTitle = (a: UILeadActivity): string => {
+        const action = a.action.toLowerCase();
+        if (action === 'lead.assigned') return 'Lead Assigned';
+        if (action === 'lead.unassigned') return 'Lead Unassigned';
+        if (action === 'lead.updated' && typeof a.metadata.reason === 'string') return 'Transfer Reason';
+        if (action === 'lead.status_changed') return 'Status Changed';
+        if (action === 'lead.reminder_set') return 'Reminder Set';
+        if (action === 'lead.note_added') return 'Note Added';
+
+        return a.action
+          .replace(/^lead\./, '')
+          .replace(/_/g, ' ')
+          .replace(/\b\w/g, (char) => char.toUpperCase());
+      };
+
+      const getEnhancedDescription = (a: UILeadActivity): string => {
+        const reason = a.metadata.reason;
+        if (a.action.toLowerCase() === 'lead.updated' && typeof reason === 'string' && reason.trim()) {
+          return 'Reason: ' + reason.trim();
+        }
+
         const uuidPattern = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
         if (uuidPattern.test(a.description) && a.action.toLowerCase() === 'lead.assigned') {
           const toUserId = (a.metadata.assigned_to as string) || (a.metadata.to as string);
           if (toUserId) {
             const name = teamMembers.find((m) => m.id === toUserId)?.name;
-            if (name) return `Lead assigned to ${name}`;
+            if (name) return 'Lead assigned to ' + name;
           }
         }
         return a.description;
@@ -532,7 +565,7 @@ export function ProfileSectionContainer() {
 
       const event: TimelineEvent = {
         ...getActivityStyle(activity.action),
-        title: activity.action,
+        title: getActivityTitle(activity),
         sub:   getEnhancedDescription(activity),
         time:  activityDate.toLocaleTimeString('en-US', {
           hour: 'numeric', minute: '2-digit', hour12: true,
@@ -612,24 +645,24 @@ export function ProfileSectionContainer() {
       notes={notes}
       teamMembers={teamMembers}
       onTabChange={setActiveTab}
-      onPriorityChange={handlePriorityChange}
-      onStageChange={(stage) => handleChangePipeline({ pipeline: leadInfo.pipeline, stage })}
-      onSourceChange={handleSourceChange}
-      onAssigneeChange={handleAssigneeChange}
-      onToggleTask={toggleTask}
-      onToggleReminder={handleToggleReminder}
-      onAddNote={handleAddNote}
+      onPriorityChange={canWriteLead ? handlePriorityChange : undefined}
+      onStageChange={canWriteLead ? (stage) => handleChangePipeline({ pipeline: leadInfo.pipeline, stage }) : undefined}
+      onSourceChange={canWriteLead ? handleSourceChange : undefined}
+      onAssigneeChange={canWriteLead ? handleAssigneeChange : undefined}
+      onToggleTask={canWriteLead ? toggleTask : undefined}
+      onToggleReminder={canWriteLead ? handleToggleReminder : undefined}
+      onAddNote={canWriteLead ? handleAddNote : undefined}
       onBack={() => router.back()}
       onDelete={() => {/* TODO: Implement delete */}}
-      onContactSave={handleContactSave}
-      onProductAdd={handleAddProduct}
-      onAddTag={handleAddTag}
-      onRemoveTag={handleRemoveTag}
-      onRemoveProduct={handleRemoveProduct}
-      onAddTask={handleAddTask}
-      onChangePipeline={handleChangePipeline}
-      onQuickAction={() => {/* TODO: Implement quick action */}}
-      onEditReminder={handleAddReminder}
+      onContactSave={canWriteLead ? handleContactSave : undefined}
+      onProductAdd={canWriteLead ? handleAddProduct : undefined}
+      onAddTag={canWriteLead ? handleAddTag : undefined}
+      onRemoveTag={canWriteLead ? handleRemoveTag : undefined}
+      onRemoveProduct={canWriteLead ? handleRemoveProduct : undefined}
+      onAddTask={canWriteLead ? handleAddTask : undefined}
+      onChangePipeline={canWriteLead ? handleChangePipeline : undefined}
+      onQuickAction={canWriteLead ? () => {/* TODO: Implement quick action */} : undefined}
+      onEditReminder={canWriteLead ? handleAddReminder : undefined}
       onMarkReminderComplete={() => {/* TODO: Implement mark reminder complete */}}
     />
   );

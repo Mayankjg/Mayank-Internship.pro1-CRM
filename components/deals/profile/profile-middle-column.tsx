@@ -26,7 +26,7 @@ export function ProfileKpiBar({ lastContacted, nextFollowUp, engagement, activit
         { label: "Engagement", value: engagement, className: "text-success" },
         { label: "Activity", value: activity, className: "text-amber-500" },
       ].map((item) => (
-        <Card className="gap-0 rounded-[11px] border border-border py-0 shadow-none ring-0 bg-white" key={item.label}>
+        <Card className="gap-0 rounded-[11px] border border-border py-0 shadow-none ring-0" key={item.label}>
           <CardContent className="p-[10px_12px]">
             <div className="mb-1 text-xs-plus text-muted-foreground">{item.label}</div>
             <div className={cn("text-sm font-semibold", item.className)}>{item.value}</div>
@@ -46,12 +46,12 @@ interface ProfileTabsPanelProps {
   newNote: string;
   reminders: ReminderItem[];
   onTabChange: (tab: ActiveTab) => void;
-  onToggleTask: (taskId: string) => void;
-  onAddTask: () => void;
+  onToggleTask?: (taskId: string) => void;
+  onAddTask?: () => void;
   onNewNoteChange: (val: string) => void;
-  onAddNote: () => void;
-  onToggleReminder: (reminderId: string) => void;
-  onAddReminder: () => void;
+  onAddNote?: () => void;
+  onToggleReminder?: (reminderId: string) => void;
+  onAddReminder?: () => void;
 }
 
 export function ProfileTabsPanel({
@@ -71,7 +71,7 @@ export function ProfileTabsPanel({
   onAddReminder,
 }: ProfileTabsPanelProps) {
   return (
-    <Card className="flex flex-1 flex-col gap-0 overflow-hidden rounded-[14px] border border-border py-0 shadow-none ring-0 bg-white">
+    <Card className="flex flex-1 flex-col gap-0 overflow-hidden rounded-[14px] border border-border py-0 shadow-none ring-0">
       {/* Tab bar */}
       <div className="flex overflow-x-auto border-b border-border px-[18px]">
         {tabs.map((tab) => (

@@ -7,7 +7,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { useBulkTransferLeads, useLeads } from "@/hooks/use-lead";
 import { useMembers } from "@/hooks/use-member";
 import { useTeamsTree } from "@/hooks/use-team";
@@ -56,7 +55,6 @@ export function LeadTransferContainer() {
   const [leadSearch, setLeadSearch] = useState("");
   const [selectedLeadIds, setSelectedLeadIds] = useState<Record<string, boolean>>({});
   const [reason, setReason] = useState("");
-  const [note, setNote] = useState("");
 
   const transferMembers = useMemo(() => {
     const treeMembers = flattenTransferMembers(teamsTreeQuery.data?.tree ?? []);
@@ -150,13 +148,11 @@ export function LeadTransferContainer() {
       await bulkTransfer.mutateAsync({
         lead_ids: selectedIds,
         assigned_to: toMember.user_id,
-        transfer_reason: reason.trim() || undefined,
-        transfer_note: note.trim() || undefined,
+        reason: reason.trim() || undefined,
       });
 
       setSelectedLeadIds({});
       setReason("");
-      setNote("");
     } catch {
       // Error toast is handled by the mutation hook.
     }
@@ -291,16 +287,6 @@ export function LeadTransferContainer() {
                     <option key={item} value={item}>{item}</option>
                   ))}
                 </select>
-              </div>
-
-              <div>
-                <label className="text-xs font-medium text-muted-foreground">Note</label>
-                <Textarea
-                  value={note}
-                  onChange={(event) => setNote(event.target.value)}
-                  placeholder="Add transfer context..."
-                  className="mt-1 min-h-20 resize-none"
-                />
               </div>
 
               <Button

@@ -22,6 +22,7 @@ export interface LeadRowPresenterProps {
   lead:             UILeadListItem;
   index:            number;
   isChecked:        boolean;
+  showSelection?:    boolean;
   isVoided?:        boolean;  // kept for external override (e.g. voided tab forces dim), but per-row state takes precedence
   onCheckboxChange: (id: string, checked: boolean) => void;
   onEditClick?:     (lead: UILeadListItem) => void;
@@ -68,6 +69,7 @@ export function LeadRowPresenter({
   lead,
   index,
   isChecked,
+  showSelection = true,
   isVoided      = false,
   onCheckboxChange,
   onRowClick,
@@ -200,6 +202,7 @@ export function LeadRowPresenter({
         )}
       >
       {/* Checkbox */}
+      {showSelection && (
       <TableCell onClick={(e) => e.stopPropagation()} className="text-center w-[50px]">
         <Checkbox
           checked={isChecked || false}
@@ -207,6 +210,7 @@ export function LeadRowPresenter({
           aria-label={`Select ${lead.contact_name || "lead"}`}
         />
       </TableCell>
+      )}
 
       {/* Created At */}
       <TableCell className="w-[130px]">
@@ -267,18 +271,23 @@ export function LeadRowPresenter({
 
       {/* Assigned */}
       <TableCell onClick={(e) => e.stopPropagation()} className="text-center w-[150px]">
-        <LeadAssignDropdownPresenter
-          currentAssignee={lead.assigned_to}
-          currentAssigneeName={assignedTo}
-          teamMembers={teamMembers}
-          onAssign={(memberId) => onAssignLead?.(lead.id, memberId)}
-          isLoading={isAssigning}
-          avatarColor={assignedColors[index % assignedColors.length]}
-          initials={assignedInitials}
-        />
+        {onAssignLead ? (
+          <LeadAssignDropdownPresenter
+            currentAssignee={lead.assigned_to}
+            currentAssigneeName={assignedTo}
+            teamMembers={teamMembers}
+            onAssign={(memberId) => onAssignLead(lead.id, memberId)}
+            isLoading={isAssigning}
+            avatarColor={assignedColors[index % assignedColors.length]}
+            initials={assignedInitials}
+          />
+        ) : (
+          <div className="text-sm font-medium text-foreground truncate">{assignedTo}</div>
+        )}
       </TableCell>
 
       {/* Actions — Void/Restore buttons */}
+      {(onVoidLead || onRestoreLead || onDeleteForever) && (
       <TableCell onClick={(e) => e.stopPropagation()} className="text-center w-[52px]">
         {isLeadVoided ? (
           /* ── Voided mode — show restore/delete options ── */
@@ -375,6 +384,7 @@ export function LeadRowPresenter({
           </DropdownMenuContent>
         </DropdownMenu> */}
       </TableCell>
+      )}
     </TableRow>
 
       <VoidLeadDialogPresenter

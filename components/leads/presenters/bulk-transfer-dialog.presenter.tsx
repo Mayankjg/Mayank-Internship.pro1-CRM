@@ -13,13 +13,11 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import type { TeamMember } from "./bulk-assign-dialog.presenter";
 
 export interface BulkTransferContext {
-  transfer_reason?: string;
-  transfer_note?: string;
+  reason?: string;
 }
 
 export interface BulkTransferDialogPresenterProps {
@@ -53,7 +51,6 @@ export function BulkTransferDialogPresenter({
   const [selectedMember, setSelectedMember] = useState<string | null>(null);
   const [searchValue, setSearchValue] = useState("");
   const [reason, setReason] = useState("");
-  const [note, setNote] = useState("");
 
   const filteredMembers = useMemo(() => {
     const query = searchValue.trim().toLowerCase();
@@ -67,19 +64,16 @@ export function BulkTransferDialogPresenter({
   }, [searchValue, teamMembers]);
 
   const selectedTarget = teamMembers.find((member) => member.id === selectedMember) ?? null;
-  const isOtherReason = reason === "Other";
 
   const reset = () => {
     setSelectedMember(null);
     setSearchValue("");
     setReason("");
-    setNote("");
   };
 
   const handleTransfer = () => {
     onTransfer(selectedMember, {
-      transfer_reason: reason.trim() || undefined,
-      transfer_note: note.trim() || undefined,
+      reason: reason.trim() || undefined,
     });
     reset();
   };
@@ -201,18 +195,6 @@ export function BulkTransferDialogPresenter({
                     ))}
                   </select>
                 </div>
-
-                <div>
-                  <label className="text-xs font-medium text-muted-foreground">
-                    Note {isOtherReason ? "required" : "optional"}
-                  </label>
-                  <Textarea
-                    value={note}
-                    onChange={(event) => setNote(event.target.value)}
-                    placeholder="Add transfer context..."
-                    className="mt-1 min-h-20 resize-none"
-                  />
-                </div>
               </div>
             </aside>
           </div>
@@ -225,7 +207,7 @@ export function BulkTransferDialogPresenter({
           <Button
             type="button"
             onClick={handleTransfer}
-            disabled={isTransferring || !selectedMember || (isOtherReason && !note.trim())}
+            disabled={isTransferring || !selectedMember}
           >
             {isTransferring ? "Transferring..." : `Transfer ${selectedCount} Lead${selectedCount === 1 ? "" : "s"}`}
           </Button>

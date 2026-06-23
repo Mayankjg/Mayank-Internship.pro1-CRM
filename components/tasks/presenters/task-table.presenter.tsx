@@ -19,21 +19,21 @@ import Link from "next/link";
 import type { TaskData } from "@/types/task";
 
 export interface TaskTablePresenterProps {
-  tasks:               TaskData[];
-  isLoading:           boolean;
-  searchQuery?:        string;
-  onDeleteClick:       (id: string) => void;
-  onEditClick:         (task: TaskData) => void;
-  onToggleStatus:      (id: string) => void;
-  currentPage:         number;
-  totalPages:          number;
-  totalItems:          number;
-  itemsPerPage:        number;
-  onPageChange:        (page: number) => void;
-  onItemsPerPageChange:(items: number) => void;
-  teamMembers?:        { id: string; name: string }[];
-  onAssignTask?:       (taskId: string, assignedToId: string | undefined) => void;
-  onAddClick?:         () => void;
+  tasks: TaskData[];
+  isLoading: boolean;
+  searchQuery?: string;
+  onDeleteClick?: (id: string) => void;
+  onEditClick?: (task: TaskData) => void;
+  onToggleStatus?: (id: string) => void;
+  currentPage: number;
+  totalPages: number;
+  totalItems: number;
+  itemsPerPage: number;
+  onPageChange: (page: number) => void;
+  onItemsPerPageChange: (items: number) => void;
+  teamMembers?: { id: string; name: string }[];
+  onAssignTask?: (taskId: string, assignedToId: string | undefined) => void;
+  onAddClick?: () => void;
 }
 
 export function TaskTablePresenter({
@@ -51,9 +51,11 @@ export function TaskTablePresenter({
   onItemsPerPageChange,
   onAddClick,
 }: TaskTablePresenterProps) {
+  const showStatusToggle = Boolean(onToggleStatus);
+  const showActions = Boolean(onEditClick || onDeleteClick);
 
   const formatDate = (dateString: string | null) => {
-    if (!dateString) return "—";
+    if (!dateString) return "-";
     try {
       const date  = new Date(dateString);
       const day   = String(date.getDate()).padStart(2, "0");
@@ -76,7 +78,6 @@ export function TaskTablePresenter({
     }
   };
 
-  // Show empty state only when not loading and no search query
   if (!isLoading && tasks.length === 0 && !searchQuery) {
     return (
       <EmptyState
@@ -89,7 +90,6 @@ export function TaskTablePresenter({
     );
   }
 
-  // Show no results message only when not loading
   if (!isLoading && tasks.length === 0 && searchQuery) {
     return <NoResultsState searchQuery={searchQuery} entityName="tasks" />;
   }
@@ -101,22 +101,20 @@ export function TaskTablePresenter({
           <Table className="min-w-[1000px] w-full">
             <TableHeader>
               <TableRow>
-                <TableHead className="w-[50px] text-center" />
+                {showStatusToggle && <TableHead className="w-[50px] text-center" />}
                 <TableHead className="text-left">Title</TableHead>
-                <TableHead className="text-left">
-                  Due Date
-                </TableHead>
+                <TableHead className="text-left">Due Date</TableHead>
                 <TableHead className="text-center">Priority</TableHead>
                 <TableHead className="text-center">Status</TableHead>
                 <TableHead className="text-center">Assignee</TableHead>
                 <TableHead className="text-center">Person</TableHead>
-                <TableHead className="w-[80px] text-center">Actions</TableHead>
+                {showActions && <TableHead className="w-[80px] text-center">Actions</TableHead>}
               </TableRow>
             </TableHeader>
 
             <TableBody>
               {isLoading ? (
-                <TaskTableSkeleton />
+                <TaskTableSkeleton showStatusToggle={showStatusToggle} showActions={showActions} />
               ) : (
                 tasks.map((task) => {
                   const overdue    = isOverdue(task.due_at, task.status);
@@ -124,22 +122,21 @@ export function TaskTablePresenter({
 
                   return (
                     <TableRow key={task.id} className="cursor-pointer">
+                      {showStatusToggle && (
+                        <TableCell
+                          className="w-[50px] text-center"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <div className="flex items-center justify-center">
+                            <Checkbox
+                              checked={isComplete}
+                              onCheckedChange={() => onToggleStatus?.(task.id)}
+                              aria-label="Toggle completed status"
+                            />
+                          </div>
+                        </TableCell>
+                      )}
 
-                      {/* Status Checkbox */}
-                      <TableCell
-                        className="w-[50px] text-center"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <div className="flex items-center justify-center">
-                          <Checkbox
-                            checked={isComplete}
-                            onCheckedChange={() => onToggleStatus(task.id)}
-                            aria-label="Toggle completed status"
-                          />
-                        </div>
-                      </TableCell>
-
-                      {/* Title */}
                       <TableCell
                         className={`text-left font-semibold max-w-[200px] truncate ${
                           isComplete ? "line-through text-slate-400" : "text-foreground"
@@ -148,7 +145,6 @@ export function TaskTablePresenter({
                         {task.title}
                       </TableCell>
 
-                      {/* Due Date */}
                       <TableCell
                         className={`text-left ${
                           overdue ? "text-[#e02d4f] font-semibold" : "text-muted-foreground"
@@ -157,7 +153,6 @@ export function TaskTablePresenter({
                         {formatDate(task.due_at)}
                       </TableCell>
 
-                      {/* Priority */}
                       <TableCell className="text-center">
                         {task.priority === "high" ? (
                           <Badge variant="red">High</Badge>
@@ -168,7 +163,6 @@ export function TaskTablePresenter({
                         )}
                       </TableCell>
 
-                      {/* Status */}
                       <TableCell className="text-center">
                         {isComplete ? (
                           <Badge variant="green">Completed</Badge>
@@ -177,12 +171,10 @@ export function TaskTablePresenter({
                         )}
                       </TableCell>
 
-                      {/* Assignee */}
                       <TableCell className="text-center text-slate-700">
                         {task.assigned_to_name || "Unassigned"}
                       </TableCell>
 
-                      {/* Person link */}
                       <TableCell
                         className="text-center"
                         onClick={(e) => e.stopPropagation()}
@@ -196,33 +188,37 @@ export function TaskTablePresenter({
                             <ExternalLink size={12} className="text-muted-foreground" />
                           </Link>
                         ) : (
-                          <span className="text-muted-foreground">—</span>
+                          <span className="text-muted-foreground">-</span>
                         )}
                       </TableCell>
 
-                      {/* Actions (Edit + Delete) */}
-                      <TableCell
-                        className="w-[80px] text-center"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <div className="flex items-center justify-center gap-1">
-                          <button
-                            onClick={() => onEditClick(task)}
-                            title="Edit Task"
-                            className="action-btn text-blue-500 hover:bg-blue-50"
-                          >
-                            <Edit2 size={15} />
-                          </button>
-                          <button
-                            onClick={() => onDeleteClick(task.id)}
-                            title="Delete Task"
-                            className="action-btn text-red-500 hover:bg-red-50"
-                          >
-                            <Trash2 size={15} />
-                          </button>
-                        </div>
-                      </TableCell>
-
+                      {showActions && (
+                        <TableCell
+                          className="w-[80px] text-center"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <div className="flex items-center justify-center gap-1">
+                            {onEditClick && (
+                              <button
+                                onClick={() => onEditClick(task)}
+                                title="Edit Task"
+                                className="action-btn text-blue-500 hover:bg-blue-50"
+                              >
+                                <Edit2 size={15} />
+                              </button>
+                            )}
+                            {onDeleteClick && (
+                              <button
+                                onClick={() => onDeleteClick(task.id)}
+                                title="Delete Task"
+                                className="action-btn text-red-500 hover:bg-red-50"
+                              >
+                                <Trash2 size={15} />
+                              </button>
+                            )}
+                          </div>
+                        </TableCell>
+                      )}
                     </TableRow>
                   );
                 })
@@ -246,14 +242,22 @@ export function TaskTablePresenter({
   );
 }
 
-function TaskTableSkeleton() {
+function TaskTableSkeleton({
+  showStatusToggle,
+  showActions,
+}: {
+  showStatusToggle: boolean;
+  showActions: boolean;
+}) {
   return (
     <>
       {Array.from({ length: 5 }).map((_, i) => (
         <TableRow key={i}>
-          <TableCell className="w-[50px] text-center">
-            <Skeleton className="h-4 w-4 mx-auto rounded-full" />
-          </TableCell>
+          {showStatusToggle && (
+            <TableCell className="w-[50px] text-center">
+              <Skeleton className="h-4 w-4 mx-auto rounded-full" />
+            </TableCell>
+          )}
           <TableCell>
             <Skeleton className="h-4 w-40 text-left" />
           </TableCell>
@@ -272,9 +276,11 @@ function TaskTableSkeleton() {
           <TableCell className="text-center">
             <Skeleton className="h-4 w-24 mx-auto" />
           </TableCell>
-          <TableCell className="w-[60px] text-center">
-            <Skeleton className="h-8 w-8 mx-auto rounded-md" />
-          </TableCell>
+          {showActions && (
+            <TableCell className="w-[60px] text-center">
+              <Skeleton className="h-8 w-8 mx-auto rounded-md" />
+            </TableCell>
+          )}
         </TableRow>
       ))}
     </>

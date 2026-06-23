@@ -14,12 +14,13 @@ import type { UIDeal } from "@/types";
 import { DEAL_STAGE } from "@/types";
 
 interface DealRowPresenterProps {
-  deal:       UIDeal;
-  index:      number;
+  deal: UIDeal;
+  index: number;
   isSelected: boolean;
-  onSelect:   (id: string, checked: boolean) => void;
-  onEdit:     (deal: UIDeal) => void;
-  onDelete:   (id: string) => void;
+  showSelection?: boolean;
+  onSelect: (id: string, checked: boolean) => void;
+  onEdit?: (deal: UIDeal) => void;
+  onDelete?: (id: string) => void;
   onRowClick?: (deal: UIDeal) => void;
   onAssignDeal?: (dealId: string, memberId: string | null) => void;
   teamMembers?: TeamMember[];
@@ -28,7 +29,7 @@ interface DealRowPresenterProps {
 
 const formatCurrency = (value: number, currency: string) =>
   new Intl.NumberFormat("en-IN", {
-    style:                "currency",
+    style: "currency",
     currency,
     maximumFractionDigits: 0,
   }).format(value) + ` ${currency}`;
@@ -57,6 +58,7 @@ export function DealRowPresenter({
   deal,
   index,
   isSelected,
+  showSelection = true,
   onSelect,
   onEdit,
   onDelete,
@@ -74,20 +76,23 @@ export function DealRowPresenter({
         .toUpperCase()
         .slice(0, 2)
     : "-";
+  const showActions = Boolean(onEdit || onDelete);
 
   return (
     <TableRow onClick={() => onRowClick?.(deal)} className="cursor-pointer">
-      <TableCell onClick={(e) => e.stopPropagation()} className="text-center">
-        <Checkbox
-          checked={isSelected}
-          onCheckedChange={(checked) => onSelect(deal.id, !!checked)}
-          aria-label={`Select ${deal.title}`}
-          className="cursor-pointer"
-        />
-      </TableCell>
+      {showSelection && (
+        <TableCell onClick={(e) => e.stopPropagation()} className="text-center">
+          <Checkbox
+            checked={isSelected}
+            onCheckedChange={(checked) => onSelect(deal.id, !!checked)}
+            aria-label={`Select ${deal.title}`}
+            className="cursor-pointer"
+          />
+        </TableCell>
+      )}
       <TableCell className="text-center">{deal.title}</TableCell>
       <TableCell className="text-center">{formatCurrency(deal.value, deal.currency)}</TableCell>
-      <TableCell className="text-center">{deal.contact_name ?? "—"}</TableCell>
+      <TableCell className="text-center">{deal.contact_name ?? "-"}</TableCell>
       <TableCell className="text-center">
         <Badge variant={stageBadgeVariant(deal.stage)}>
           {deal.stage.charAt(0).toUpperCase() + deal.stage.slice(1)}
@@ -95,38 +100,48 @@ export function DealRowPresenter({
       </TableCell>
       <TableCell className="text-center">{deal.updated_at}</TableCell>
       <TableCell onClick={(e) => e.stopPropagation()} className="text-center">
-        <LeadAssignDropdownPresenter
-          currentAssignee={deal.assigned_to}
-          currentAssigneeName={assignedTo}
-          teamMembers={teamMembers}
-          onAssign={(memberId) => onAssignDeal?.(deal.id, memberId)}
-          isLoading={isAssigning}
-          avatarColor={assignedColors[index % assignedColors.length]}
-          initials={assignedInitials}
-        />
+        {onAssignDeal ? (
+          <LeadAssignDropdownPresenter
+            currentAssignee={deal.assigned_to}
+            currentAssigneeName={deal.assigned_to_name}
+            teamMembers={teamMembers}
+            avatarColor={assignedColors[index % assignedColors.length]}
+            initials={assignedInitials}
+            isLoading={isAssigning}
+            onAssign={(memberId) => onAssignDeal(deal.id, memberId)}
+          />
+        ) : (
+          <span className="text-sm text-slate-700">{assignedTo}</span>
+        )}
       </TableCell>
-      <TableCell onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-center gap-1">
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={() => onEdit(deal)}
-            title="Edit Deal"
-            className="cursor-pointer"
-          >
-            <Pencil className="h-4 w-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={() => onDelete(deal.id)}
-            title="Delete Deal"
-            className="text-destructive hover:text-destructive cursor-pointer"
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
-        </div>
-      </TableCell>
+      {showActions && (
+        <TableCell onClick={(e) => e.stopPropagation()}>
+          <div className="flex items-center justify-center gap-1">
+            {onEdit && (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => onEdit(deal)}
+                title="Edit Deal"
+                className="cursor-pointer"
+              >
+                <Pencil className="h-4 w-4" />
+              </Button>
+            )}
+            {onDelete && (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => onDelete(deal.id)}
+                title="Delete Deal"
+                className="text-destructive hover:text-destructive cursor-pointer"
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            )}
+          </div>
+        </TableCell>
+      )}
     </TableRow>
   );
 }

@@ -26,8 +26,9 @@ interface DealTablePresenterProps {
   isAllSelected:        boolean;
   onSelectAll:          (checked: boolean) => void;
   onSelectRow:          (id: string, checked: boolean) => void;
-  onEdit:               (deal: UIDeal) => void;
-  onDelete:             (id: string) => void;
+  showSelection?:       boolean;
+  onEdit?:              (deal: UIDeal) => void;
+  onDelete?:            (id: string) => void;
   onRowClick?:          (deal: UIDeal) => void;
   onAssignDeal?:        (dealId: string, memberId: string | null) => void;
   teamMembers?:         TeamMember[];
@@ -49,6 +50,7 @@ export function DealTablePresenter({
   isAllSelected,
   onSelectAll,
   onSelectRow,
+  showSelection = true,
   onEdit,
   onDelete,
   onRowClick,
@@ -63,6 +65,8 @@ export function DealTablePresenter({
   onPageChange,
   onItemsPerPageChange,
 }: DealTablePresenterProps) {
+  const showActions = Boolean(onEdit || onDelete);
+
   if (!isLoading && deals.length === 0 && !searchQuery) {
     return (
       <EmptyState
@@ -85,33 +89,36 @@ export function DealTablePresenter({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-12.5 text-center">
-                <Checkbox
-                  checked={isAllSelected}
-                  onCheckedChange={onSelectAll}
-                  aria-label="Select all"
-                  className="cursor-pointer"
-                />
-              </TableHead>
+              {showSelection && (
+                <TableHead className="w-12.5 text-center">
+                  <Checkbox
+                    checked={isAllSelected}
+                    onCheckedChange={onSelectAll}
+                    aria-label="Select all"
+                    className="cursor-pointer"
+                  />
+                </TableHead>
+              )}
               <TableHead className="text-center">Title</TableHead>
               <TableHead className="text-center">Amount</TableHead>
               <TableHead className="text-center">Contact</TableHead>
               <TableHead className="text-center">Stage</TableHead>
               <TableHead className="text-center">Last Updated</TableHead>
               <TableHead className="text-center">Assigned To</TableHead>
-              <TableHead className="text-center">Actions</TableHead>
+              {showActions && <TableHead className="text-center">Actions</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoading ? (
-              <DealTableSkeleton />
+              <DealTableSkeleton showSelection={showSelection} showActions={showActions} />
             ) : (
               deals.map((deal, index) => (
                 <DealRowPresenter
                   key={deal.id}
                   deal={deal}
                   index={index}
-                  isSelected={selectedIds.has(deal.id)}
+                  isSelected={showSelection && selectedIds.has(deal.id)}
+                  showSelection={showSelection}
                   onSelect={onSelectRow}
                   onEdit={onEdit}
                   onDelete={onDelete}
@@ -138,14 +145,22 @@ export function DealTablePresenter({
   );
 }
 
-function DealTableSkeleton() {
+function DealTableSkeleton({
+  showSelection,
+  showActions,
+}: {
+  showSelection: boolean;
+  showActions: boolean;
+}) {
   return (
     <>
       {Array.from({ length: 6 }).map((_, index) => (
         <TableRow key={index}>
-          <TableCell className="text-center">
-            <Skeleton className="mx-auto h-5 w-5 rounded" />
-          </TableCell>
+          {showSelection && (
+            <TableCell className="text-center">
+              <Skeleton className="mx-auto h-5 w-5 rounded" />
+            </TableCell>
+          )}
           <TableCell>
             <Skeleton className="mx-auto h-4 w-32" />
           </TableCell>
@@ -164,12 +179,14 @@ function DealTableSkeleton() {
           <TableCell>
             <Skeleton className="mx-auto h-4 w-28" />
           </TableCell>
-          <TableCell>
-            <div className="flex justify-center gap-2">
-              <Skeleton className="h-8 w-8 rounded" />
-              <Skeleton className="h-8 w-8 rounded" />
-            </div>
-          </TableCell>
+          {showActions && (
+            <TableCell>
+              <div className="flex justify-center gap-2">
+                <Skeleton className="h-8 w-8 rounded" />
+                <Skeleton className="h-8 w-8 rounded" />
+              </div>
+            </TableCell>
+          )}
         </TableRow>
       ))}
     </>

@@ -4,7 +4,7 @@ import { Package, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export interface ProductHeaderPresenterProps {
-  onAddClick: () => void;
+  onAddClick?: () => void;
 }
 
 export function ProductHeaderPresenter({ onAddClick }: ProductHeaderPresenterProps) {
@@ -17,9 +17,11 @@ export function ProductHeaderPresenter({ onAddClick }: ProductHeaderPresenterPro
         </div>
         <p className="text-gray-500 mt-1">Manage products that can be associated with leads.</p>
       </div>
-      <Button onClick={onAddClick}>
-        <Plus className="h-4 w-4 mr-1" /> New Product
-      </Button>
+      {onAddClick && (
+        <Button onClick={onAddClick}>
+          <Plus className="h-4 w-4 mr-1" /> New Product
+        </Button>
+      )}
     </div>
   );
 }

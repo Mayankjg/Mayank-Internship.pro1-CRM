@@ -90,7 +90,7 @@ export function useLeadBulkActions({
 
   const handleBulkTransfer = async (
     memberId: string | null,
-    context?: { transfer_reason?: string; transfer_note?: string }
+    context?: { reason?: string }
   ) => {
     if (!memberId) {
       toast.error("Please select a transfer owner");
@@ -102,8 +102,7 @@ export function useLeadBulkActions({
       await bulkTransferLeads.mutateAsync({
         lead_ids: leadIds,
         assigned_to: memberId,
-        ...(context?.transfer_reason ? { transfer_reason: context.transfer_reason } : {}),
-        ...(context?.transfer_note ? { transfer_note: context.transfer_note } : {}),
+        ...(context?.reason ? { reason: context.reason } : {}),
       });
       setIsBulkTransferOpen(false);
       setSelectAll(false);

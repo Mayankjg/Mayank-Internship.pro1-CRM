@@ -1,13 +1,5 @@
-import { Tags, Plus } from "lucide-react";
-import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableHead,
-  TableRow,
-  TableCell,
-} from "@/components/ui/table";
-import { Button } from "@/components/ui/button";
+import { Tags } from "lucide-react";
+import { Table, TableHeader, TableBody, TableHead, TableRow } from "@/components/ui/table";
 import { CategoryRowPresenter } from "./category-row.presenter";
 import Pagination from "@/components/shared/pagination";
 import { EmptyState, NoResultsState } from "@/components/shared/empty-state";
@@ -17,10 +9,9 @@ export interface CategoryTablePresenterProps {
   categories: Category[];
   searchQuery: string;
   isLoading?: boolean;
-  onEdit: (category: Category) => void;
-  onDelete: (category: Category) => void;
-  onAddClick: () => void;
-  // Pagination props
+  onEdit?: (category: Category) => void;
+  onDelete?: (category: Category) => void;
+  onAddClick?: () => void;
   currentPage: number;
   totalPages: number;
   totalItems: number;
@@ -43,20 +34,20 @@ export function CategoryTablePresenter({
   onPageChange,
   onItemsPerPageChange,
 }: CategoryTablePresenterProps) {
-  // Show empty state only when not loading and no search query
+  const showActions = Boolean(onEdit || onDelete);
+
   if (!isLoading && categories.length === 0 && !searchQuery) {
     return (
       <EmptyState
         icon={Tags}
         title="No categories yet"
         description="Organize your products with categories. Create hierarchical categories to better manage your product catalog."
-        actionLabel="Create first category"
+        actionLabel={onAddClick ? "Create first category" : undefined}
         onAction={onAddClick}
       />
     );
   }
 
-  // Show no results message only when not loading
   if (!isLoading && categories.length === 0 && searchQuery) {
     return <NoResultsState searchQuery={searchQuery} entityName="categories" />;
   }
@@ -72,7 +63,7 @@ export function CategoryTablePresenter({
               <TableHead className="hidden md:table-cell text-center">Parent</TableHead>
               <TableHead className="text-center">Order</TableHead>
               <TableHead className="text-center">Status</TableHead>
-              <TableHead className="text-center">Actions</TableHead>
+              {showActions && <TableHead className="text-center">Actions</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -83,13 +74,12 @@ export function CategoryTablePresenter({
                 categories={categories}
                 onEdit={onEdit}
                 onDelete={onDelete}
+                showActions={showActions}
               />
             ))}
           </TableBody>
         </Table>
       </div>
-
-      {/* Pagination */}
       <Pagination
         currentPage={currentPage}
         totalPages={totalPages}

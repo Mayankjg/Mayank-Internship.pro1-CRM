@@ -8,6 +8,7 @@ import { TagFormDialogPresenter } from "../presenters/tag-form-dialog.presenter"
 import { TagDeleteDialogPresenter } from "../presenters/tag-delete-dialog.presenter";
 import { useTags, useCreateTag, useUpdateTag, useDeleteTag } from "@/hooks/use-tag";
 import { useOrgStore } from "@/stores/org-store";
+import { useCurrentPermissions } from "@/hooks/use-current-permissions";
 import { TAG_COLORS } from "@/constants/tags";
 import type { UITag } from "@/types/tag";
 
@@ -24,6 +25,10 @@ function generateSlug(name: string): string {
 export function TagListContainer() {
   const activeOrg = useOrgStore((state) => state.activeOrg);
   const orgId = activeOrg?.id || "";
+  const { getModuleCapabilities } = useCurrentPermissions();
+  const tagCapabilities = getModuleCapabilities("tags");
+  const canWriteTags = tagCapabilities.write;
+  const canDeleteTags = tagCapabilities.delete;
 
   const createTag  = useCreateTag(orgId);
   const updateTag  = useUpdateTag(orgId);
@@ -64,6 +69,7 @@ export function TagListContainer() {
   // ─── Handlers ───────────────────────────────────────────────────────────────
 
   const handleAddClick = () => {
+    if (!canWriteTags) return;
     setCurrentTag(null);
     setFormName("");
     setFormColor(TAG_COLORS[0]);
@@ -72,6 +78,7 @@ export function TagListContainer() {
   };
 
   const handleEditClick = (tag: UITag) => {
+    if (!canWriteTags) return;
     setCurrentTag(tag);
     setFormName(tag.name);
     setFormColor(tag.color || TAG_COLORS[0]);
@@ -80,6 +87,7 @@ export function TagListContainer() {
   };
 
   const handleSaveTag = async () => {
+    if (!canWriteTags) return;
     if (!formName.trim()) return;
 
     try {
@@ -107,11 +115,13 @@ export function TagListContainer() {
   };
 
   const handleDeleteClick = (tag: UITag) => {
+    if (!canDeleteTags) return;
     setDeleteTarget(tag);
     setIsDeleteOpen(true);
   };
 
   const handleConfirmDelete = async () => {
+    if (!canDeleteTags) return;
     if (!deleteTarget) return;
 
     try {
@@ -141,7 +151,7 @@ export function TagListContainer() {
 
   return (
     <div className="flex flex-col gap-6">
-      <TagHeaderPresenter onAddClick={handleAddClick} />
+      <TagHeaderPresenter onAddClick={canWriteTags ? handleAddClick : undefined} />
 
       <TagSearchPresenter value={searchQuery} onChange={setSearchQuery} />
 
@@ -149,9 +159,9 @@ export function TagListContainer() {
         tags={filteredTags}
         searchQuery={searchQuery}
         isLoading={tagsQuery.isLoading}
-        onEdit={handleEditClick}
-        onDelete={handleDeleteClick}
-        onAddClick={handleAddClick}
+        onEdit={canWriteTags ? handleEditClick : undefined}
+        onDelete={canDeleteTags ? handleDeleteClick : undefined}
+        onAddClick={canWriteTags ? handleAddClick : undefined}
         currentPage={currentPage}
         totalPages={totalPages}
         totalItems={totalItems}

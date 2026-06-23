@@ -117,16 +117,14 @@ export const voidLeadPayloadSchema = z.object({
 });
 
 export const transferLeadPayloadSchema = z.object({
-  assigned_to:      z.string().min(1),
-  transfer_reason: z.string().optional(),
-  transfer_note:   z.string().optional(),
+  assigned_to: z.string().min(1),
+  reason:      z.string().optional(),
 });
 
 export const bulkTransferLeadPayloadSchema = z.object({
-  lead_ids:        z.array(z.string().min(1)).min(1),
-  assigned_to:      z.string().min(1),
-  transfer_reason: z.string().optional(),
-  transfer_note:   z.string().optional(),
+  lead_ids:    z.array(z.string().min(1)).min(1),
+  assigned_to: z.string().min(1),
+  reason:      z.string().optional(),
 });
 
 export const createLeadNotePayloadSchema = z.object({

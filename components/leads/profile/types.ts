@@ -130,13 +130,13 @@ export interface ProfileSectionPresenterProps {
   notes: NoteItem[];
   teamMembers?: { id: string; name: string }[];
   onTabChange: (tab: ActiveTab) => void;
-  onPriorityChange: (priority: Priority) => void;
+  onPriorityChange?: (priority: Priority) => void;
   onStageChange?: (stage: string) => void;
   onSourceChange?: (source: string) => void;
   onAssigneeChange?: (assigneeId: string | null) => void;
-  onToggleTask: (taskId: string) => void;
+  onToggleTask?: (taskId: string) => void;
   onToggleReminder?: (reminderId: string) => void;
-  onAddNote: (content: string) => void;
+  onAddNote?: (content: string) => void;
   onBack?: () => void;
   onDelete?: () => void;
   onContactSave?: (data: ContactFormData) => void;

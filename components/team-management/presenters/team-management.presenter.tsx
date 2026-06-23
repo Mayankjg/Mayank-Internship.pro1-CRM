@@ -65,17 +65,17 @@ interface Props {
   isInviteEmailsLoading: boolean;
   searchTerm:            string;
   onSearchChange:        (value: string) => void;
-  onInviteClick:         () => void;
-  onCreateTeamClick:     () => void;
-  onCreateCodeClick:     () => void;
-  onAddMemberClick:      (teamId: string) => void;
-  onEditTeamClick:       (teamId: string) => void;
-  onDeleteTeamClick:     (teamId: string) => void;
+  onInviteClick?:        () => void;
+  onCreateTeamClick?:    () => void;
+  onCreateCodeClick?:    () => void;
+  onAddMemberClick?:     (teamId: string) => void;
+  onEditTeamClick?:      (teamId: string) => void;
+  onDeleteTeamClick?:    (teamId: string) => void;
   isDeletingTeam:        boolean;
-  onChangeMemberRoleClick: (teamMemberId: string) => void;
-  onChangeMemberStatus:    (teamMemberId: string, payload: ChangeTeamMemberStatusPayload) => void;
-  onDeleteMember:          (teamMemberId: string) => void;
-  onRemoveMemberFromTeam:  (member: UIMember) => void;
+  onChangeMemberRoleClick?: (teamMemberId: string) => void;
+  onChangeMemberStatus?:    (teamMemberId: string, payload: ChangeTeamMemberStatusPayload) => void;
+  onDeleteMember?:          (teamMemberId: string) => void;
+  onRemoveMemberFromTeam?:  (member: UIMember) => void;
 }
 
 export function TeamManagementPresenter({
@@ -108,6 +108,12 @@ export function TeamManagementPresenter({
 }: Props) {
   const activeMembers = members.filter((member) => member.team_is_active).length;
   const pendingInvites = inviteEmails.filter((invite) => invite.status === "pending").length;
+  const showMemberActions = Boolean(
+    onChangeMemberRoleClick ||
+      onChangeMemberStatus ||
+      onRemoveMemberFromTeam ||
+      onDeleteMember
+  );
   const departments = teams.filter((team) => team.team_type === "department").length;
   const parentTeamNames = teams.reduce<Record<string, string>>((acc, team) => {
     acc[team.id] = team.name;
@@ -193,15 +199,15 @@ export function TeamManagementPresenter({
                   <TableHead className="w-[120px] text-center">Status</TableHead>
                   <TableHead className="w-[140px] text-center">Joined</TableHead>
                   <TableHead className="w-[180px] text-center">Team</TableHead>
-                  <TableHead className="w-[100px] text-center">Action</TableHead>
+                  {showMemberActions && <TableHead className="w-[100px] text-center">Action</TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {isMembersLoading ? (
-                  <MembersTableSkeleton />
+                  <GenericTableSkeleton columns={showMemberActions ? 7 : 6} rows={5} />
                 ) : members.length === 0 ? (
                   <EmptyRow
-                    colSpan={7}
+                    colSpan={showMemberActions ? 7 : 6}
                     text={searchTerm ? `No members match "${searchTerm}".` : "No members found."}
                   />
                 ) : (
@@ -210,14 +216,18 @@ export function TeamManagementPresenter({
                       key={member.user.id}
                       member={member}
                       assignedTeamName={memberAssignments[member.user.id]?.teamName ?? null}
-                      onChangeRole={() => onChangeMemberRoleClick(member.team_id)}
-                      onToggleStatus={() =>
-                        onChangeMemberStatus(member.team_id, {
-                          is_active: !member.team_is_active,
-                        })
+                      showActions={showMemberActions}
+                      onChangeRole={onChangeMemberRoleClick ? () => onChangeMemberRoleClick(member.team_id) : undefined}
+                      onToggleStatus={
+                        onChangeMemberStatus
+                          ? () =>
+                              onChangeMemberStatus(member.team_id, {
+                                is_active: !member.team_is_active,
+                              })
+                          : undefined
                       }
-                      onRemoveFromTeam={() => onRemoveMemberFromTeam(member)}
-                      onDeleteMember={() => onDeleteMember(member.team_id)}
+                      onRemoveFromTeam={onRemoveMemberFromTeam ? () => onRemoveMemberFromTeam(member) : undefined}
+                      onDeleteMember={onDeleteMember ? () => onDeleteMember(member.team_id) : undefined}
                     />
                   ))
                 )}
@@ -292,11 +302,13 @@ function HeaderActionButton({
   onCreateCodeClick,
 }: {
   activeTab: TeamTab;
-  onInviteClick: () => void;
-  onCreateTeamClick: () => void;
-  onCreateCodeClick: () => void;
+  onInviteClick?: () => void;
+  onCreateTeamClick?: () => void;
+  onCreateCodeClick?: () => void;
 }) {
   if (activeTab === "teams") {
+    if (!onCreateTeamClick) return null;
+
     return (
       <Button type="button" className="h-9 rounded-lg" onClick={onCreateTeamClick}>
         <Plus className="mr-2 h-4 w-4" />
@@ -306,6 +318,8 @@ function HeaderActionButton({
   }
 
   if (activeTab === "invitations") {
+    if (!onCreateCodeClick) return null;
+
     return (
       <Button type="button" className="h-9 rounded-lg" onClick={onCreateCodeClick}>
         <Plus className="mr-2 h-4 w-4" />
@@ -314,6 +328,8 @@ function HeaderActionButton({
     );
   }
 
+  if (!onInviteClick) return null;
+
   return (
     <Button onClick={onInviteClick} className="h-9 rounded-lg">
       <UserPlus className="mr-2 h-4 w-4" />
@@ -321,7 +337,6 @@ function HeaderActionButton({
     </Button>
   );
 }
-
 function TeamTabTrigger({
   value,
   icon: Icon,
@@ -429,6 +444,7 @@ function Toolbar({
 function TeamRowWithAction({
   member,
   assignedTeamName,
+  showActions = true,
   onChangeRole,
   onToggleStatus,
   onRemoveFromTeam,
@@ -436,43 +452,53 @@ function TeamRowWithAction({
 }: {
   member: UIMember;
   assignedTeamName: string | null;
-  onChangeRole: () => void;
-  onToggleStatus: () => void;
-  onRemoveFromTeam: () => void;
-  onDeleteMember: () => void;
+  showActions?: boolean;
+  onChangeRole?: () => void;
+  onToggleStatus?: () => void;
+  onRemoveFromTeam?: () => void;
+  onDeleteMember?: () => void;
 }) {
   return (
     <TeamRowPresenter member={member}>
       <TableCell className="w-[180px] text-center text-sm text-muted-foreground">
         {assignedTeamName ?? "Unassigned"}
       </TableCell>
-      <TableCell className="w-[100px] text-center">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button type="button" variant="ghost" size="icon" className="h-8 w-8 rounded-lg">
-              <MoreHorizontal className="h-4 w-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-52">
-            <DropdownMenuItem onClick={onChangeRole}>
-              Change Role
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={onToggleStatus}>
-              {member.team_is_active ? "Suspend Member" : "Activate Member"}
-            </DropdownMenuItem>
-            <DropdownMenuItem disabled={!assignedTeamName} onClick={onRemoveFromTeam}>
-              Remove from {assignedTeamName ?? "Team"}
-            </DropdownMenuItem>
-            <DropdownMenuItem variant="destructive" onClick={onDeleteMember}>
-              Delete Membership
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </TableCell>
+      {showActions && (
+        <TableCell className="w-[100px] text-center">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button type="button" variant="ghost" size="icon" className="h-8 w-8 rounded-lg">
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-52">
+              {onChangeRole && (
+                <DropdownMenuItem onClick={onChangeRole}>
+                  Change Role
+                </DropdownMenuItem>
+              )}
+              {onToggleStatus && (
+                <DropdownMenuItem onClick={onToggleStatus}>
+                  {member.team_is_active ? "Suspend Member" : "Activate Member"}
+                </DropdownMenuItem>
+              )}
+              {onRemoveFromTeam && (
+                <DropdownMenuItem disabled={!assignedTeamName} onClick={onRemoveFromTeam}>
+                  Remove from {assignedTeamName ?? "Team"}
+                </DropdownMenuItem>
+              )}
+              {onDeleteMember && (
+                <DropdownMenuItem variant="destructive" onClick={onDeleteMember}>
+                  Delete Membership
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </TableCell>
+      )}
     </TeamRowPresenter>
   );
 }
-
 function TeamsTable({
   teams,
   isLoading,
@@ -485,11 +511,13 @@ function TeamsTable({
   teams: UITeamUnit[];
   isLoading: boolean;
   parentTeamNames: Record<string, string>;
-  onAddMemberClick: (teamId: string) => void;
-  onEditTeamClick: (teamId: string) => void;
-  onDeleteTeamClick: (teamId: string) => void;
+  onAddMemberClick?: (teamId: string) => void;
+  onEditTeamClick?: (teamId: string) => void;
+  onDeleteTeamClick?: (teamId: string) => void;
   isDeletingTeam: boolean;
 }) {
+  const showActions = Boolean(onAddMemberClick || onEditTeamClick || onDeleteTeamClick);
+
   return (
     <div className="data-table-container">
       <Table>
@@ -500,14 +528,14 @@ function TeamsTable({
             <TableHead className="w-[140px] text-center">Type</TableHead>
             <TableHead className="w-[180px] text-center">Team Leader</TableHead>
             <TableHead className="w-[120px] text-center">Status</TableHead>
-            <TableHead className="w-[100px] text-center">Action</TableHead>
+            {showActions && <TableHead className="w-[100px] text-center">Action</TableHead>}
           </TableRow>
         </TableHeader>
         <TableBody>
           {isLoading ? (
-            <GenericTableSkeleton columns={6} rows={5} />
+            <GenericTableSkeleton columns={showActions ? 6 : 5} rows={5} />
           ) : teams.length === 0 ? (
-            <EmptyRow colSpan={6} text="No teams found." />
+            <EmptyRow colSpan={showActions ? 6 : 5} text="No teams found." />
           ) : (
             teams.map((team) => (
               <TableRow key={team.id}>
@@ -526,31 +554,39 @@ function TeamsTable({
                     {team.is_active ? "Active" : "Inactive"}
                   </Badge>
                 </TableCell>
-                <TableCell className="w-[100px] text-center">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button type="button" variant="ghost" size="icon" className="h-8 w-8 rounded-lg">
-                        <MoreHorizontal className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-40">
-                      <DropdownMenuItem onClick={() => onEditTeamClick(team.id)}>
-                        Edit Team
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => onAddMemberClick(team.id)}>
-                        <UserPlus className="h-4 w-4" />
-                        Add Member
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        variant="destructive"
-                        disabled={isDeletingTeam}
-                        onClick={() => onDeleteTeamClick(team.id)}
-                      >
-                        Delete Team
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </TableCell>
+                {showActions && (
+                  <TableCell className="w-[100px] text-center">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button type="button" variant="ghost" size="icon" className="h-8 w-8 rounded-lg">
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-40">
+                        {onEditTeamClick && (
+                          <DropdownMenuItem onClick={() => onEditTeamClick(team.id)}>
+                            Edit Team
+                          </DropdownMenuItem>
+                        )}
+                        {onAddMemberClick && (
+                          <DropdownMenuItem onClick={() => onAddMemberClick(team.id)}>
+                            <UserPlus className="h-4 w-4" />
+                            Add Member
+                          </DropdownMenuItem>
+                        )}
+                        {onDeleteTeamClick && (
+                          <DropdownMenuItem
+                            variant="destructive"
+                            disabled={isDeletingTeam}
+                            onClick={() => onDeleteTeamClick(team.id)}
+                          >
+                            Delete Team
+                          </DropdownMenuItem>
+                        )}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                )}
               </TableRow>
             ))
           )}
@@ -559,7 +595,6 @@ function TeamsTable({
     </div>
   );
 }
-
 function TeamHierarchyPanel({
   teamsTree,
   isLoading,

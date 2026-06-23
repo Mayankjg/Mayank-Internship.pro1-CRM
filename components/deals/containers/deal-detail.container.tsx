@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useOrgStore } from "@/stores/org-store";
+import { useCurrentPermissions } from "@/hooks/use-current-permissions";
 import { parsePhoneNumber } from "@/lib/utils/phone";
 import { useDeal, useUpdateDeal, useChangeDealStage, dealKeys } from "@/hooks/use-deal";
 import {
@@ -139,6 +140,9 @@ export function DealDetailContainer() {
 
   const activeOrg = useOrgStore((state) => state.activeOrg);
   const orgId = activeOrg?.id || "";
+  const { getModuleCapabilities } = useCurrentPermissions();
+  const dealCapabilities = getModuleCapabilities("deals");
+  const canWriteDeals = dealCapabilities.write;
 
   // Form states for Edit Dialog
   const [isEditOpen, setIsEditOpen] = useState(false);
@@ -670,29 +674,29 @@ export function DealDetailContainer() {
       notes={notes}
       timeline={timeline}
       priority={priority}
-      onPriorityChange={handlePriorityChange}
-      onToggleTask={handleToggleTask}
-      onToggleReminder={handleToggleReminder}
-      onAddTask={handleAddTask}
-      onAddReminder={handleAddReminder}
-      onAddNote={handleAddNote}
-      onAddTag={handleAddTag}
-      onRemoveTag={handleRemoveTag}
-      onProductAdd={handleAddProduct}
-      onRemoveProduct={handleRemoveProduct}
+      onPriorityChange={canWriteDeals ? handlePriorityChange : undefined}
+      onToggleTask={canWriteDeals ? handleToggleTask : undefined}
+      onToggleReminder={canWriteDeals ? handleToggleReminder : undefined}
+      onAddTask={canWriteDeals ? handleAddTask : undefined}
+      onAddReminder={canWriteDeals ? handleAddReminder : undefined}
+      onAddNote={canWriteDeals ? handleAddNote : undefined}
+      onAddTag={canWriteDeals ? handleAddTag : undefined}
+      onRemoveTag={canWriteDeals ? handleRemoveTag : undefined}
+      onProductAdd={canWriteDeals ? handleAddProduct : undefined}
+      onRemoveProduct={canWriteDeals ? handleRemoveProduct : undefined}
 
       isLoading={isLoading}
       error={error}
       teamMembers={teamMembers}
       contacts={contactsList}
       productOptions={productOptions}
-      onAssigneeChange={handleAssigneeChange}
-      onStageChange={handleStageChange}
-      onSourceChange={handleSourceChange}
+      onAssigneeChange={canWriteDeals ? handleAssigneeChange : undefined}
+      onStageChange={canWriteDeals ? handleStageChange : undefined}
+      onSourceChange={canWriteDeals ? handleSourceChange : undefined}
       onBack={() => router.back()}
-      onContactSave={handleContactSave}
-      onSaveDeal={handleSaveDeal}
-      isSavingDeal={updateDeal.isUpdating}
+      onContactSave={canWriteDeals ? handleContactSave : undefined}
+      onSaveDeal={canWriteDeals ? handleSaveDeal : undefined}
+      isSavingDeal={canWriteDeals && updateDeal.isUpdating}
 
       isEditOpen={isEditOpen}
       setIsEditOpen={setIsEditOpen}
