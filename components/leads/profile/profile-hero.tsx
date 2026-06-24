@@ -44,6 +44,14 @@ function normalizeStage(stage: string) {
   return stage.toLowerCase().replace(/\s+/g, "_");
 }
 
+function getOptionValue(
+  value: string,
+  options: ReadonlyArray<{ value: string; label: string }>,
+  fallback: string,
+) {
+  return options.some((option) => option.value === value) ? value : fallback;
+}
+
 function HeadingSelect({
   label,
   value,
@@ -98,7 +106,7 @@ export function ProfileHero({
 }: ProfileHeroProps) {
   const [tagPickerOpen, setTagPickerOpen] = useState(false);
   const [tagFormOpen, setTagFormOpen] = useState(false);
-  const stageValue = normalizeStage(lead.stage || "qualified");
+  const stageValue = getOptionValue(normalizeStage(lead.stage || "new"), LEAD_STAGE_OPTIONS, "new");
   const assigneeValue = lead.assignedToId || "unassigned";
   const assigneeOptions = [
     { value: "unassigned", label: "Unassigned" },
@@ -126,6 +134,12 @@ export function ProfileHero({
               options={LEAD_STAGE_OPTIONS}
               tone="blue"
               onValueChange={onStageChange}
+            />
+            <HeadingSelect
+              label="Status"
+              value={lead.status || "N/A"}
+              options={[]}
+              tone="gray"
             />
             <HeadingSelect
               label="Priority"
@@ -171,7 +185,7 @@ export function ProfileHero({
                           />
                         )}
                         {lead.tags.length === 0
-                          ? "Select tags"
+                          ? "Add tag"
                           : lead.tags.length === 1
                             ? lead.tags[0].name
                             : `${lead.tags[0].name} +${lead.tags.length - 1}`}
@@ -214,3 +228,6 @@ export function ProfileHero({
     </Card>
   );
 }
+
+
+

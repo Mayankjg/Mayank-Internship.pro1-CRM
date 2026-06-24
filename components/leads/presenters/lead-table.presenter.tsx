@@ -24,7 +24,7 @@ const COLUMN_HEADERS: Array<{ label: string; width: string; align?: string }> = 
   { label: "Created At", width: "w-[130px]" },
   { label: "Lead", width: "w-[300px]" },
   { label: "Source", width: "w-[120px]" },
-  { label: "Status", width: "w-[120px]" },
+  { label: "Stage", width: "w-[120px]" },
   { label: "Priority", width: "w-[100px]" },
   // "Next Action",  // TODO: Uncomment when needed
   // "Follow-Up",    // TODO: Uncomment when needed
@@ -241,3 +241,4 @@ function LeadTableSkeleton() {
     </>
   );
 }
+

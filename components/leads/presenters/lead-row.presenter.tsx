@@ -140,7 +140,7 @@ export function LeadRowPresenter({
   const source        = lead.source || "Unknown";
   const sourceVariant = getSourceColor(source);
 
-  const stage        = lead.status || "new";
+  const stage        = lead.stage || "new";
   const stageVariant = (
     stage === "new"         ? "green"  :
     stage === "contacted"   ? "blue"   :
@@ -249,7 +249,7 @@ export function LeadRowPresenter({
       {/* Stage */}
       <TableCell className="text-center w-[120px]">
         <Badge variant={stageVariant}>
-          {stage.charAt(0).toUpperCase() + stage.slice(1)}
+          {stage === "unqualified" ? "Lost" : stage.charAt(0).toUpperCase() + stage.slice(1)}
         </Badge>
       </TableCell>
 
@@ -411,4 +411,5 @@ export function LeadRowPresenter({
     </>
   );
 }
+
 

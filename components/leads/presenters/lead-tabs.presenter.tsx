@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 
 export const LEAD_TABS = [
   "All",
-  "My Leads",
+  // "My Leads",
   "New",
   "Unassigned",
   "Today",
@@ -30,7 +30,7 @@ export interface LeadTabsPresenterProps {
 // Define colors for each tab's count badge (soft pastel colors)
 const TAB_COUNT_COLORS: Record<LeadTab, string> = {
   "All": "bg-[#60a5fa] text-white",        // Soft blue
-  "My Leads": "bg-[#6366f1] text-white",  // Indigo
+  // "My Leads": "bg-[#6366f1] text-white",  // Indigo
   "New": "bg-[#4ade80] text-white",        // Soft green
   "Unassigned": "bg-[#fb923c] text-white", // Soft orange
   "Today": "bg-[#a78bfa] text-white",      // Soft purple
