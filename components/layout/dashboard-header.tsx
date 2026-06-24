@@ -1,72 +1,33 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useLogout } from "@/hooks/use-auth";
 import { useAuthStore } from "@/stores/auth-store";
 import { useOrgStore } from "@/stores/org-store";
-import { Input } from "@/components/ui/input";
+import { useMarkAllNotificationsRead, useMarkNotificationRead, useNotifications, useUnreadNotificationCount } from "@/hooks/use-notification";
+import type { NotificationItem } from "@/types";
+import { useLogout } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
-import { Search, UserCircle, Bell, Check, UserPlus, Inbox } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
+import { Search, UserCircle, Bell, ArrowRight } from "lucide-react";
 import {
     DropdownMenu,
     DropdownMenuContent,
-    DropdownMenuItem,   
+    DropdownMenuItem,
     DropdownMenuLabel,
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { OrganizationSwitcher } from "./organization-switcher";
-import { 
-    useNotifications, 
-    useMarkNotificationRead, 
-    useMarkAllNotificationsRead 
-} from "@/hooks/use-notification";
-import { useRealtimeNotifications } from "@/hooks/use-realtime-notification"; 
+import { ScrollArea } from "@/components/ui/scroll-area";
 
-// Helper to format exact relative time without fuzzy approximations
-function formatExactRelativeTime(dateString: string): string {
-    const now = new Date();
-    const past = new Date(dateString);
-    const diffMs = now.getTime() - past.getTime();
-    
-    if (isNaN(past.getTime())) return "just now";
-    
-    const diffSecs = Math.floor(diffMs / 1000);
-    if (diffSecs < 60) {
-        return "just now";
-    }
-    
-    const diffMins = Math.floor(diffSecs / 60);
-    if (diffMins < 60) {
-        return `${diffMins} minute${diffMins !== 1 ? "s" : ""} ago`;
-    }
-    
-    const diffHours = Math.floor(diffMins / 60);
-    const remainingMins = diffMins % 60;
-    
-    if (diffHours < 24) {
-        if (remainingMins === 0) {
-            return `${diffHours} hour${diffHours !== 1 ? "s" : ""} ago`;
-        }
-        return `${diffHours} hour${diffHours !== 1 ? "s" : ""} ${remainingMins} minute${remainingMins !== 1 ? "s" : ""} ago`;
-    }
-    
-    const diffDays = Math.floor(diffHours / 24);
-    const remainingHours = diffHours % 24;
-    
-    if (diffDays < 7) {
-        if (remainingHours === 0) {
-            return `${diffDays} day${diffDays !== 1 ? "s" : ""} ago`;
-        }
-        return `${diffDays} day${diffDays !== 1 ? "s" : ""} ${remainingHours} hour${remainingHours !== 1 ? "s" : ""} ago`;
-    }
-    
-    return past.toLocaleDateString(undefined, {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-    });
+// Builds an internal route from the notification payload.
+// Returns null if the notification has no navigable target.
+function getNotificationUrl(notification: NotificationItem): string | null {
+    const payload = notification.payload;
+    if (!payload) return null;
+    if (payload.lead_id) return `/leads/${payload.lead_id}`;
+    if (payload.deal_id) return `/deals/${payload.deal_id}`;
+    return null;
 }
 
 export function DashboardHeader() {
@@ -75,23 +36,33 @@ export function DashboardHeader() {
     const user = useAuthStore((state) => state.user);
     const userRole = useAuthStore((state) => state.userRole);
     const activeOrg = useOrgStore((state) => state.activeOrg);
+    const orgId = activeOrg?.id ?? "";
+    const { data: notificationData, isLoading: isLoadingNotifications } = useNotifications(orgId, { page: 1, limit: 10 });
+    const markNotificationRead = useMarkNotificationRead(orgId);
+    const markAllNotificationsRead = useMarkAllNotificationsRead(orgId);
+    const notifications = notificationData?.notifications ?? [];
+    // Real server-side unread count — not limited to the 10 fetched items.
+    const { data: unreadCount = 0 } = useUnreadNotificationCount(orgId);
 
     const handleLogout = async () => {
         logout();
     };
 
-    // Get notifications hook. Use fallback empty org ID to keep query safe
-    const orgId = activeOrg?.id || "";
-    const { data: notifications = [] } = useNotifications(orgId);
-    const { mutate: markRead } = useMarkNotificationRead(orgId);
-    const { mutate: markAllRead } = useMarkAllNotificationsRead(orgId);
-    const { isConnected } = useRealtimeNotifications()
-    // Calculate unread count
-    const unreadCount = notifications.filter(n => !n.isRead).length;
-
     // Get display name from user store or fallback
     const displayName = user?.name || user?.email || "User";
     const displayRole = userRole ? userRole.charAt(0).toUpperCase() + userRole.slice(1) : "Member";
+
+    const formatNotificationTime = (value: string) => {
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) return "";
+
+        return date.toLocaleString("en-IN", {
+            day: "2-digit",
+            month: "short",
+            hour: "numeric",
+            minute: "2-digit",
+        });
+    };
 
     return (
         <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between border-b bg-white/80 px-4 backdrop-blur-md sm:px-6">
@@ -109,113 +80,111 @@ export function DashboardHeader() {
                     />
                 </div>
 
-                               {/* Notifications Bell */}
+                {/* Notifications Bell */}
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                        <Button 
-                            variant="ghost" 
-                            size="icon" 
+                        <Button
+                            variant="ghost"
+                            size="icon"
                             className="relative rounded-full h-9 w-9 flex-shrink-0 hover:bg-gray-100"
                         >
                             <Bell size={20} className="text-gray-600" />
-                            
-                            {/* Live Connection status dot (New changes) */}
-                            {isConnected && (
-                                <span className="absolute bottom-0 right-0 flex h-2.5 w-2.5 rounded-full bg-green-500 ring-2 ring-white"></span>
-                            )}
-                            
-                            {/* Notification Badge */}
-                            {unreadCount > 0 && (
-                                <span className="absolute top-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white ring-2 ring-white">
-                                    {unreadCount}
+                            {unreadCount > 0 ? (
+                                <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-semibold leading-none text-white">
+                                    {unreadCount > 9 ? "9+" : unreadCount}
                                 </span>
-                            )}
+                            ) : null}
                             <span className="sr-only">Notifications</span>
                         </Button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent side="bottom" align="end" className="w-80 mt-2 rounded-xl shadow-lg font-sans p-0 overflow-hidden">
-                        <DropdownMenuLabel className="p-3 bg-gray-50/50 border-b">
+                    <DropdownMenuContent align="end" className="w-80 mt-1 rounded-xl shadow-lg font-sans">
+                        <DropdownMenuLabel>
                             <div className="flex items-center justify-between">
-                                <span className="font-semibold text-sm">Notifications</span>
-                                {unreadCount > 0 && (
-                                    <button 
-                                        onClick={() => markAllRead()}
-                                        className="text-xs text-primary hover:underline font-medium cursor-pointer"
-                                    >
-                                        Mark all as read
-                                    </button>
-                                )}
+                                <span className="font-semibold">Notifications</span>
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-7 px-2 text-xs text-gray-500 hover:text-gray-900"
+                                    disabled={!unreadCount || markAllNotificationsRead.isPending}
+                                    onClick={(event) => {
+                                        event.preventDefault();
+                                        markAllNotificationsRead.mutate();
+                                    }}
+                                >
+                                    Mark all as read
+                                </Button>
                             </div>
                         </DropdownMenuLabel>
-                        <DropdownMenuSeparator className="m-0" />
-                        
-                        <div className="max-h-72 overflow-y-auto">
-                            {notifications.length > 0 ? (
-                                <div className="divide-y divide-gray-100">
-                                    {notifications.map((n) => {
-                                        const dateLabel = n.createdAt 
-                                            ? formatExactRelativeTime(n.createdAt) 
-                                            : "just now";
+                        <DropdownMenuSeparator />
+                        {isLoadingNotifications ? (
+                            <div className="p-4 text-center text-sm text-gray-500">
+                                Loading notifications...
+                            </div>
+                        ) : notifications.length === 0 ? (
+                            <div className="p-4 text-center text-sm text-gray-500">
+                                No new notifications
+                            </div>
+                        ) : (
+                            <ScrollArea className="max-h-96">
+                                <div className="py-1">
+                                    {notifications.map((notification) => {
+                                        const isUnread = !notification.read_at;
 
                                         return (
-                                            <div 
-                                                key={n.id} 
-                                                className={`flex items-start gap-3 p-3 transition-colors ${!n.isRead ? 'bg-primary/5 hover:bg-primary/10' : 'hover:bg-gray-50'}`}
+                                            <button
+                                                key={notification.id}
+                                                type="button"
+                                                className={cn(
+                                                    "flex w-full gap-3 px-3 py-3 text-left transition-colors hover:bg-gray-50",
+                                                    isUnread && "bg-blue-50/60",
+                                                    getNotificationUrl(notification) && "cursor-pointer"
+                                                )}
+                                                onClick={() => {
+                                                    if (isUnread) {
+                                                        markNotificationRead.mutate(notification.id);
+                                                    }
+                                                    const url = getNotificationUrl(notification);
+                                                    if (url) {
+                                                        router.push(url);
+                                                    }
+                                                }}
                                             >
-                                                {/* Left Icon */}
-                                                <div className={`p-2 rounded-full mt-0.5 shrink-0 ${!n.isRead ? 'bg-primary/10 text-primary' : 'bg-gray-100 text-gray-500'}`}>
-                                                    <UserPlus size={16} />
-                                                </div>
-
-                                                {/* Content */}
-                                                <div className="flex-1 min-w-0">
-                                                    <div className="flex items-center justify-between gap-1">
-                                                        <p className={`text-xs font-semibold text-gray-900 truncate ${!n.isRead ? 'font-bold' : ''}`}>
-                                                            {n.title}
-                                                        </p>
-                                                        {!n.isRead && (
-                                                            <button 
-                                                                onClick={(e) => {
-                                                                    e.stopPropagation();
-                                                                    markRead(n.id);
-                                                                }}
-                                                                className="text-gray-400 hover:text-primary shrink-0 cursor-pointer"
-                                                                title="Mark as read"
-                                                            >
-                                                                <Check size={14} />
-                                                            </button>
-                                                        )}
-                                                    </div>
-                                                    <p className="text-xs text-gray-600 mt-0.5 line-clamp-2 leading-relaxed">
-                                                        {n.message}
-                                                    </p>
-                                                    <span className="text-[10px] text-gray-400 block mt-1">
-                                                        {dateLabel}
+                                                <span
+                                                    className={cn(
+                                                        "mt-1 h-2 w-2 flex-shrink-0 rounded-full",
+                                                        isUnread ? "bg-blue-600" : "bg-gray-200"
+                                                    )}
+                                                />
+                                                <span className="min-w-0 flex-1">
+                                                    <span className="block truncate text-sm font-medium text-gray-900">
+                                                        {notification.title}
                                                     </span>
-                                                </div>
-                                            </div>
+                                                    <span className="mt-0.5 line-clamp-2 block text-xs leading-5 text-gray-600">
+                                                        {notification.message}
+                                                    </span>
+                                                    <span className="mt-1 block text-[11px] text-gray-400">
+                                                        {formatNotificationTime(notification.created_at)}
+                                                    </span>
+                                                </span>
+                                                {getNotificationUrl(notification) && (
+                                                    <ArrowRight className="mt-1 h-3.5 w-3.5 flex-shrink-0 text-gray-400" />
+                                                )}
+                                            </button>
                                         );
                                     })}
                                 </div>
-                            ) : (
-                                <div className="flex flex-col items-center justify-center p-8 text-center text-gray-400">
-                                    <Inbox size={32} className="text-gray-300 mb-2" />
-                                    <p className="text-xs font-medium">No notifications yet</p>
-                                    <p className="text-[11px] text-gray-400 mt-1 max-w-[180px]">
-                                        We will let you know when new activities occur.
-                                    </p>
-                                </div>
-                            )}
-                        </div>
+                            </ScrollArea>
+                        )}
                     </DropdownMenuContent>
                 </DropdownMenu>
 
                 {/* User Menu */}
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                        <Button 
-                            variant="ghost" 
-                            size="icon" 
+                        <Button
+                            variant="ghost"
+                            size="icon"
                             className="rounded-full h-9 w-9 flex-shrink-0 hover:bg-gray-100"
                         >
                             <UserCircle size={24} className="text-gray-600" />
@@ -234,13 +203,13 @@ export function DashboardHeader() {
                             </div>
                         </DropdownMenuLabel>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem 
+                        <DropdownMenuItem
                             className="cursor-pointer"
                             onClick={() => router.push("/dashboard/profile")}
                         >
                             Profile
                         </DropdownMenuItem>
-                        <DropdownMenuItem 
+                        <DropdownMenuItem
                             className="cursor-pointer"
                             onClick={() => router.push("/dashboard/settings")}
                         >

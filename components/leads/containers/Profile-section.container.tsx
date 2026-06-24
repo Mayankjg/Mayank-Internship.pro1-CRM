@@ -34,7 +34,7 @@ import { useCurrentPermissions } from '@/hooks/use-current-permissions';
 import { parsePhoneNumber } from '@/lib/utils/phone';
 import type { LeadStatus } from '@/types/lead';
 import type { UILeadActivity, UILeadContact, UILeadDetail } from '@/types/lead';
-import { notificationService } from "@/services/notification-service";
+
 import type {
   TaskFormData,
   ReminderFormData,
@@ -222,27 +222,26 @@ export function ProfileSectionContainer() {
 
   const handleAssigneeChange = async (assigneeId: string | null) => {
     if (!lead) return;
+    const leadTitle = lead.title || "Untitled Lead";
     try {
       if (assigneeId) {
+        // transferLead hits POST .../transfer — the backend emits
+        // the real notification to the assignee via WebSocket.
         await transferLead.mutateAsync({
           leadId,
           payload: { assigned_to: assigneeId },
         });
+        const member = teamMembers.find(m => m.id === assigneeId);
+        toast.success(`Lead "${leadTitle}" assigned to ${member?.name || "assignee"}.`);
         return;
       }
 
+      // Unassign
       await updateLead.mutateAsync({
         id: leadId,
         payload: { assigned_to: null },
       });
-
-      if (assigneeId) {
-        const leadTitle = lead.title || "Untitled Lead"; // ✅ FIX: Fallback for empty title
-        notificationService.createDummyNotification(assigneeId, leadTitle);
-        const member = teamMembers.find(m => m.id === assigneeId);
-        toast.success(`Lead "${leadTitle}" assigned to ${member?.name || "assignee"}.`);
-      }
-
+      toast.success(`Lead "${leadTitle}" unassigned.`);
     } catch (error) {
       console.error('Failed to update lead assignee:', error);
     }
@@ -547,7 +546,7 @@ export function ProfileSectionContainer() {
         const action = a.action.toLowerCase();
         if (action === 'lead.assigned') return 'Lead Assigned';
         if (action === 'lead.unassigned') return 'Lead Unassigned';
-        if (action === 'lead.updated' && typeof a.metadata.reason === 'string') return 'Transfer Reason';
+        if (action === 'lead.updated' && typeof a.metadata?.reason === 'string') return 'Transfer Reason';
         if (action === 'lead.status_changed') return 'Status Changed';
         if (action === 'lead.reminder_set') return 'Reminder Set';
         if (action === 'lead.note_added') return 'Note Added';
@@ -559,14 +558,14 @@ export function ProfileSectionContainer() {
       };
 
       const getEnhancedDescription = (a: UILeadActivity): string => {
-        const reason = a.metadata.reason;
+        const reason = a.metadata?.reason;
         if (a.action.toLowerCase() === 'lead.updated' && typeof reason === 'string' && reason.trim()) {
           return 'Reason: ' + reason.trim();
         }
 
         const uuidPattern = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
         if (uuidPattern.test(a.description) && a.action.toLowerCase() === 'lead.assigned') {
-          const toUserId = (a.metadata.assigned_to as string) || (a.metadata.to as string);
+          const toUserId = (a.metadata?.assigned_to as string) || (a.metadata?.to as string);
           if (toUserId) {
             const name = teamMembers.find((m) => m.id === toUserId)?.name;
             if (name) return 'Lead assigned to ' + name;

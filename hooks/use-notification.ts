@@ -1,47 +1,60 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { notificationService } from "@/services/notification-service";
+import {
+  notificationService,
+  type ListNotificationsResponse,
+} from "@/services/notification-service";
+import type { ListNotificationsParams } from "@/types";
 import { getUserFriendlyError } from "@/lib/errors";
 
+export type { ListNotificationsParams };
+
 export const notificationKeys = {
-  all: (orgId: string) => ["notifications", orgId] as const,
-  lists: (orgId: string) => ["notifications", orgId, "list"] as const,
+  all:         (orgId: string) => ["notifications", orgId] as const,
+  lists:       (orgId: string) => ["notifications", orgId, "list"] as const,
+  unreadCount: (orgId: string) => ["notifications", orgId, "unread-count"] as const,
 };
 
-export function useNotifications(
-  orgId: string,
-  params?: { page?: number; limit?: number; unread_only?: boolean; type?: string }
-) {
-  const queryClient = useQueryClient();
-  const queryKey = [...notificationKeys.lists(orgId), params] as const;
+function getNotificationsFromResponse(response: ListNotificationsResponse) {
+  if (!response.success || !response.data) {
+    return { notifications: [], pagination: null, unreadCount: 0 };
+  }
 
-  // Cross-tab / same-tab real-time sync: any component that fires
-  // `crm_new_notification`, or any other tab writing to localStorage,
-  // triggers a refetch here.
-  useEffect(() => {
-    const handleLocalUpdate = () => {
-      queryClient.invalidateQueries({ queryKey: notificationKeys.all(orgId) });
-    };
+  const notifications = response.data.notifications ?? [];
 
-    window.addEventListener("crm_new_notification", handleLocalUpdate);
-    window.addEventListener("storage", handleLocalUpdate);
+  return {
+    notifications,
+    pagination: response.data.pagination ?? null,
+    unreadCount: notifications.filter((notification) => !notification.read_at).length,
+  };
+}
 
-    return () => {
-      window.removeEventListener("crm_new_notification", handleLocalUpdate);
-      window.removeEventListener("storage", handleLocalUpdate);
-    };
-  }, [orgId, queryClient]);
-
+export function useNotifications(orgId: string, params?: ListNotificationsParams) {
   return useQuery({
-    queryKey,
-    // NOTE: notificationService.getNotifications now throws on failure
-    // (see notification-service.ts fix) instead of silently resolving with
-    // { success: false }, so isError / error will populate correctly here.
-    queryFn: () => notificationService.getNotifications(orgId, params).then((res) => res.data),
+    queryKey: [...notificationKeys.lists(orgId), params] as const,
+    queryFn: () => notificationService.list(orgId, params).then((res) => res.data),
     enabled: !!orgId,
-    staleTime: 5000, // short stale time for real-time responsiveness
-    select: (data) => data?.notifications ?? [],
+    placeholderData: keepPreviousData,
+    staleTime: 30 * 1000,
+    select: getNotificationsFromResponse,
+  });
+}
+
+// Returns the real server-side unread count via pagination.total.
+// Uses unread_only + limit=1 so it fetches minimal data.
+export function useUnreadNotificationCount(orgId: string) {
+  return useQuery({
+    queryKey: notificationKeys.unreadCount(orgId),
+    queryFn: () =>
+      notificationService
+        .list(orgId, { unread_only: true, limit: 1, page: 1 })
+        .then((res) => res.data),
+    enabled: !!orgId,
+    staleTime: 30 * 1000,
+    select: (response) => {
+      if (!response.success || !response.data) return 0;
+      return response.data.pagination?.total ?? 0;
+    },
   });
 }
 
@@ -50,12 +63,12 @@ export function useMarkNotificationRead(orgId: string) {
 
   return useMutation({
     mutationFn: (notificationId: string) =>
-      notificationService.markAsRead(orgId, notificationId),
+      notificationService.markRead(orgId, notificationId).then((res) => res.data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: notificationKeys.all(orgId) });
     },
     onError: (error) => {
-      toast.error(getUserFriendlyError(error, "markAsRead"));
+      toast.error(getUserFriendlyError(error, "markNotificationRead"));
     },
   });
 }
@@ -64,13 +77,13 @@ export function useMarkAllNotificationsRead(orgId: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: () => notificationService.markAllAsRead(orgId),
-    onSuccess: (res) => {
+    mutationFn: () => notificationService.markAllRead(orgId).then((res) => res.data),
+    onSuccess: (response) => {
       queryClient.invalidateQueries({ queryKey: notificationKeys.all(orgId) });
-      toast.success(res.message ?? "All notifications marked as read.");
+      toast.success(response.message ?? "Notifications marked as read.");
     },
     onError: (error) => {
-      toast.error(getUserFriendlyError(error, "markAllAsRead"));
+      toast.error(getUserFriendlyError(error, "markAllNotificationsRead"));
     },
   });
 }
