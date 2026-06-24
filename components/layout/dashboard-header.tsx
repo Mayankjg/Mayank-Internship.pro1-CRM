@@ -1,5 +1,4 @@
 "use client";
-
 import { useRouter } from "next/navigation";
 import { useLogout } from "@/hooks/use-auth";
 import { useAuthStore } from "@/stores/auth-store";
@@ -21,6 +20,7 @@ import {
     useMarkNotificationRead, 
     useMarkAllNotificationsRead 
 } from "@/hooks/use-notification";
+import { useRealtimeNotifications } from "@/hooks/use-realtime-notification"; 
 
 // Helper to format exact relative time without fuzzy approximations
 function formatExactRelativeTime(dateString: string): string {
@@ -85,7 +85,7 @@ export function DashboardHeader() {
     const { data: notifications = [] } = useNotifications(orgId);
     const { mutate: markRead } = useMarkNotificationRead(orgId);
     const { mutate: markAllRead } = useMarkAllNotificationsRead(orgId);
-
+    const { isConnected } = useRealtimeNotifications()
     // Calculate unread count
     const unreadCount = notifications.filter(n => !n.isRead).length;
 
@@ -109,7 +109,7 @@ export function DashboardHeader() {
                     />
                 </div>
 
-                {/* Notifications Bell */}
+                               {/* Notifications Bell */}
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                         <Button 
@@ -118,6 +118,12 @@ export function DashboardHeader() {
                             className="relative rounded-full h-9 w-9 flex-shrink-0 hover:bg-gray-100"
                         >
                             <Bell size={20} className="text-gray-600" />
+                            
+                            {/* Live Connection status dot (New changes) */}
+                            {isConnected && (
+                                <span className="absolute bottom-0 right-0 flex h-2.5 w-2.5 rounded-full bg-green-500 ring-2 ring-white"></span>
+                            )}
+                            
                             {/* Notification Badge */}
                             {unreadCount > 0 && (
                                 <span className="absolute top-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white ring-2 ring-white">

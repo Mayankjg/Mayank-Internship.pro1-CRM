@@ -26,8 +26,8 @@ import {
   leadKeys,
 } from '@/hooks/use-lead';
 import { useUpdateContact } from '@/hooks/use-contact';
-import { useMarkTaskDone } from '@/hooks/use-task';
-import { useMarkReminderDone } from '@/hooks/use-reminder';
+import { useMarkTaskDone, useReopenTask } from '@/hooks/use-task';
+import { useMarkReminderDone, useReopenReminder } from '@/hooks/use-reminder';
 import { useMembers } from '@/hooks/use-member';
 import { useOrgStore } from '@/stores/org-store';
 import { useCurrentPermissions } from '@/hooks/use-current-permissions';
@@ -179,7 +179,9 @@ export function ProfileSectionContainer() {
   const createReminder   = useCreateLeadReminder(orgId, leadId);
   const createNote       = useCreateLeadNote(orgId, leadId);
   const markTaskDone     = useMarkTaskDone(orgId);
+  const reopenTask       = useReopenTask(orgId);
   const markReminderDone = useMarkReminderDone(orgId);
+  const reopenReminder   = useReopenReminder(orgId);
   const attachProduct    = useAttachLeadProduct(orgId, leadId);
   const attachTag        = useAttachLeadTag(orgId, leadId);
   const removeProduct    = useRemoveLeadProduct(orgId, leadId);
@@ -252,12 +254,17 @@ export function ProfileSectionContainer() {
     if (!lead) return;
 
     const task = lead.tasks.find((t) => t.id === taskId);
-    if (!task || task.status === 'completed') return;
+    if (!task) return;
 
     try {
+      if (task.status === 'completed') {
+        await reopenTask.mutateAsync({ taskId, leadId });
+        return;
+      }
+
       await markTaskDone.mutateAsync({ taskId, leadId });
     } catch (error) {
-      console.error('Failed to mark task as done:', error);
+      console.error('Failed to toggle task status:', error);
     }
   };
 
@@ -267,12 +274,17 @@ export function ProfileSectionContainer() {
     if (!lead) return;
 
     const reminder = lead.reminders.find((r) => r.id === reminderId);
-    if (!reminder || reminder.status === 'completed') return;
+    if (!reminder) return;
 
     try {
+      if (reminder.status === 'completed') {
+        await reopenReminder.mutateAsync({ reminderId, leadId });
+        return;
+      }
+
       await markReminderDone.mutateAsync({ reminderId, leadId });
     } catch (error) {
-      console.error('Failed to mark reminder as done:', error);
+      console.error('Failed to toggle reminder status:', error);
     }
   };
 

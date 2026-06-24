@@ -112,7 +112,7 @@ export const API_ENDPOINTS = {
     UPDATE:    (orgId: string, reminderId: string) => `/api/v1/organizations/${orgId}/reminders/${reminderId}`,
     DELETE:    (orgId: string, reminderId: string) => `/api/v1/organizations/${orgId}/reminders/${reminderId}`,
     MARK_DONE: (orgId: string, reminderId: string) => `/api/v1/organizations/${orgId}/reminders/${reminderId}/done`,
-    REOPEN:    (orgId: string, reminderId: string) => `/api/v1/organizations/${orgId}/reminders/${reminderId}/reopen`,
+    REOPEN:    (orgId: string, reminderId: string) => `/api/v1/organizations/${orgId}/reminders/${reminderId}/undone`,
   },
  
   EMAILS: {
@@ -130,7 +130,7 @@ export const API_ENDPOINTS = {
     UPDATE:    (orgId: string, taskId: string) => `/api/v1/organizations/${orgId}/tasks/${taskId}`,
     DELETE:    (orgId: string, taskId: string) => `/api/v1/organizations/${orgId}/tasks/${taskId}`,
     MARK_DONE: (orgId: string, taskId: string) => `/api/v1/organizations/${orgId}/tasks/${taskId}/done`,
-    REOPEN:    (orgId: string, taskId: string) => `/api/v1/organizations/${orgId}/tasks/${taskId}/reopen`,
+    REOPEN:    (orgId: string, taskId: string) => `/api/v1/organizations/${orgId}/tasks/${taskId}/undone`,
   },
  
   DEALS: {

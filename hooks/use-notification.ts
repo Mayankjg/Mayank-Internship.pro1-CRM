@@ -16,15 +16,17 @@ export function useNotifications(
   const queryClient = useQueryClient();
   const queryKey = [...notificationKeys.lists(orgId), params] as const;
 
-  // Set up local storage listener to reload notifications in real time across components
+  // Cross-tab / same-tab real-time sync: any component that fires
+  // `crm_new_notification`, or any other tab writing to localStorage,
+  // triggers a refetch here.
   useEffect(() => {
     const handleLocalUpdate = () => {
       queryClient.invalidateQueries({ queryKey: notificationKeys.all(orgId) });
     };
 
     window.addEventListener("crm_new_notification", handleLocalUpdate);
-    window.addEventListener("storage", handleLocalUpdate); // Synced across multi-tabs
-    
+    window.addEventListener("storage", handleLocalUpdate);
+
     return () => {
       window.removeEventListener("crm_new_notification", handleLocalUpdate);
       window.removeEventListener("storage", handleLocalUpdate);
@@ -33,6 +35,9 @@ export function useNotifications(
 
   return useQuery({
     queryKey,
+    // NOTE: notificationService.getNotifications now throws on failure
+    // (see notification-service.ts fix) instead of silently resolving with
+    // { success: false }, so isError / error will populate correctly here.
     queryFn: () => notificationService.getNotifications(orgId, params).then((res) => res.data),
     enabled: !!orgId,
     staleTime: 5000, // short stale time for real-time responsiveness
@@ -46,7 +51,7 @@ export function useMarkNotificationRead(orgId: string) {
   return useMutation({
     mutationFn: (notificationId: string) =>
       notificationService.markAsRead(orgId, notificationId),
-    onSuccess: (res) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: notificationKeys.all(orgId) });
     },
     onError: (error) => {
