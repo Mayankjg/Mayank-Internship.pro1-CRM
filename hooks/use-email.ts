@@ -8,6 +8,7 @@ import { getUserFriendlyError } from "@/lib/errors";
 export const emailKeys = {
   all: (orgId: string) => ["emails", orgId] as const,
   lists: (orgId: string) => ["emails", orgId, "list"] as const,
+  detail: (orgId: string, emailId: string) => ["emails", orgId, "detail", emailId] as const,
 };
 
 function toApiError(message: string | undefined, fallback: string): Error {
@@ -42,6 +43,20 @@ export function useEmails(orgId: string, params?: ListEmailsParams) {
   });
 }
 
+export function useEmail(orgId: string, emailId: string | null) {
+  return useQuery({
+    queryKey: emailId ? emailKeys.detail(orgId, emailId) : ["emails", orgId, "detail", null],
+    queryFn: () => emailService.getById(orgId, emailId!).then((res) => res.data),
+    enabled: !!orgId && !!emailId,
+    staleTime: 60 * 1000,
+    select: (response) => {
+      if (!response.success || !response.data) return null;
+      const item = response.data.mail ?? response.data.email;
+      return item ? toUIEmail(item) : null;
+    },
+  });
+}
+
 export function useSendEmail(orgId: string) {
   const queryClient = useQueryClient();
 
@@ -64,4 +79,26 @@ export function useSendEmail(orgId: string) {
 
   return { ...mutation, isSending: mutation.isPending };
 }
+
+export function useDeleteEmail(orgId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (emailId: string) => {
+      const res = await emailService.delete(orgId, emailId);
+      if (res.data && !res.data.success && "message" in res.data) {
+        throw toApiError(res.data.message as string, "Failed to delete email");
+      }
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: emailKeys.lists(orgId) });
+      toast.success("Email deleted successfully.");
+    },
+    onError: (error) => {
+      toast.error(getUserFriendlyError(error, "deleteEmail"));
+    },
+  });
+}
+
 

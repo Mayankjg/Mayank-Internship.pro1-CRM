@@ -3,6 +3,13 @@ export interface ListEmailsParams {
   limit?: number;
   search?: string;
   status?: string;
+  folder?: "inbox" | "sent";
+}
+
+export interface EmailAttachmentPayload {
+  filename: string;
+  content_type: string;
+  content: string;
 }
 
 export interface SendEmailPayload {
@@ -12,6 +19,7 @@ export interface SendEmailPayload {
   subject: string;
   body: string;
   html?: string;
+  attachments?: File[];
   lead_id?: string;
   contact_id?: string;
   deal_id?: string;

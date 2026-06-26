@@ -520,6 +520,25 @@ strong, b, .font-semibold, .font-bold, .font-extrabold, .font-black {
   font-weight: 900 !important;
 }
 
+.email-rich-editor .ProseMirror img {
+  display: block;
+  max-width: 100%;
+  width: auto;
+  height: auto;
+  margin: 8px 0;
+  border-radius: 4px;
+}
+
+.email-rich-editor .ProseMirror img[data-align="center"] {
+  margin-left: auto !important;
+  margin-right: auto !important;
+}
+
+.email-rich-editor .ProseMirror img[data-align="right"] {
+  margin-left: auto !important;
+  margin-right: 0 !important;
+}
+
 
 
 

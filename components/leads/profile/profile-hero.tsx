@@ -12,7 +12,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Mail } from "lucide-react";
+import { EmailComposeModal } from "@/components/emails";
+import { Button } from "@/components/ui/button";
 import { AddTagContent } from "./dialogs";
 import type { LeadInfo, Priority } from "./types";
 import {
@@ -106,6 +108,9 @@ export function ProfileHero({
 }: ProfileHeroProps) {
   const [tagPickerOpen, setTagPickerOpen] = useState(false);
   const [tagFormOpen, setTagFormOpen] = useState(false);
+  const [composeOpen, setComposeOpen] = useState(false);
+
+  const hasEmail = lead.email && lead.email !== "N/A";
   const stageValue = getOptionValue(normalizeStage(lead.stage || "new"), LEAD_STAGE_OPTIONS, "new");
   const assigneeValue = lead.assignedToId || "unassigned";
   const assigneeOptions = [
@@ -216,15 +221,27 @@ export function ProfileHero({
           </div>
         </div>
 
-        <div className="shrink-0 rounded-[12px] border border-border bg-muted p-[12px_18px] text-center">
-          <div className="text-[28px] font-semibold leading-none text-primary-dark">{lead.score}</div>
-          <div className="mt-[2px] text-xs-minus text-muted-foreground">Lead score</div>
-          <Badge className="mt-[6px]" variant="active">{lead.scoreLabel}</Badge>
-          <div className="mx-auto mt-2 h-[4px] w-[78px] overflow-hidden rounded-full bg-border">
-            <div className="h-full rounded-full bg-primary" style={{ width: `${lead.score}%` }} />
+        <div className="flex shrink-0 flex-col items-center gap-2">
+          <div className="rounded-[12px] border border-border bg-muted p-[12px_18px] text-center">
+            <div className="text-[28px] font-semibold leading-none text-primary-dark">{lead.score}</div>
+            <div className="mt-[2px] text-xs-minus text-muted-foreground">Lead score</div>
+            <Badge className="mt-[6px]" variant="active">{lead.scoreLabel}</Badge>
+            <div className="mx-auto mt-2 h-[4px] w-[78px] overflow-hidden rounded-full bg-border">
+              <div className="h-full rounded-full bg-primary" style={{ width: `${lead.score}%` }} />
+            </div>
           </div>
+          <Button
+            variant="outline"
+            size="sm"
+            className="w-full gap-1.5 text-xs"
+            onClick={() => setComposeOpen(true)}
+          >
+            <Mail className="h-3.5 w-3.5" />
+            Send Email
+          </Button>
         </div>
       </CardContent>
+      <EmailComposeModal isOpen={composeOpen} onClose={() => setComposeOpen(false)} defaultTo={hasEmail ? lead.email : ""} />
     </Card>
   );
 }

@@ -2,11 +2,13 @@ import type { EmailItem, EmailStatus } from "./email.api";
 
 export interface UIEmail {
   id: string;
+  from_email: string | null;
   to: string[];
   cc: string[];
   bcc: string[];
   subject: string;
   body: string;
+  html_body: string | null;
   status: EmailStatus | string;
   failure_reason: string | null;
   sent_at: string | null;
@@ -34,11 +36,13 @@ export function toUIEmail(email: EmailItem): UIEmail {
 
   return {
     id: email.id,
+    from_email: email.from_email ?? null,
     to: normalizeAddressList(email.to ?? email.to_emails),
     cc: normalizeAddressList(email.cc ?? email.cc_emails),
     bcc: normalizeAddressList(email.bcc ?? email.bcc_emails),
     subject: email.subject ?? "",
     body,
+    html_body: email.html_body ?? null,
     status: email.status ?? "sent",
     failure_reason: email.failure_reason ?? email.error_message ?? null,
     sent_at: email.sent_at ?? null,

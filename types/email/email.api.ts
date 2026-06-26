@@ -44,3 +44,8 @@ export interface SendEmailData {
   email?: EmailItem;
   mail?: EmailItem;
 }
+
+export interface GetEmailData {
+  email?: EmailItem;
+  mail?: EmailItem;
+}
