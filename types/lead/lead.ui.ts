@@ -31,6 +31,7 @@ export interface UILead {
   assigned_to:      string | null;
   assigned_to_name: string | null;
   title:            string;
+  stage:            string | null;
   status:           LeadStatus;
   priority:         string | null;
   score:            number | null;
@@ -44,6 +45,7 @@ export interface UILead {
   voided_by:        string | null;
   void_reason:      string | null;
   can_take_back:    boolean;
+  assigned_at:      string | null;
   created_at:       string;
   updated_at:       string;
 }
@@ -236,6 +238,7 @@ export function toUILead(lead: LeadData): UILead {
     assigned_to:      lead.assigned_to,
     assigned_to_name: lead.assigned_to_name,
     title:            lead.title,
+    stage:            lead.stage ?? null,
     status:           lead.status,
     priority:         lead.priority,
     score:            lead.score,
@@ -249,6 +252,7 @@ export function toUILead(lead: LeadData): UILead {
     voided_by:        lead.voided_by,
     void_reason:      lead.void_reason,
     can_take_back:    lead.can_take_back ?? false,
+    assigned_at:      lead.assigned_at ?? null,
     created_at:       lead.created_at,
     updated_at:       lead.updated_at,
   };

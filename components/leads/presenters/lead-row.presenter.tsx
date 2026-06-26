@@ -6,6 +6,7 @@ import { TableCell, TableRow } from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { formatAppDateTime } from "@/lib/utils/date-time";
 import type { UILeadListItem } from "@/types";
 import { LeadAssignDropdownPresenter, type TeamMember } from "./lead-assign-dropdown.presenter";
 import { VoidLeadDialogPresenter } from "./void-lead-dialog.presenter";
@@ -38,6 +39,7 @@ export interface LeadRowPresenterProps {
   isDeleting?:      boolean;  // unused — kept for API compat; per-row state used instead
   teamMembers?:     TeamMember[];
   isAssigning?:     boolean;
+  dateMode?:        "created" | "assigned";
 }
 
 const avatarColors = [
@@ -81,6 +83,7 @@ export function LeadRowPresenter({
   onDeleteForever,
   teamMembers  = [],
   isAssigning  = false,
+  dateMode     = "created",
 }: LeadRowPresenterProps) {
   // Per-row pending states — prevents "Voiding..." showing on every row simultaneously
   const [isVoiding,    setIsVoiding]    = useState(false);
@@ -180,20 +183,8 @@ export function LeadRowPresenter({
         .slice(0, 2)
     : "—";
 
-  // Created At
-  const createdAtDate = lead.created_at
-    ? new Date(lead.created_at).toLocaleDateString("en-GB", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      })
-    : "—";
-  const createdAtTime = lead.created_at
-    ? new Date(lead.created_at).toLocaleTimeString("en-GB", {
-        hour: "2-digit",
-        minute: "2-digit",
-      })
-    : "";
+  const dateValue = dateMode === "assigned" ? lead.assigned_at ?? lead.created_at : lead.created_at;
+  const { date: rowDate, time: rowTime } = formatAppDateTime(dateValue);
 
   return (
     <>
@@ -216,9 +207,9 @@ export function LeadRowPresenter({
 
       {/* Created At */}
       <TableCell className="w-[130px]">
-        <p className="text-sm text-foreground">{createdAtDate}</p>
-        {createdAtTime && (
-          <p className="text-xs text-muted-foreground mt-px">{createdAtTime}</p>
+        <p className="text-sm text-foreground">{rowDate}</p>
+        {rowTime && (
+          <p className="text-xs text-muted-foreground mt-px">{rowTime}</p>
         )}
       </TableCell>
 

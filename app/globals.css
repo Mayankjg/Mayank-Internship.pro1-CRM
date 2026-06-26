@@ -509,3 +509,18 @@ strong, b, .font-semibold, .font-bold, .font-extrabold, .font-black {
     -webkit-font-smoothing: antialiased;
   }
 }
+/* Email composer rich-text editor overrides */
+.email-rich-editor .ProseMirror {
+  font-family: Arial, sans-serif;
+  font-weight: 400 !important;
+}
+
+.email-rich-editor .ProseMirror strong,
+.email-rich-editor .ProseMirror b {
+  font-weight: 900 !important;
+}
+
+
+
+
+

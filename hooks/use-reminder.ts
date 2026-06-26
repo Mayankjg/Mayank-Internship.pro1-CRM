@@ -66,7 +66,7 @@ export function useReminder(orgId: string, reminderId: string) {
 /* =========================
    useCreateReminder
    POST /v1/organizations/:orgId/reminders
-   Pass leadId to also invalidate the lead detail cache.
+   When a lead id is present, also invalidates the lead detail cache.
 ========================= */
 
 export function useCreateReminder(orgId: string) {
@@ -77,17 +77,17 @@ export function useCreateReminder(orgId: string) {
       const res = await reminderService.create(orgId, payload);
 
       if (!res.data.success) {
-        const error: any = new Error(res.data.message ?? "Failed to create reminder");
+        const error = new Error(res.data.message ?? "Failed to create reminder") as Error & { response?: { status: number; data: { success: boolean; message?: string } } };
         error.response = { status: 400, data: { success: false, message: res.data.message } };
         throw error;
       }
 
-      return { data: res.data, leadId: payload.lead_id };
+      return { data: res.data, leadId: payload.lead_id ?? null };
     },
 
     onSuccess: ({ data, leadId }) => {
       queryClient.invalidateQueries({ queryKey: reminderKeys.lists(orgId) });
-      queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, leadId) });
+      if (leadId) queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, leadId) });
       toast.success(data.message ?? "Reminder created successfully.");
     },
 
@@ -105,7 +105,7 @@ export function useCreateReminder(orgId: string) {
 /* =========================
    useUpdateReminder
    PATCH /v1/organizations/:orgId/reminders/:reminderId
-   Pass leadId to also invalidate the lead detail cache.
+   When a lead id is present, also invalidates the lead detail cache.
 ========================= */
 
 export function useUpdateReminder(orgId: string) {
@@ -114,17 +114,16 @@ export function useUpdateReminder(orgId: string) {
   const mutation = useMutation({
     mutationFn: async ({
       reminderId,
-      leadId,
       payload,
     }: {
       reminderId: string;
-      leadId:     string;
+      leadId:     string | null;
       payload:    UpdateReminderPayload;
     }) => {
       const res = await reminderService.update(orgId, reminderId, payload);
 
       if (!res.data.success) {
-        const error: any = new Error(res.data.message ?? "Failed to update reminder");
+        const error = new Error(res.data.message ?? "Failed to update reminder") as Error & { response?: { status: number; data: { success: boolean; message?: string } } };
         error.response = { status: 400, data: { success: false, message: res.data.message } };
         throw error;
       }
@@ -135,7 +134,7 @@ export function useUpdateReminder(orgId: string) {
     onSuccess: (response, variables) => {
       queryClient.invalidateQueries({ queryKey: reminderKeys.lists(orgId) });
       queryClient.invalidateQueries({ queryKey: reminderKeys.detail(orgId, variables.reminderId) });
-      queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, variables.leadId) });
+      if (variables.leadId) queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, variables.leadId) });
       toast.success(response.message ?? "Reminder updated successfully.");
     },
 
@@ -162,15 +161,14 @@ export function useMarkReminderDone(orgId: string) {
   const mutation = useMutation({
     mutationFn: async ({
       reminderId,
-      leadId,
     }: {
       reminderId: string;
-      leadId:     string;
+      leadId:     string | null;
     }) => {
       const res = await reminderService.markDone(orgId, reminderId);
 
       if (!res.data.success) {
-        const error: any = new Error(res.data.message ?? "Failed to mark reminder as done");
+        const error = new Error(res.data.message ?? "Failed to mark reminder as done") as Error & { response?: { status: number; data: { success: boolean; message?: string } } };
         error.response = { status: 400, data: { success: false, message: res.data.message } };
         throw error;
       }
@@ -180,7 +178,7 @@ export function useMarkReminderDone(orgId: string) {
 
     onSuccess: (response, variables) => {
       queryClient.invalidateQueries({ queryKey: reminderKeys.lists(orgId) });
-      queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, variables.leadId) });
+      if (variables.leadId) queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, variables.leadId) });
       toast.success(response.message ?? "Reminder marked as done.");
     },
 
@@ -208,15 +206,14 @@ export function useReopenReminder(orgId: string) {
   const mutation = useMutation({
     mutationFn: async ({
       reminderId,
-      leadId,
     }: {
       reminderId: string;
-      leadId:     string;
+      leadId:     string | null;
     }) => {
       const res = await reminderService.reopen(orgId, reminderId);
 
       if (!res.data.success) {
-        const error: any = new Error(res.data.message ?? "Failed to reopen reminder");
+        const error = new Error(res.data.message ?? "Failed to reopen reminder") as Error & { response?: { status: number; data: { success: boolean; message?: string } } };
         error.response = { status: 400, data: { success: false, message: res.data.message } };
         throw error;
       }
@@ -226,7 +223,7 @@ export function useReopenReminder(orgId: string) {
 
     onSuccess: (response, variables) => {
       queryClient.invalidateQueries({ queryKey: reminderKeys.lists(orgId) });
-      queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, variables.leadId) });
+      if (variables.leadId) queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, variables.leadId) });
       toast.success(response.message ?? "Reminder reopened successfully.");
     },
 
@@ -252,15 +249,14 @@ export function useDeleteReminder(orgId: string) {
   const mutation = useMutation({
     mutationFn: async ({
       reminderId,
-      leadId,
     }: {
       reminderId: string;
-      leadId:     string;
+      leadId:     string | null;
     }) => {
       const res = await reminderService.delete(orgId, reminderId);
 
       if (!res.data.success) {
-        const error: any = new Error(res.data.message ?? "Failed to delete reminder");
+        const error = new Error(res.data.message ?? "Failed to delete reminder") as Error & { response?: { status: number; data: { success: boolean; message?: string } } };
         error.response = { status: 400, data: { success: false, message: res.data.message } };
         throw error;
       }
@@ -270,7 +266,7 @@ export function useDeleteReminder(orgId: string) {
 
     onSuccess: (response, variables) => {
       queryClient.invalidateQueries({ queryKey: reminderKeys.lists(orgId) });
-      queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, variables.leadId) });
+      if (variables.leadId) queryClient.invalidateQueries({ queryKey: leadKeys.detail(orgId, variables.leadId) });
       toast.success(response.message ?? "Reminder deleted successfully.");
     },
 

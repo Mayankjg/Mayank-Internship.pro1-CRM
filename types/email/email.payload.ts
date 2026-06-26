@@ -11,7 +11,10 @@ export interface SendEmailPayload {
   bcc?: string[];
   subject: string;
   body: string;
+  html?: string;
   lead_id?: string;
   contact_id?: string;
   deal_id?: string;
 }
+
+

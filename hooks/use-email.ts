@@ -33,7 +33,7 @@ export function useEmails(orgId: string, params?: ListEmailsParams) {
         return { emails: [], pagination: null };
       }
 
-      const emails = response.data.emails ?? response.data.rows ?? [];
+      const emails = response.data.mails ?? response.data.emails ?? response.data.rows ?? [];
       return {
         emails: emails.map(toUIEmail),
         pagination: response.data.pagination ?? null,
@@ -64,3 +64,4 @@ export function useSendEmail(orgId: string) {
 
   return { ...mutation, isSending: mutation.isPending };
 }
+

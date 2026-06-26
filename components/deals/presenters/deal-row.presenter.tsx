@@ -1,5 +1,6 @@
 "use client";
 
+import { formatAppDateTime } from "@/lib/utils/date-time";
 import React from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
@@ -77,6 +78,7 @@ export function DealRowPresenter({
         .slice(0, 2)
     : "-";
   const showActions = Boolean(onEdit || onDelete);
+  const { date: updatedDate, time: updatedTime } = formatAppDateTime(deal.updated_at);
 
   return (
     <TableRow onClick={() => onRowClick?.(deal)} className="cursor-pointer">
@@ -98,7 +100,10 @@ export function DealRowPresenter({
           {deal.stage.charAt(0).toUpperCase() + deal.stage.slice(1)}
         </Badge>
       </TableCell>
-      <TableCell className="text-center">{deal.updated_at}</TableCell>
+      <TableCell className="text-center">
+        <p className="text-sm text-foreground">{updatedDate}</p>
+        {updatedTime && <p className="text-xs text-muted-foreground mt-px">{updatedTime}</p>}
+      </TableCell>
       <TableCell onClick={(e) => e.stopPropagation()} className="text-center">
         {onAssignDeal ? (
           <LeadAssignDropdownPresenter

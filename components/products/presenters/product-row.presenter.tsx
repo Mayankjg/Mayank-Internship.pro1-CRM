@@ -1,5 +1,6 @@
 "use client";
 
+import { formatAppDate } from "@/lib/utils/date-time";
 import { Pencil, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { TableCell, TableRow } from "@/components/ui/table";
@@ -20,10 +21,6 @@ export interface ProductRowPresenterProps {
 }
 
 export function ProductRowPresenter({ product, onEdit, onDelete, showActions = Boolean(onEdit || onDelete) }: ProductRowPresenterProps) {
-  const formatDate = (isoDate: string) => {
-    const date = new Date(isoDate);
-    return `${date.getMonth() + 1}/${date.getDate()}/${date.getFullYear()}`;
-  };
 
   const formatPrice = (price: number, currency: string) => {
     return new Intl.NumberFormat("en-US", {
@@ -47,7 +44,7 @@ export function ProductRowPresenter({ product, onEdit, onDelete, showActions = B
       <TableCell className="text-center">
         <Badge variant={product.is_active ? "active" : "inactive"}>{product.is_active ? "Active" : "Inactive"}</Badge>
       </TableCell>
-      <TableCell className="text-center">{formatDate(product.created_at)}</TableCell>
+      <TableCell className="text-center">{formatAppDate(product.created_at)}</TableCell>
       {showActions && (
         <TableCell className="text-center">
           <div className="flex items-center justify-center gap-2">

@@ -40,5 +40,6 @@ export function useLeadListData({ orgId }: UseLeadListDataOptions) {
     isFetching: leadsQuery.isFetching,
     totalPages: pagination?.total_pages ?? 1,
     tabCounts: leadsQuery.data?.tab_counts,
+    scope: leadsQuery.data?.scope ?? null,
   };
 }

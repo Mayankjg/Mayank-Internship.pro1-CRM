@@ -134,53 +134,110 @@ const NOTIFICATION_ICONS: Record<string, string> = {
   reminder_due:     makeNotificationIcon("⏰", "#F59E0B"),  // amber
 };
 
+// Maps notification type → the right Sonner toast variant + emoji prefix.
+// This gives each event a distinct colour in the in-app toast:
+//   lead_assigned    → blue  (info)
+//   task_created     → green (success)
+//   task_due         → red   (error)
+//   reminder_due     → amber (warning)
+//   reminder_created → default
+const TOAST_CONFIG: Record<
+  string,
+  { variant: "info" | "success" | "error" | "warning" | "default"; emoji: string }
+> = {
+  lead_assigned:    { variant: "info",    emoji: "👤" },
+  task_created:     { variant: "success", emoji: "✅" },
+  task_due:         { variant: "error",   emoji: "⏰" },
+  reminder_created: { variant: "default", emoji: "🔔" },
+  reminder_due:     { variant: "warning", emoji: "⏰" },
+};
+
+function showNotificationToast(notification: NotificationItem) {
+  const config = TOAST_CONFIG[notification.type] ?? { variant: "default", emoji: "🔔" };
+  const title  = `${config.emoji} ${notification.title}`;
+  const opts   = { description: notification.message, duration: 5000 } as const;
+
+  if (config.variant === "info")    return toast.info(title, opts);
+  if (config.variant === "success") return toast.success(title, opts);
+  if (config.variant === "error")   return toast.error(title, opts);
+  if (config.variant === "warning") return toast.warning(title, opts);
+  return toast(title, opts);
+}
+
 function showBrowserNotification(notification: NotificationItem) {
   if (typeof window === "undefined" || !("Notification" in window)) return;
   if (Notification.permission !== "granted") return;
+  if (document.visibilityState === "visible" && document.hasFocus()) return;
 
   const icon = NOTIFICATION_ICONS[notification.type] ?? makeNotificationIcon("🔔", "#6B7280");
 
-  new Notification(notification.title, {
-    body:  notification.message,
+  const options: NotificationOptions & { renotify?: boolean } = {
+    body: notification.message,
     icon,
     // Group same-type notifications so they don't stack infinitely
-    tag:   `crm-${notification.type}`,
+    tag: `crm-${notification.type}`,
     // Bring existing notification to foreground instead of creating a new one
     // if the same tag already exists and it's the same content
     renotify: true,
+  };
+
+  new Notification(notification.title, options);
+}
+// ── Chime: pleasant 3-note ascending arpeggio (D5 → F#5 → A5) ──────────────
+// Used for normal notifications: lead assigned, task created, reminder set.
+function playChimeSound(ctx: AudioContext) {
+  const notes = [587.33, 739.99, 880]; // D5, F#5, A5
+  notes.forEach((freq, i) => {
+    const t = ctx.currentTime + i * 0.13;
+    const osc  = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freq, t);
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(0.14, t + 0.012);   // soft attack
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28); // natural decay
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.28);
   });
 }
-function playNotificationSound() {
+
+// ── Urgent pulse: two sharp descending pulses ─────────────────────────────────
+// Used for time-sensitive events: task due, reminder due.
+function playUrgentSound(ctx: AudioContext) {
+  [0, 0.22].forEach((delay) => {
+    const t   = ctx.currentTime + delay;
+    const osc  = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(1046.5, t);               // C6 — attention-grabbing
+    osc.frequency.exponentialRampToValueAtTime(740, t + 0.16); // falling pitch
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(0.18, t + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.16);
+  });
+}
+
+function playNotificationSound(type = "default") {
   if (typeof window === "undefined") return;
 
   try {
     const AudioContextCtor = getAudioContextConstructor();
     if (!AudioContextCtor) return;
 
-    const audioContext = new AudioContextCtor();
-    const now = audioContext.currentTime;
+    const ctx      = new AudioContextCtor();
+    const isUrgent = type === "task_due" || type === "reminder_due";
 
-    const firstOscillator = audioContext.createOscillator();
-    const firstGain = audioContext.createGain();
-    firstOscillator.type = "sine";
-    firstOscillator.frequency.setValueAtTime(880, now);
-    firstGain.gain.setValueAtTime(0.12, now);
-    firstGain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-    firstOscillator.connect(firstGain);
-    firstGain.connect(audioContext.destination);
-    firstOscillator.start(now);
-    firstOscillator.stop(now + 0.15);
-
-    const secondOscillator = audioContext.createOscillator();
-    const secondGain = audioContext.createGain();
-    secondOscillator.type = "sine";
-    secondOscillator.frequency.setValueAtTime(659.25, now + 0.08);
-    secondGain.gain.setValueAtTime(0.1, now + 0.08);
-    secondGain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
-    secondOscillator.connect(secondGain);
-    secondGain.connect(audioContext.destination);
-    secondOscillator.start(now + 0.08);
-    secondOscillator.stop(now + 0.38);
+    if (isUrgent) {
+      playUrgentSound(ctx);
+    } else {
+      playChimeSound(ctx);
+    }
   } catch {
     // Browsers may block audio until the user interacts with the page.
   }
@@ -307,12 +364,9 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
       queryClient.invalidateQueries({ queryKey: notificationKeys.all(orgId) });
 
       if (notification) {
-        playNotificationSound();
+        playNotificationSound(notification.type);
         showBrowserNotification(notification);
-        toast(notification.title, {
-          description: notification.message,
-          duration: 5000,
-        });
+        showNotificationToast(notification);
       }
     }
 

@@ -12,11 +12,10 @@ export interface ReminderToolbarPresenterProps {
   searchValue: string;
   onSearchChange: (value: string) => void;
   filters: ReminderFilterValues;
-  onFilterChange: (filterKey: keyof ReminderFilterValues, value: any) => void;
+  onFilterChange: (filterKey: keyof ReminderFilterValues, value: ReminderFilterValues[keyof ReminderFilterValues]) => void;
   onClearFilters: () => void;
   // Filter options
   members: { id: string; name: string }[];
-  leads: { id: string; title: string }[];
   // Actions
   onAddReminderClick?: () => void;
 }
@@ -31,7 +30,6 @@ export function ReminderToolbarPresenter({
   onFilterChange,
   onClearFilters,
   members,
-  leads,
   onAddReminderClick,
 }: ReminderToolbarPresenterProps) {
   return (
@@ -52,7 +50,6 @@ export function ReminderToolbarPresenter({
         onFilterChange={onFilterChange}
         onClearFilters={onClearFilters}
         members={members}
-        leads={leads}
       />
     </div>
   );

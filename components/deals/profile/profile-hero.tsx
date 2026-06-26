@@ -43,7 +43,7 @@ function HeadingSelect({
   }[tone];
 
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex flex-col items-start gap-1">
       <span className="text-xs font-semibold text-muted-foreground">{label}:</span>
       <Select value={value} onValueChange={onValueChange}>
         <SelectTrigger
@@ -126,7 +126,7 @@ export function ProfileHero({
             <span className="text-2xl font-semibold text-primary-dark">{lead.name}</span>
           </div>
           <div className="mt-[3px] text-sm text-muted-foreground">{lead.company}</div>
-          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+          <div className="mt-3 flex flex-wrap items-end gap-x-3 gap-y-2">
             <HeadingSelect
               label="Stage"
               value={stageValue}
@@ -141,7 +141,7 @@ export function ProfileHero({
               tone="amber"
               onValueChange={onPriorityChange ? (value) => onPriorityChange(value as Priority) : undefined}
             />
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-col items-start gap-1">
               <span className="text-xs font-semibold text-muted-foreground">Website:</span>
               <button
                 className="flex h-8 min-w-[76px] items-center justify-between gap-2 rounded-md border border-gray-200 bg-gray-50 px-3 text-xs font-semibold text-gray-700 shadow-sm transition-colors hover:bg-muted/50"
@@ -166,7 +166,7 @@ export function ProfileHero({
               tone="purple"
               onValueChange={onAssigneeChange ? (value) => onAssigneeChange(value === "unassigned" ? null : value) : undefined}
             />
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-col items-start gap-1">
               <span className="text-xs font-semibold text-muted-foreground">Tags:</span>
               <Popover open={tagPickerOpen} onOpenChange={setTagPickerOpen}>
                 <PopoverTrigger asChild>

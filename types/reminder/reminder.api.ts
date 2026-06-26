@@ -10,8 +10,12 @@ import type { PaginationData } from "../common";
 export interface ReminderData {
   id:               string;
   organization_id:  string;
-  lead_id:          string;
-  lead_title:       string;       // denormalized from Lead at write time — may drift if lead is renamed
+  lead_id:          string | null;
+  lead_title:       string | null;
+  deal_id:          string | null;
+  deal_title:       string | null;
+  contact_id:       string | null;
+  contact_name:     string | null;
   title:            string;
   description:      string | null;
   remind_at:        string;       // ISO date string

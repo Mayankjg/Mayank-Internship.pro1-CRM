@@ -1,5 +1,6 @@
 "use client";
 
+import { formatAppDateTime } from "@/lib/utils/date-time";
 import React from "react";
 import {
   DndContext,
@@ -94,6 +95,7 @@ function KanbanCard({ deal, openEditModal, triggerDelete, isDragged, canDrag }: 
     useSortable({ id: deal.id, disabled: !canDrag });
 
   const style = { transform: CSS.Transform.toString(transform), transition };
+  const { date: updatedDate, time: updatedTime } = formatAppDateTime(deal.updated_at);
 
   return (
     <div
@@ -159,7 +161,7 @@ function KanbanCard({ deal, openEditModal, triggerDelete, isDragged, canDrag }: 
         </div>
         <div className="flex justify-between">
           <span>Last Updated:</span>
-          <span className="font-semibold text-slate-700">{deal.updated_at}</span>
+          <span className="font-semibold text-slate-700">{updatedDate}{updatedTime ? ` ${updatedTime}` : ""}</span>
         </div>
       </div>
     </div>
@@ -230,6 +232,8 @@ function KanbanColumn({ stage, deals, openEditModal, triggerDelete, activeId, ca
 // ─── KanbanCardOverlay ────────────────────────────────────────────────────────
 
 function KanbanCardOverlay({ deal }: { deal: UIDeal }) {
+  const { date: updatedDate, time: updatedTime } = formatAppDateTime(deal.updated_at);
+
   return (
     <div className="bg-white border border-primary border-slate-200 p-4 rounded-xl shadow-md flex flex-col gap-3 cursor-grabbing w-[298px] opacity-90">
       <span className="font-bold text-slate-800 text-left break-words">{deal.title}</span>
@@ -241,7 +245,7 @@ function KanbanCardOverlay({ deal }: { deal: UIDeal }) {
         </div>
         <div className="flex justify-between">
           <span>Last Updated:</span>
-          <span className="font-semibold text-slate-700">{deal.updated_at}</span>
+          <span className="font-semibold text-slate-700">{updatedDate}{updatedTime ? ` ${updatedTime}` : ""}</span>
         </div>
       </div>
     </div>

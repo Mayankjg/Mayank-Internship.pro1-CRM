@@ -9,6 +9,7 @@ const TAB_MAPPING: Record<string, string> = {
   New:        "new",
   Unassigned: "unassigned",
   Today:      "today",
+  Upcoming:   "upcoming",
   Missed:     "missed",
   Hot:        "hot",
   Won:        "won",
@@ -38,7 +39,7 @@ export function useLeadListQueryParams({
   currentPage,
   itemsPerPage,
 }: UseLeadListQueryParamsOptions): ListLeadsParams {
-  const currentUser = useAuthStore((state) => state.user);
+  const currentUserId = useAuthStore((state) => state.user?.id);
 
   return useMemo<ListLeadsParams>(() => {
     const params: ListLeadsParams = {
@@ -50,8 +51,8 @@ export function useLeadListQueryParams({
     if (TAB_MAPPING[activeTab])        params.tab         = TAB_MAPPING[activeTab];
 
     // "My Leads" tab: also inject the current user's ID as assigned_to
-    if (activeTab === "My Leads" && currentUser?.id) {
-      params.assigned_to = currentUser.id;
+    if (activeTab === "My Leads" && currentUserId) {
+      params.assigned_to = currentUserId;
     } else {
       if (filters.source.length > 0)     params.source      = filters.source[0];
       if (filters.stage.length > 0)      params.status      = filters.stage[0];
@@ -107,5 +108,5 @@ export function useLeadListQueryParams({
     }
 
     return params;
-  }, [activeTab, currentPage, currentUser?.id, filters, itemsPerPage, searchValue]);
+  }, [activeTab, currentPage, currentUserId, filters, itemsPerPage, searchValue]);
 }

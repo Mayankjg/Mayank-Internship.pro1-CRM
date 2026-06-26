@@ -116,9 +116,9 @@ export const API_ENDPOINTS = {
   },
  
   EMAILS: {
-    LIST: (orgId: string) => `/api/v1/organizations/${orgId}/emails`,
-    SEND: (orgId: string) => `/api/v1/organizations/${orgId}/emails/send`,
-    BY_ID: (orgId: string, emailId: string) => `/api/v1/organizations/${orgId}/emails/${emailId}`,
+    LIST: (orgId: string) => `/api/v1/organizations/${orgId}/mails`,
+    SEND: (orgId: string) => `/api/v1/organizations/${orgId}/mails/send`,
+    BY_ID: (orgId: string, emailId: string) => `/api/v1/organizations/${orgId}/mails/${emailId}`,
   },
  
   TASKS: {
@@ -158,4 +158,5 @@ export const API_ENDPOINTS = {
   },
   
 } as const;
+
 

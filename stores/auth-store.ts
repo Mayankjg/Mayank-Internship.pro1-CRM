@@ -8,13 +8,13 @@ interface AuthState {
   // State
   authStatus: AuthStatus;
   user: AuthUser | null;
-  userRole: 'agent' | 'admin' | 'manager' | 'owner' | null;
+  userRole: 'sales' | 'admin' | 'manager' | null;
   userType: 'subuser' | 'customer' | null;
 
   // Actions
   setAuthStatus: (status: AuthStatus) => void;
   setUser: (user: AuthUser | null) => void;
-  setUserRole: (role: 'agent' | 'admin' | 'manager' | 'owner' | null) => void;
+  setUserRole: (role: 'sales' | 'admin' | 'manager' | null) => void;
   setUserType: (type: 'subuser' | 'customer' | null) => void;
   clearAuth: () => void;
 }

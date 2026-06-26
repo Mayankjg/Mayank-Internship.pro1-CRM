@@ -1,5 +1,6 @@
 "use client";
 
+import { formatAppDate } from "@/lib/utils/date-time";
 import { Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -15,9 +16,6 @@ interface TagRowPresenterProps {
 }
 
 export function TagRowPresenter({ tag, onEdit, onDelete, showActions = Boolean(onEdit || onDelete) }: TagRowPresenterProps) {
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-  };
 
   const getTagStyles = (color: string | null) => {
     const baseColor = color || "#64748b";
@@ -45,7 +43,7 @@ export function TagRowPresenter({ tag, onEdit, onDelete, showActions = Boolean(o
         )}
       </TableCell>
       <TableCell className="text-center"><span>{tag.usage_count}</span></TableCell>
-      <TableCell className="text-center"><span>{formatDate(tag.created_at)}</span></TableCell>
+      <TableCell className="text-center"><span>{formatAppDate(tag.created_at)}</span></TableCell>
       {showActions && (
         <TableCell className="text-center">
           <div className="flex items-center justify-center gap-1">

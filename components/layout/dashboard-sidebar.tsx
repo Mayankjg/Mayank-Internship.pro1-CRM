@@ -17,6 +17,7 @@ import {
   Bell,
   ListTodo,
   Mail,
+  Signature,
 } from "lucide-react";
 import { useMobileSidebar } from "@/stores/mobile-sidebar-store";
 import { useCurrentPermissions } from "@/hooks/use-current-permissions";
@@ -46,6 +47,7 @@ const navItems: NavItem[] = [
   { label: "Deals", href: "/deals", icon: Handshake, requiredPermissions: "deals:read" },
   { label: "Contacts", href: "/contacts", icon: Contact, requiredPermissions: "contacts:read" },
   { label: "Emails", href: "/emails", icon: Mail },
+  { label: "Signatures", href: "/email-signatures", icon: Signature },
   { label: "Tasks", href: "/tasks", icon: ListTodo },
   { label: "Tags", href: "/tags", icon: Tag, requiredPermissions: ["tags:read", "tags:write"] },
   { label: "Reminders", href: "/reminders", icon: Bell },

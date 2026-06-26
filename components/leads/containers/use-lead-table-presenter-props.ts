@@ -29,6 +29,7 @@ interface UseLeadTablePresenterPropsOptions {
   isDeleting: LeadTablePresenterProps["isDeleting"];
   teamMembers: LeadTablePresenterProps["teamMembers"];
   isAssigning: LeadTablePresenterProps["isAssigning"];
+  dateMode: LeadTablePresenterProps["dateMode"];
   onAddClick: LeadTablePresenterProps["onAddClick"];
   currentPage: LeadTablePresenterProps["currentPage"];
   totalPages: LeadTablePresenterProps["totalPages"];

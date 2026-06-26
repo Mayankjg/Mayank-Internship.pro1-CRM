@@ -10,10 +10,9 @@ export const AUTH_STATUS = {
 export type AuthStatus = (typeof AUTH_STATUS)[keyof typeof AUTH_STATUS];
 
 export const USER_ROLE = {
-  AGENT:   "agent",
+  SALES:   "sales",
   ADMIN:   "admin",
   MANAGER: "manager",
-  OWNER:   "owner",
 } as const;
 
 export type UserRole = (typeof USER_ROLE)[keyof typeof USER_ROLE];

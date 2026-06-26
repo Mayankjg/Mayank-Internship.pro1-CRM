@@ -8,7 +8,7 @@ import type { ReminderStatus } from "./reminder.constants";
 // Also used for POST /v1/organizations/:orgId/leads/:leadId/reminders (BY_LEAD)
 
 export interface CreateReminderPayload {
-  lead_id:      string;   // UUID — required, links reminder to a lead
+  lead_id?:     string;   // UUID - optional for standalone reminders
   title:        string;
   description?: string;
   remind_at:    string;   // ISO date string — required
@@ -28,9 +28,16 @@ export interface UpdateReminderPayload {
 // ─── Query params for GET /reminders ─────────────────────────────────────────
 
 export interface ListRemindersParams {
-  page?:        number;
-  limit?:       number;
-  status?:      ReminderStatus; // was string — now typed
-  assigned_to?: string;         // UUID
-  lead_id?:     string;         // UUID
+  page?:           number;
+  limit?:          number;
+  status?:         ReminderStatus;
+  search?:         string;
+  assigned_to?:    string;
+  created_by?:     string;
+  lead_id?:        string;
+  deal_id?:        string;
+  contact_id?:     string;
+  remind_at_date?: string;
+  remind_at_from?: string;
+  remind_at_to?:   string;
 }

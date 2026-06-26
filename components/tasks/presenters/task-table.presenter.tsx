@@ -1,5 +1,6 @@
 "use client";
 
+import { formatAppDateTime } from "@/lib/utils/date-time";
 import React from "react";
 import { Trash2, ExternalLink, Edit2, CheckSquare } from "lucide-react";
 import {
@@ -54,18 +55,6 @@ export function TaskTablePresenter({
   const showStatusToggle = Boolean(onToggleStatus);
   const showActions = Boolean(onEditClick || onDeleteClick);
 
-  const formatDate = (dateString: string | null) => {
-    if (!dateString) return "-";
-    try {
-      const date  = new Date(dateString);
-      const day   = String(date.getDate()).padStart(2, "0");
-      const month = String(date.getMonth() + 1).padStart(2, "0");
-      const year  = date.getFullYear();
-      return `${day}/${month}/${year}`;
-    } catch {
-      return dateString;
-    }
-  };
 
   const isOverdue = (dateString: string | null, status: TaskData["status"]) => {
     if (!dateString || status === "completed") return false;
@@ -119,6 +108,7 @@ export function TaskTablePresenter({
                 tasks.map((task) => {
                   const overdue    = isOverdue(task.due_at, task.status);
                   const isComplete = task.status === "completed";
+                  const { date: dueDate, time: dueTime } = formatAppDateTime(task.due_at);
 
                   return (
                     <TableRow key={task.id} className="cursor-pointer">
@@ -150,7 +140,8 @@ export function TaskTablePresenter({
                           overdue ? "text-[#e02d4f] font-semibold" : "text-muted-foreground"
                         }`}
                       >
-                        {formatDate(task.due_at)}
+                        <p>{dueDate}</p>
+                        {dueTime && <p className="text-xs text-muted-foreground mt-px">{dueTime}</p>}
                       </TableCell>
 
                       <TableCell className="text-center">

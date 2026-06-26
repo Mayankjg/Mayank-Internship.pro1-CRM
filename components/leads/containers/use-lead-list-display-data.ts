@@ -58,10 +58,10 @@ export function useLeadListDisplayData({
   const tabCounts: LeadTabCounts = useMemo(
     () => ({
       All:        apiTabCounts?.all ?? 0,
-      "My Leads": apiTabCounts?.all ?? 0,
       New:        apiTabCounts?.new ?? 0,
       Unassigned: apiTabCounts?.unassigned ?? 0,
       Today:      apiTabCounts?.today ?? 0,
+      Upcoming:   apiTabCounts?.upcoming ?? 0,
       Missed:     apiTabCounts?.missed ?? 0,
       Hot:        apiTabCounts?.hot ?? 0,
       Won:        apiTabCounts?.won ?? 0,

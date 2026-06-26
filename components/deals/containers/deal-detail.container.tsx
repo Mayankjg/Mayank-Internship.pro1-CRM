@@ -219,9 +219,9 @@ export function DealDetailContainer() {
 
   // Priority mapping
   const priority = useMemo<Priority>(() => {
-    const rawPriority = deal?.priority;
-    if (rawPriority === "Hot" || rawPriority === "Warm" || rawPriority === "Cold") {
-      return rawPriority;
+    const rawPriority = deal?.priority?.toLowerCase();
+    if (rawPriority === "hot" || rawPriority === "warm" || rawPriority === "cold") {
+      return (rawPriority.charAt(0).toUpperCase() + rawPriority.slice(1)) as Priority;
     }
     return "Warm";
   }, [deal?.priority]);
@@ -436,7 +436,7 @@ export function DealDetailContainer() {
     try {
       await updateDeal.mutateAsync({
         dealId,
-        payload: { priority: newPriority },
+        payload: { priority: newPriority.toLowerCase() },
       });
     } catch (err) {
       console.error("Failed to update deal priority:", err);

@@ -56,6 +56,7 @@ export function LeadListContainer() {
     isFetching,
     totalPages,
     tabCounts: apiTabCounts,
+    scope: leadListScope,
   } = useLeadListData({ orgId });
 
   const phoneInput  = usePhoneInput("IN");
@@ -237,6 +238,7 @@ export function LeadListContainer() {
     isDeleting: deleteLead.isDeleting,
     teamMembers,
     isAssigning: updateLead.isUpdating,
+    dateMode: leadListScope === "self" ? "assigned" : "created",
     onAddClick: canWriteLeads ? handleAddLeadClick : undefined,
     currentPage,
     totalPages,

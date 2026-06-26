@@ -17,12 +17,12 @@ import type { TeamMember } from "@/components/leads/presenters/lead-assign-dropd
 import type { ReminderData } from "@/types/reminder/reminder.api";
 
 const COLUMN_HEADERS = [
-  { label: "Title",      width: "w-[180px]", align: "text-left" },
-  { label: "Contact",    width: "w-[180px]", align: "text-left" },
   { label: "Remind At",  width: "w-[140px]" },
-  { label: "Status",     width: "w-[110px]" },
-  { label: "Assigned To", width: "w-[140px]", align: "text-center" },
+  { label: "Title",      width: "w-[180px]", align: "text-left" },
   { label: "Description", width: "w-[200px]" },
+  { label: "Contact",    width: "w-[180px]", align: "text-left" },
+  { label: "Assigned To", width: "w-[140px]", align: "text-center" },
+  { label: "Status",     width: "w-[110px]" },
   { label: "Created",    width: "w-[120px]" },
   { label: "Actions",    width: "w-[60px]"  },
 ];
@@ -36,7 +36,7 @@ export interface ReminderTablePresenterProps {
   onDelete?:       (reminder: ReminderData) => void;
   onMarkDone?:     (reminder: ReminderData) => void;
   onReopen?:       (reminder: ReminderData) => void;
-  onAssign?:       (reminderId: string, leadId: string, memberId: string | null) => void;
+  onAssign?:       (reminderId: string, leadId: string | null, memberId: string | null) => void;
   markingDoneId?:  string | null;
   reopeningId?:    string | null;
   deletingId?:     string | null;
@@ -150,14 +150,16 @@ function ReminderTableSkeleton({ showActions }: { showActions: boolean }) {
     <>
       {Array.from({ length: 6 }).map((_, i) => (
         <TableRow key={i}>
-          <TableCell><Skeleton className="h-8 w-36" /></TableCell>
-          <TableCell><Skeleton className="h-8 w-36" /></TableCell>
           <TableCell><Skeleton className="h-8 w-28 mx-auto" /></TableCell>
-          <TableCell><Skeleton className="h-6 w-20 mx-auto" /></TableCell>
-          <TableCell><Skeleton className="h-6 w-24 mx-auto" /></TableCell>
+          <TableCell><Skeleton className="h-8 w-36" /></TableCell>
           <TableCell><Skeleton className="h-6 w-32 mx-auto" /></TableCell>
+          <TableCell><Skeleton className="h-8 w-36" /></TableCell>
+          <TableCell><Skeleton className="h-6 w-24 mx-auto" /></TableCell>
           <TableCell><Skeleton className="h-6 w-20 mx-auto" /></TableCell>
-          <TableCell><Skeleton className="h-8 w-8 mx-auto" /></TableCell>
+          <TableCell><Skeleton className="h-6 w-20 mx-auto" /></TableCell>
+          {showActions && (
+            <TableCell><Skeleton className="h-8 w-8 mx-auto" /></TableCell>
+          )}
         </TableRow>
       ))}
     </>

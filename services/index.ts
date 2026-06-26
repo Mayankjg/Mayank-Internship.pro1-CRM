@@ -11,3 +11,5 @@ export { memberService }   from "./member-service";
 export { reminderService } from "./reminder-service";
 export { taskService } from "./task-service";
 export { notificationService } from "./notification-service";  // ← missing
+export { emailService } from "./email-service";
+

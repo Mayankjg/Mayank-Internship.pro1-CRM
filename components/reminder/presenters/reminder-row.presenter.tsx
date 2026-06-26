@@ -1,5 +1,6 @@
 "use client";
 
+import { formatAppDate, formatAppTime } from "@/lib/utils/date-time";
 import { MoreVertical, CheckCircle, RotateCcw, Pencil, Trash2 } from "lucide-react";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -22,7 +23,7 @@ export interface ReminderRowPresenterProps {
   onDelete?:      (reminder: ReminderData) => void;
   onMarkDone?:    (reminder: ReminderData) => void;
   onReopen?:      (reminder: ReminderData) => void;
-  onAssign?:      (reminderId: string, leadId: string, memberId: string | null) => void;
+  onAssign?:      (reminderId: string, leadId: string | null, memberId: string | null) => void;
   isMarkingDone?: boolean;
   isReopening?:   boolean;
   isDeleting?:    boolean;
@@ -30,15 +31,6 @@ export interface ReminderRowPresenterProps {
   showActions?:   boolean;
 }
 
-function formatDate(iso: string) {
-  const d = new Date(iso);
-  return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
-}
-
-function formatTime(iso: string) {
-  const d = new Date(iso);
-  return d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true });
-}
 
 export function ReminderRowPresenter({
   reminder,
@@ -58,9 +50,10 @@ export function ReminderRowPresenter({
   const isPending   = reminder.status === "pending";
   const isCompleted = reminder.status === "completed";
 
-  const remindDate = formatDate(reminder.remind_at);
-  const remindTime = formatTime(reminder.remind_at);
+  const remindDate = formatAppDate(reminder.remind_at);
+  const remindTime = formatAppTime(reminder.remind_at);
   const isOverdue  = isPending && new Date(reminder.remind_at) < new Date();
+  const relatedName = reminder.contact_name?.trim() || reminder.lead_title?.trim() || reminder.deal_title?.trim() || "-";
 
   // Avatar prep
   const assignedName = reminder.assigned_to_name || "Unassigned";
@@ -75,31 +68,27 @@ export function ReminderRowPresenter({
 
   return (
     <TableRow className={isCompleted ? "opacity-60" : ""}>
-      {/* Title */}
-      <TableCell className="text-left">
-        <p className="text-sm font-semibold text-foreground truncate max-w-45">{reminder.title}</p>
-      </TableCell>
-
-      {/* Lead Title — from lead_title in the reminder response */}
-      <TableCell className="text-left">
-        {reminder.lead_title ? (
-          <p className="text-sm text-muted-foreground truncate max-w-45">{reminder.lead_title}</p>
-        ) : (
-          <span className="text-sm text-muted-foreground">—</span>
-        )}
-      </TableCell>
-
       {/* Remind At */}
       <TableCell className="text-center">
         <p className={`text-sm font-medium ${isOverdue ? "text-red-500" : "text-foreground"}`}>{remindDate}</p>
         <p className="text-xs text-muted-foreground">{remindTime}</p>
       </TableCell>
 
-      {/* Status */}
-      <TableCell className="text-center">
-        <Badge variant={isPending ? (isOverdue ? "red" : "yellow") : "green"}>
-          {isPending ? (isOverdue ? "Overdue" : "Pending") : "Completed"}
-        </Badge>
+      {/* Title */}
+      <TableCell className="text-left">
+        <p className="text-sm font-semibold text-foreground truncate max-w-45">{reminder.title}</p>
+      </TableCell>
+
+      {/* Description */}
+      <TableCell className="text-center max-w-50">
+        <p className="text-sm text-muted-foreground truncate max-w-45 mx-auto">
+          {reminder.description || "-"}
+        </p>
+      </TableCell>
+
+      {/* Related contact, lead, or deal */}
+      <TableCell className="text-left">
+        <p className="text-sm text-muted-foreground truncate max-w-45">{relatedName}</p>
       </TableCell>
 
       {/* Assigned To */}
@@ -124,18 +113,17 @@ export function ReminderRowPresenter({
         )}
       </TableCell>
 
-      {/* Description */}
-      <TableCell className="text-center max-w-50">
-        <p className="text-sm text-muted-foreground truncate max-w-45 mx-auto">
-          {reminder.description || "—"}
-        </p>
+      {/* Status */}
+      <TableCell className="text-center">
+        <Badge variant={isPending ? (isOverdue ? "red" : "yellow") : "green"}>
+          {isPending ? (isOverdue ? "Overdue" : "Pending") : "Completed"}
+        </Badge>
       </TableCell>
 
       {/* Created At */}
       <TableCell className="text-center">
-        <p className="text-sm">{formatDate(reminder.created_at)}</p>
+        <p className="text-sm">{formatAppDate(reminder.created_at)}</p>
       </TableCell>
-
       {/* Actions */}
       {showActions && (
         <TableCell className="text-center w-13" onClick={(e) => e.stopPropagation()}>
@@ -186,6 +174,7 @@ export function ReminderRowPresenter({
             </DropdownMenuContent>
           </DropdownMenu>
         </TableCell>
-      )}    </TableRow>
+      )}
+    </TableRow>
   );
 }

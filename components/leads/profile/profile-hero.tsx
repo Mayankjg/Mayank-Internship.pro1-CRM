@@ -69,7 +69,7 @@ function HeadingSelect({
   const displayValue = options.find((option) => option.value === value)?.label ?? value ?? placeholder;
 
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex flex-col items-start gap-1">
       <span className="text-xs font-semibold text-muted-foreground">{label}:</span>
       {onValueChange ? (
         <Select value={value} onValueChange={onValueChange}>
@@ -127,7 +127,7 @@ export function ProfileHero({
             <span className="text-2xl font-semibold text-primary-dark">{lead.name}</span>
           </div>
           <div className="mt-[3px] text-sm text-muted-foreground">{lead.company}</div>
-          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+          <div className="mt-3 flex flex-wrap items-end gap-x-3 gap-y-2">
             <HeadingSelect
               label="Stage"
               value={stageValue}
@@ -155,7 +155,7 @@ export function ProfileHero({
               tone="purple"
               onValueChange={onAssigneeChange ? (value) => onAssigneeChange(value === "unassigned" ? null : value) : undefined}
             />
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-col items-start gap-1">
               <span className="text-xs font-semibold text-muted-foreground">Tags:</span>
               {onAddTag ? (
                 <Popover open={tagPickerOpen} onOpenChange={setTagPickerOpen}>

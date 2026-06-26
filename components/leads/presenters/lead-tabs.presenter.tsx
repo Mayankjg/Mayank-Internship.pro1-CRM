@@ -9,6 +9,7 @@ export const LEAD_TABS = [
   "New",
   "Unassigned",
   "Today",
+  "Upcoming",
   "Missed",
   "Hot",
   "Won",
@@ -34,6 +35,7 @@ const TAB_COUNT_COLORS: Record<LeadTab, string> = {
   "New": "bg-[#4ade80] text-white",        // Soft green
   "Unassigned": "bg-[#fb923c] text-white", // Soft orange
   "Today": "bg-[#a78bfa] text-white",      // Soft purple
+  "Upcoming": "bg-[#a656a6] text-white",   
   "Missed": "bg-[#f87171] text-white",     // Soft red
   "Hot": "bg-[#ef4444] text-white",        // Soft red (darker)
   "Won": "bg-[#34d399] text-white",        // Soft emerald
@@ -51,7 +53,7 @@ export function LeadTabsPresenter({
     <div className="flex items-center justify-between gap-4 ">
       <div className="flex flex-wrap gap-2 bg-[#f4f6fb] rounded-md">
         {LEAD_TABS.map((tab) => {
-          const count = counts[tab];
+          const count = counts[tab] ?? 0;
           const isActive = activeTab === tab;
           const countColorClass = TAB_COUNT_COLORS[tab];
           

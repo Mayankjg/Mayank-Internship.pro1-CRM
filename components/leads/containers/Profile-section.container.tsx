@@ -14,7 +14,6 @@ import {
   useLeadProducts,
   useLeadTags,
   useUpdateLead,
-  useTransferLead,
   useCreateLeadTask,
   useCreateLeadReminder,
   useCreateLeadNote,
@@ -173,7 +172,6 @@ export function ProfileSectionContainer() {
       }
     : null;
   const updateLead       = useUpdateLead(orgId);
-  const transferLead     = useTransferLead(orgId);
   const updateContact    = useUpdateContact(orgId, lead?.contact_id || '');
   const createTask       = useCreateLeadTask(orgId, leadId);
   const createReminder   = useCreateLeadReminder(orgId, leadId);
@@ -222,31 +220,16 @@ export function ProfileSectionContainer() {
 
   const handleAssigneeChange = async (assigneeId: string | null) => {
     if (!lead) return;
-    const leadTitle = lead.title || "Untitled Lead";
-    try {
-      if (assigneeId) {
-        // transferLead hits POST .../transfer — the backend emits
-        // the real notification to the assignee via WebSocket.
-        await transferLead.mutateAsync({
-          leadId,
-          payload: { assigned_to: assigneeId },
-        });
-        const member = teamMembers.find(m => m.id === assigneeId);
-        toast.success(`Lead "${leadTitle}" assigned to ${member?.name || "assignee"}.`);
-        return;
-      }
 
-      // Unassign
+    try {
       await updateLead.mutateAsync({
         id: leadId,
-        payload: { assigned_to: null },
+        payload: { assigned_to: assigneeId },
       });
-      toast.success(`Lead "${leadTitle}" unassigned.`);
     } catch (error) {
       console.error('Failed to update lead assignee:', error);
     }
   };
-
   // -- Task toggle ───────────────────────────────────────────────────────────────
 
   const toggleTask = async (taskId: string) => {

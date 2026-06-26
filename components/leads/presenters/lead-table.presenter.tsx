@@ -63,6 +63,7 @@ export interface LeadTablePresenterProps {
   isDeleting?: boolean;
   teamMembers?: TeamMember[];
   isAssigning?: boolean;
+  dateMode?: "created" | "assigned";
   onAddClick?: () => void;
   // Pagination props
   currentPage: number;
@@ -101,6 +102,7 @@ export function LeadTablePresenter({
   isDeleting = false,
   teamMembers = [],
   isAssigning = false,
+  dateMode = "created",
   onAddClick,
   currentPage,
   totalPages,
@@ -109,9 +111,11 @@ export function LeadTablePresenter({
   onItemsPerPageChange,
 }: LeadTablePresenterProps) {
   const showActions = Boolean(onTransferLead || onVoidLead || onRestoreLead || onDeleteForever);
-  const visibleColumnHeaders = showActions
+  const dateColumnLabel = dateMode === "assigned" ? "Assigned At" : "Created At";
+  const visibleColumnHeaders = (showActions
     ? COLUMN_HEADERS
-    : COLUMN_HEADERS.filter((item) => item.label !== "Actions");
+    : COLUMN_HEADERS.filter((item) => item.label !== "Actions")
+  ).map((item) => item.label === "Created At" ? { ...item, label: dateColumnLabel } : item);
 
   // Show empty state only when not loading and no search query
   if (!isLoading && leads.length === 0 && !searchQuery) {
@@ -202,6 +206,7 @@ export function LeadTablePresenter({
                   isDeleting={isDeleting}
                   teamMembers={teamMembers}
                   isAssigning={isAssigning}
+                  dateMode={dateMode}
                 />
               ))
             )}

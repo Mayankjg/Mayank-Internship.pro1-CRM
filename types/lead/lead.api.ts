@@ -194,6 +194,7 @@ export interface LeadData {
   assigned_to:      string | null;
   assigned_to_name: string | null;
   title:            string;
+  stage:            string | null;
   status:           LeadStatus;
   priority:         string | null;
   score:            number | null;
@@ -207,6 +208,7 @@ export interface LeadData {
   voided_by:        string | null;
   void_reason:      string | null;
   can_take_back?:   boolean;
+  assigned_at:      string | null;
   created_at:       string;
   updated_at:       string;
 }
@@ -238,6 +240,7 @@ export interface LeadTabCounts {
   new:        number;
   unassigned: number;
   today:      number;
+  upcoming:   number;
   missed:     number;
   hot:        number;
   demo_scheduled: number;

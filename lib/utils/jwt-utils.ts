@@ -8,7 +8,7 @@ export interface TokenPayload {
   sub?: string;
   id?: number | string;
   customer_id?: number;
-  role: 'agent' | 'admin' | 'manager' | 'owner';
+  role: 'sales' | 'admin' | 'manager';
   type: 'subuser' | 'customer';
   iat: number;
   exp: number;

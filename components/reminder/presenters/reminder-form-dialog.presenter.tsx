@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, FileText, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -13,21 +13,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import type { ReminderData } from "@/types/reminder/reminder.api";
 import { DateTimePicker } from "@/components/shared/date-time-picker";
 
-export interface LeadOption {
-  id: string;
-  title: string;
-  contactName?: string;
-}
 
 export interface ReminderFormDialogPresenterProps {
   isOpen:        boolean;
@@ -38,15 +26,11 @@ export interface ReminderFormDialogPresenterProps {
   formDescription: string;
   formRemindDate:  string;
   formRemindTime:  string;
-  formLeadId:      string;
-  // Options
-  leadOptions:     LeadOption[];
   // Handlers
   onTitleChange:       (v: string) => void;
   onDescriptionChange: (v: string) => void;
   onRemindDateChange:  (v: string) => void;
   onRemindTimeChange:  (v: string) => void;
-  onLeadIdChange:      (v: string) => void;
   onSubmit:            () => void;
   isSubmitting?:       boolean;
 }
@@ -59,13 +43,10 @@ export function ReminderFormDialogPresenter({
   formDescription,
   formRemindDate,
   formRemindTime,
-  formLeadId,
-  leadOptions = [],
   onTitleChange,
   onDescriptionChange,
   onRemindDateChange,
   onRemindTimeChange,
-  onLeadIdChange,
   onSubmit,
   isSubmitting = false,
 }: ReminderFormDialogPresenterProps) {
@@ -78,7 +59,7 @@ export function ReminderFormDialogPresenter({
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-white border border-gray-200 p-6 rounded-2xl sm:max-w-md w-full shadow-lg max-h-[90vh]">
+      <DialogContent className="bg-white border border-gray-200 p-6 rounded-2xl sm:max-w-2xl w-full shadow-lg max-h-[90vh]">
         <DialogHeader className="mb-4">
           <DialogTitle className="text-xl font-bold text-gray-900">
             {isEdit ? "Edit Reminder" : "New Reminder"}
@@ -86,79 +67,44 @@ export function ReminderFormDialogPresenter({
           <DialogDescription className="text-gray-500 text-sm">
             {isEdit 
               ? "Update the reminder details below. Click save to store changes." 
-              : "Fill in the details to create a new reminder for your lead."}
+              : "Fill in the details to create a new reminder."}
           </DialogDescription>
         </DialogHeader>
 
         <div className="max-h-[calc(90vh-200px)] overflow-y-auto scrollbar-hide">
           <form onSubmit={handleSubmit} className="flex flex-col gap-4 px-1">
-            {/* Title */}
-            <div className="flex flex-col gap-1.5">
-              <Label 
-                htmlFor="reminder-title" 
-                className="text-xs font-semibold text-gray-500 uppercase tracking-wide"
-              >
-                Reminder Title *
-              </Label>
-              <div className="relative">
-                <Bell className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+            <div className="space-y-4">
+              <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wide">
+                Reminder Details
+              </h3>
+
+              <div className="flex flex-col gap-1.5">
+                <Label
+                  htmlFor="reminder-title"
+                  className="text-xs font-semibold text-gray-500 uppercase tracking-wide"
+                >
+                  Reminder Title *
+                </Label>
                 <Input
                   required
                   id="reminder-title"
                   placeholder="e.g. Follow up with client"
                   value={formTitle}
                   onChange={(e) => onTitleChange(e.target.value)}
-                  className="pl-9 h-9 border-[#e2e6f0] rounded-lg text-sm bg-white"
+                  className="border-gray-200 h-9 rounded-lg focus-visible:ring-1 text-sm bg-white"
                 />
               </div>
             </div>
 
-            {/* Lead ID - Only shown on create */}
-            {!isEdit && (
-              <div className="flex flex-col gap-1.5">
-                <Label 
-                  htmlFor="reminder-lead" 
-                  className="text-xs font-semibold text-gray-500 uppercase tracking-wide"
-                >
-                  Select Lead *
-                </Label>
-                <Select
-                  value={formLeadId}
-                  onValueChange={onLeadIdChange}
-                >
-                  <SelectTrigger className="h-9 border-[#e2e6f0] rounded-lg text-sm bg-white">
-                    <SelectValue placeholder="Choose a lead" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {leadOptions.length === 0 ? (
-                      <div className="px-2 py-3 text-xs text-gray-400 text-center">
-                        No leads available
-                      </div>
-                    ) : (
-                      leadOptions.map((lead) => (
-                        <SelectItem key={lead.id} value={lead.id}>
-                          <div className="flex flex-col">
-                            <span className="font-medium">{lead.title}</span>
-                            {lead.contactName && (
-                              <span className="text-xs text-gray-400">{lead.contactName}</span>
-                            )}
-                          </div>
-                        </SelectItem>
-                      ))
-                    )}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
+            <div className="space-y-4 border-t pt-4">
+              <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wide">
+                Schedule
+              </h3>
 
-            {/* Date & Time Section */}
-            <div className="border-t pt-4 mt-2">
-              <h3 className="text-sm font-semibold text-gray-700 mb-3">Schedule</h3>
-              
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="flex flex-col gap-1.5">
-                  <Label 
-                    htmlFor="reminder-date" 
+                  <Label
+                    htmlFor="reminder-date"
                     className="text-xs font-semibold text-gray-500 uppercase tracking-wide"
                   >
                     Date *
@@ -174,8 +120,8 @@ export function ReminderFormDialogPresenter({
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <Label 
-                    htmlFor="reminder-time" 
+                  <Label
+                    htmlFor="reminder-time"
                     className="text-xs font-semibold text-gray-500 uppercase tracking-wide"
                   >
                     Time *
@@ -191,25 +137,21 @@ export function ReminderFormDialogPresenter({
               </div>
             </div>
 
-            {/* Description */}
-            <div className="flex flex-col gap-1.5">
-              <Label 
-                htmlFor="reminder-description" 
+            <div className="flex flex-col gap-1.5 border-t pt-4">
+              <Label
+                htmlFor="reminder-description"
                 className="text-xs font-semibold text-gray-500 uppercase tracking-wide"
               >
                 Description
               </Label>
-              <div className="relative">
-                <FileText className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-400" />
-                <Textarea
-                  id="reminder-description"
-                  placeholder="e.g. Discuss pricing and contract terms"
-                  value={formDescription}
-                  onChange={(e) => onDescriptionChange(e.target.value)}
-                  className="pl-9 min-h-[80px] border-[#e2e6f0] rounded-lg text-sm bg-white resize-none"
-                  rows={3}
-                />
-              </div>
+              <Textarea
+                id="reminder-description"
+                placeholder="e.g. Discuss pricing and contract terms"
+                value={formDescription}
+                onChange={(e) => onDescriptionChange(e.target.value)}
+                className="min-h-[80px] border-gray-200 rounded-lg focus-visible:ring-1 text-sm bg-white resize-none"
+                rows={3}
+              />
             </div>
 
             <DialogFooter className="mt-4 gap-2 border-t pt-4">
@@ -225,7 +167,7 @@ export function ReminderFormDialogPresenter({
               <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="bg-black hover:bg-zinc-800 text-white rounded-lg h-9 shadow-sm cursor-pointer"
+                className="bg-black hover:bg-zinc-800 text-white rounded-lg h-9 shadow-sm cursor-pointer border-none"
               >
                 {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 {isSubmitting ? (isEdit ? "Updating..." : "Creating...") : "Save Reminder"}
