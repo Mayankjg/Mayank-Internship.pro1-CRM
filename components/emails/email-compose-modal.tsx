@@ -8,12 +8,17 @@ import { Extension } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import UnderlineExtension from "@tiptap/extension-underline";
 import LinkExtension from "@tiptap/extension-link";
+import Paragraph from "@tiptap/extension-paragraph";
 import Placeholder from "@tiptap/extension-placeholder";
 import { TextStyle } from "@tiptap/extension-text-style";
 import Color from "@tiptap/extension-color";
 import Highlight from "@tiptap/extension-highlight";
 import TextAlign from "@tiptap/extension-text-align";
 import ImageExtension from "@tiptap/extension-image";
+import { Table } from "@tiptap/extension-table";
+import { TableRow } from "@tiptap/extension-table-row";
+import { TableHeader } from "@tiptap/extension-table-header";
+import { TableCell } from "@tiptap/extension-table-cell";
 import {
   AlignCenter,
   AlignLeft,
@@ -47,6 +52,7 @@ import { toast } from "sonner";
 import { useSendEmail } from "@/hooks/use-email";
 import { useOrgStore } from "@/stores/org-store";
 import { useAuthStore } from "@/stores/auth-store";
+import { useSignatureStore } from "@/stores/signature-store";
 import { Button } from "@/components/ui/button";
 import { Toggle } from "@/components/ui/toggle";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -162,6 +168,96 @@ const EmailImageExtension = ImageExtension.extend({
   },
 });
 
+const SignatureTable = Table.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      style: {
+        default: null,
+        parseHTML: (element: HTMLElement) => element.getAttribute("style"),
+        renderHTML: (attributes) => (attributes.style ? { style: attributes.style } : {}),
+      },
+      cellpadding: {
+        default: null,
+        parseHTML: (element: HTMLElement) => element.getAttribute("cellpadding"),
+        renderHTML: (attributes) => (attributes.cellpadding ? { cellpadding: attributes.cellpadding } : {}),
+      },
+      cellspacing: {
+        default: null,
+        parseHTML: (element: HTMLElement) => element.getAttribute("cellspacing"),
+        renderHTML: (attributes) => (attributes.cellspacing ? { cellspacing: attributes.cellspacing } : {}),
+      },
+      border: {
+        default: null,
+        parseHTML: (element: HTMLElement) => element.getAttribute("border"),
+        renderHTML: (attributes) => (attributes.border ? { border: attributes.border } : {}),
+      },
+      role: {
+        default: null,
+        parseHTML: (element: HTMLElement) => element.getAttribute("role"),
+        renderHTML: (attributes) => (attributes.role ? { role: attributes.role } : {}),
+      },
+    };
+  },
+});
+
+const SignatureTableRow = TableRow.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      style: {
+        default: null,
+        parseHTML: (element: HTMLElement) => element.getAttribute("style"),
+        renderHTML: (attributes) => (attributes.style ? { style: attributes.style } : {}),
+      },
+    };
+  },
+});
+
+const SignatureTableCell = TableCell.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      style: {
+        default: null,
+        parseHTML: (element: HTMLElement) => element.getAttribute("style"),
+        renderHTML: (attributes) => (attributes.style ? { style: attributes.style } : {}),
+      },
+      valign: {
+        default: null,
+        parseHTML: (element: HTMLElement) => element.getAttribute("valign"),
+        renderHTML: (attributes) => (attributes.valign ? { valign: attributes.valign } : {}),
+      },
+    };
+  },
+});
+
+const SignatureParagraph = Paragraph.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      style: {
+        default: null,
+        parseHTML: (element: HTMLElement) => element.getAttribute("style"),
+        renderHTML: (attributes) => (attributes.style ? { style: attributes.style } : {}),
+      },
+    };
+  },
+});
+
+const SignatureLink = LinkExtension.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      style: {
+        default: null,
+        parseHTML: (element: HTMLElement) => element.getAttribute("style"),
+        renderHTML: (attributes) => (attributes.style ? { style: attributes.style } : {}),
+      },
+    };
+  },
+});
+
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 function getImageMargin(align: TextAlignValue): string {
@@ -241,6 +337,7 @@ function setEditorFontSize(editor: Editor, fontSize: FontSizeValue) {
 export function EmailComposeModal({ isOpen, onClose, defaultTo = "" }: EmailComposeModalProps) {
   const activeOrg = useOrgStore((s) => s.activeOrg);
   const user = useAuthStore((s) => s.user);
+  const savedSignatureHtml = useSignatureStore((s) => s.savedSignatureHtml);
   const orgId = activeOrg?.id || "";
 
   const [isMinimized, setIsMinimized] = useState(false);
@@ -267,9 +364,12 @@ export function EmailComposeModal({ isOpen, onClose, defaultTo = "" }: EmailComp
 
   const editor = useEditor({
     extensions: [
-      StarterKit,
+      StarterKit.configure({
+        paragraph: false, // Disable default paragraph to use our extended one
+      }),
+      SignatureParagraph,
       UnderlineExtension,
-      LinkExtension.configure({ openOnClick: false }),
+      SignatureLink.configure({ openOnClick: false }),
       Placeholder.configure({ placeholder: "Write your email message here..." }),
       TextStyle,
       Color,
@@ -277,6 +377,10 @@ export function EmailComposeModal({ isOpen, onClose, defaultTo = "" }: EmailComp
       FontSizeExtension,
       TextAlign.configure({ types: ["paragraph", "heading"] }),
       EmailImageExtension.configure({ inline: false, allowBase64: true }),
+      SignatureTable.configure({ resizable: false }),
+      SignatureTableRow,
+      TableHeader,
+      SignatureTableCell,
     ],
     immediatelyRender: false,
     editorProps: {
@@ -377,9 +481,23 @@ export function EmailComposeModal({ isOpen, onClose, defaultTo = "" }: EmailComp
   };
 
   const insertSignature = () => {
-    const sig = buildPlainTextSignature({ name: user?.name, email: user?.email, organizationName: activeOrg?.name });
-    if (!sig) { toast.error("No signature details found."); return; }
-    editor?.chain().focus().insertContent(plainTextToHtml(sig)).run();
+    if (!editor) return;
+    
+    // Always insert at the very end of the document
+    const endPos = editor.state.doc.content.size;
+    // Capture the user's current cursor position so it doesn't jump to the bottom
+    const currentPos = editor.state.selection.from;
+    
+    const htmlToInsert = savedSignatureHtml || buildPlainTextSignature({ name: user?.name, email: user?.email, organizationName: activeOrg?.name });
+    if (!htmlToInsert) { toast.error("No signature details found."); return; }
+    
+    const finalHtml = savedSignatureHtml ? htmlToInsert : plainTextToHtml(htmlToInsert as string);
+    
+    editor.chain()
+      .insertContentAt(endPos, `<p></p><p></p>${finalHtml}`)
+      .setTextSelection(currentPos)
+      .focus()
+      .run();
   };
 
   if (!isOpen) return null;
@@ -450,6 +568,19 @@ export function EmailComposeModal({ isOpen, onClose, defaultTo = "" }: EmailComp
             </ComposeLine>
 
             <div className="flex flex-1 flex-col pt-3">
+              <style>{`
+                .email-rich-editor .ProseMirror table p {
+                  margin: 0 !important;
+                  padding: 0 !important;
+                  line-height: inherit;
+                }
+                .email-rich-editor .ProseMirror table {
+                  width: auto !important;
+                }
+                .email-rich-editor .ProseMirror td {
+                  border: none;
+                }
+              `}</style>
               <div
                 className="email-rich-editor min-h-[180px] flex-1 border-0 px-0 shadow-none [&_.ProseMirror]:[font-weight:400] [&_.ProseMirror]:text-slate-950 [&_.ProseMirror_b]:[font-weight:900] [&_.ProseMirror_strong]:[font-weight:900] [&_.ProseMirror_p]:my-2 [&_.ProseMirror_ul]:my-2 [&_.ProseMirror_ul]:ml-5 [&_.ProseMirror_ul]:list-disc [&_.ProseMirror_ol]:my-2 [&_.ProseMirror_ol]:ml-5 [&_.ProseMirror_ol]:list-decimal [&_.ProseMirror_a]:text-blue-600 [&_.ProseMirror_a]:underline [&_.ProseMirror.is-editor-empty:first-child::before]:pointer-events-none [&_.ProseMirror.is-editor-empty:first-child::before]:float-left [&_.ProseMirror.is-editor-empty:first-child::before]:h-0 [&_.ProseMirror.is-editor-empty:first-child::before]:text-slate-400 [&_.ProseMirror.is-editor-empty:first-child::before]:content-[attr(data-placeholder)]"
                 aria-invalid={Boolean(errors.body)}

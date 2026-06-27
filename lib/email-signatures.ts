@@ -181,16 +181,14 @@ function renderSocialLinks(values: SignatureFormValues): string {
 
   if (links.length === 0) return "";
 
-  return `<tr><td style="padding-top:8px;">
-    <table cellpadding="0" cellspacing="0" border="0" role="presentation"><tr>
-      ${links
-        .map(
-          (link) =>
-            `<td style="padding-right:6px;"><a href="${link.url}" aria-label="${link.label}" style="display:inline-block;width:22px;height:22px;border-radius:11px;background:${escapeAttr(values.secondaryColor)};color:#ffffff;font-family:Arial,sans-serif;font-size:10px;font-weight:bold;line-height:22px;text-align:center;text-decoration:none;">${link.text}</a></td>`
-        )
-        .join("")}
-    </tr></table>
-  </td></tr>`;
+  return `<div style="padding-top:8px;">
+    ${links
+      .map(
+        (link) =>
+          `<a href="${link.url}" aria-label="${link.label}" style="display:inline-block;width:22px;height:22px;border-radius:11px;background:${escapeAttr(values.secondaryColor)};color:#ffffff;font-family:Arial,sans-serif;font-size:10px;font-weight:bold;line-height:22px;text-align:center;text-decoration:none;margin-right:6px;">${link.text}</a>`
+      )
+      .join("")}
+  </div>`;
 }
 
 function renderCtas(template: SignatureTemplate, values: SignatureFormValues): string {
@@ -211,11 +209,11 @@ function renderCtas(template: SignatureTemplate, values: SignatureFormValues): s
 
   if (links.length === 0) return "";
 
-  return `<tr><td style="padding-top:10px;">
+  return `<div style="padding-top:10px;">
     ${links
       .map((link) => `<a href="${link.url}" style="${link.button ? buttonStyle : textLinkStyle}">${link.label}</a>`)
       .join(`<span style="font-family:Arial,sans-serif;font-size:12px;color:#98a2b3;">&nbsp;|&nbsp;</span>`)}
-  </td></tr>`;
+  </div>`;
 }
 
 export function generateSignatureHtml(template: SignatureTemplate, values: SignatureFormValues): string {
@@ -231,24 +229,24 @@ export function generateSignatureHtml(template: SignatureTemplate, values: Signa
       ? `<tr><td colspan="2" style="padding-top:8px;font-family:Arial,sans-serif;font-size:11px;color:#888888;">Powered by <a href="https://www.foodchow.com" style="color:#ff6b00;font-weight:bold;text-decoration:none;">FoodChow</a></td></tr>`
       : "";
 
-  return `<table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt;">
+  const html = `<table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt;">
   ${topBorder}
   <tr>
     <td valign="top" style="padding:12px 14px 12px 0;border-right:3px solid ${dividerColor};">${renderLogo(values)}</td>
     <td valign="top" style="padding:10px 0 10px 14px;">
-      <table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse:collapse;">
-        <tr><td style="font-family:Arial,Calibri,sans-serif;font-size:16px;line-height:20px;font-weight:bold;color:#1f2937;">${tokenMap["{EmployeeName}"]}</td></tr>
-        <tr><td style="padding-top:2px;font-family:Arial,Calibri,sans-serif;font-size:13px;line-height:18px;color:${secondary};">${tokenMap["{JobTitle}"]} | ${tokenMap["{RestaurantName}"]}</td></tr>
-        <tr><td style="padding-top:8px;font-family:Arial,Calibri,sans-serif;font-size:12px;line-height:18px;color:#475467;">
-          ${phoneHref ? `<a href="${phoneHref}" style="color:#475467;text-decoration:none;">${tokenMap["{Phone}"]}</a>` : tokenMap["{Phone}"]}
-          <span style="color:#98a2b3;">&nbsp;|&nbsp;</span>
-          ${emailHref ? `<a href="${emailHref}" style="color:#475467;text-decoration:none;">${tokenMap["{Email}"]}</a>` : tokenMap["{Email}"]}
-        </td></tr>
-        ${renderCtas(template, values)}
-        ${renderSocialLinks(values)}
-      </table>
+      <div style="font-family:Arial,Calibri,sans-serif;font-size:16px;line-height:20px;font-weight:bold;color:#1f2937;">${tokenMap["{EmployeeName}"]}</div>
+      <div style="padding-top:2px;font-family:Arial,Calibri,sans-serif;font-size:13px;line-height:18px;color:${secondary};">${tokenMap["{JobTitle}"]} | ${tokenMap["{RestaurantName}"]}</div>
+      <div style="padding-top:8px;font-family:Arial,Calibri,sans-serif;font-size:12px;line-height:18px;color:#475467;">
+        ${phoneHref ? `<a href="${phoneHref}" style="color:#475467;text-decoration:none;">${tokenMap["{Phone}"]}</a>` : tokenMap["{Phone}"]}
+        <span style="color:#98a2b3;">&nbsp;|&nbsp;</span>
+        ${emailHref ? `<a href="${emailHref}" style="color:#475467;text-decoration:none;">${tokenMap["{Email}"]}</a>` : tokenMap["{Email}"]}
+      </div>
+      ${renderCtas(template, values)}
+      ${renderSocialLinks(values)}
     </td>
   </tr>
   ${watermark}
 </table>`;
+
+  return html.replace(/>\s+</g, '><');
 }

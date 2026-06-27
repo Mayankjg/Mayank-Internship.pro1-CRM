@@ -58,6 +58,7 @@ interface DealDetailPresenterProps {
   onAssigneeChange?: (memberId: string | null) => void;
   onStageChange?: (stage: DealStage) => void;
   onSourceChange?: (source: string) => void;
+  onQuickAction?: (label: string) => void;
   onBack?: () => void;
   onContactSave?: (data: ContactFormData) => Promise<void>;
   onSaveDeal?: () => Promise<void>;
@@ -91,7 +92,7 @@ interface DealDetailPresenterProps {
   initFormForEdit: () => void;
 }
 
-const TABS: ActiveTab[] = ["Overview", "Notes", "Reminders", "Tasks", "Activity Log"];
+const TABS: ActiveTab[] = ["Overview", "Notes", "Reminders", "Tasks", "Activity Log", "Onboarding"];
 
 
 
@@ -120,6 +121,7 @@ export function DealDetailPresenter({
   onAssigneeChange,
   onStageChange,
   onSourceChange,
+  onQuickAction,
   onBack,
   onContactSave,
   onSaveDeal,
@@ -313,35 +315,45 @@ export function DealDetailPresenter({
       )}
 
       {/* ─── Layout Container ─────────────────────────────────────────────── */}
-      <div style={{ transform: "scale(0.95)", transformOrigin: "top left", width: "105.26%", fontWeight: 500 }}>
-        <div className="flex-1 overflow-auto p-1">
-          <button
-            type="button"
-            onClick={onBack}
-            className="mb-3 flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M19 12H5M12 5l-7 7 7 7"/>
-            </svg>
-            Back to Deals
-          </button>
+      <div className="flex-1 overflow-auto p-1 font-medium">
+        <button
+          type="button"
+          onClick={onBack}
+          className="mb-[18px] flex items-center gap-[8px] text-[13.5px] font-semibold text-[#71727F] transition-colors hover:text-[#1A1B25]"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" className="size-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M15 18l-6-6 6-6"/>
+          </svg>
+          Back to Deals
+        </button>
 
-          {/* Hero Header */}
-          <ProfileHero
-            lead={leadInfo}
-            teamMembers={teamMembers}
-            onStageChange={onStageChange}
-            onPriorityChange={onPriorityChange}
-            onWebsiteClick={onContactSave ? () => setEditContactOpen(true) : undefined}
-            onSourceChange={onSourceChange}
-            onAssigneeChange={onAssigneeChange}
-            onAddTag={onAddTag}
+        {/* Hero Header */}
+        <ProfileHero
+          lead={leadInfo}
+          teamMembers={teamMembers}
+          onStageChange={onStageChange}
+          onPriorityChange={onPriorityChange}
+          onWebsiteClick={onContactSave ? () => setEditContactOpen(true) : undefined}
+          onSourceChange={onSourceChange}
+          onAssigneeChange={onAssigneeChange}
+          onAddTag={onAddTag}
+        />
+
+        {/* Stat cards row spanning full-width */}
+        <div className="mb-[18px]">
+          <ProfileKpiBar
+            lastContacted={leadInfo.lastContacted}
+            nextFollowUp={leadInfo.nextFollowUp}
+            engagement={leadInfo.engagement}
+            activity={leadInfo.activity}
           />
+        </div>
 
-          {/* Three Column Grid layout */}
-          <div className="grid grid-cols-1 gap-3 xl:grid-cols-[minmax(220px,0.8fr)_minmax(420px,1.7fr)_minmax(220px,0.8fr)]">
-            
-            {/* Left Column */}
+        {/* Three Column Grid layout */}
+        <div className="grid grid-cols-1 xl:grid-cols-4 gap-[18px] items-start">
+          
+          {/* Left Column */}
+          <div className="xl:col-span-1 min-w-0">
             <ProfileLeftColumn
               lead={leadInfo}
               onEditContact={onContactSave ? () => setEditContactOpen(true) : undefined}
@@ -367,34 +379,30 @@ export function DealDetailPresenter({
               setChangePipelineOpen={setChangePipelineOpen}
               onStageSelect={onStageChange ? (stage) => onStageChange(stage as DealStage) : undefined}
             />
+          </div>
 
-            {/* Middle Column */}
-            <div className="flex min-w-0 flex-col gap-3">
-              <ProfileKpiBar
-                lastContacted={leadInfo.lastContacted}
-                nextFollowUp={leadInfo.nextFollowUp}
-                engagement={leadInfo.engagement}
-                activity={leadInfo.activity}
-              />
-              <ProfileTabsPanel
-                tabs={TABS}
-                activeTab={activeTab}
-                localTasks={tasks}
-                timeline={timeline}
-                notes={notes}
-                newNote={newNoteText}
-                reminders={reminders}
-                onTabChange={setActiveTab}
-                onToggleTask={onToggleTask}
-                onAddTask={onAddTask ? () => setAddTaskOpen(true) : undefined}
-                onNewNoteChange={setNewNoteText}
-                onAddNote={onAddNote ? handleAddLocalNote : undefined}
-                onToggleReminder={onToggleReminder}
-                onAddReminder={onAddReminder ? handleOpenAddReminder : undefined}
-              />
-            </div>
+          {/* Middle Column */}
+          <div className="xl:col-span-2 flex min-w-0 flex-col gap-[18px]">
+            <ProfileTabsPanel
+              tabs={TABS}
+              activeTab={activeTab}
+              localTasks={tasks}
+              timeline={timeline}
+              notes={notes}
+              newNote={newNoteText}
+              reminders={reminders}
+              onTabChange={setActiveTab}
+              onToggleTask={onToggleTask}
+              onAddTask={onAddTask}
+              onNewNoteChange={setNewNoteText}
+              onAddNote={onAddNote ? handleAddLocalNote : undefined}
+              onToggleReminder={onToggleReminder}
+              onAddReminder={onAddReminder ? handleOpenAddReminder : undefined}
+            />
+          </div>
 
-            {/* Right Column */}
+          {/* Right Column */}
+          <div className="xl:col-span-1 min-w-0">
             <ProfileRightColumn
               lead={leadInfo}
               priority={priority}
@@ -409,12 +417,12 @@ export function DealDetailPresenter({
               onAddNote={onAddNote ? handleQuickActionAddNote : undefined}
               onAddReminder={onAddReminder ? handleOpenAddReminder : undefined}
               onChangePipeline={onStageChange ? () => setChangePipelineOpen(true) : undefined}
+              onQuickAction={onQuickAction}
             />
-
           </div>
+
         </div>
       </div>
     </>
   );
 }
-

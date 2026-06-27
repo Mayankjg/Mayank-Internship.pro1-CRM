@@ -44,6 +44,7 @@ import {
 } from "@/lib/email-signatures";
 import { cn } from "@/lib/utils";
 import { useOrgStore } from "@/stores/org-store";
+import { useSignatureStore } from "@/stores/signature-store";
 
 const DEFAULT_VALUES: SignatureFormValues = {
   tenantType: "restaurant",
@@ -133,10 +134,13 @@ export function EmailSignatureManager() {
     toast.success("Signature text copied.");
   };
 
+  const setSavedSignatureHtml = useSignatureStore((state) => state.setSavedSignatureHtml);
+
   const handleSave = () => {
     const nextName = `${allowedSelectedTemplate.name} ${savedNames.length + 1}`;
     setSavedNames((current) => [nextName, ...current]);
-    toast.success("Signature saved locally for this MVP preview.");
+    setSavedSignatureHtml(signatureHtml);
+    toast.success("Signature saved and set as default!");
   };
 
   return (

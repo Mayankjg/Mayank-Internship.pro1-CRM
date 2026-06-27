@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, Check, GitBranch, Plus, ArrowRight, Package, Pencil, Tag } from "lucide-react";
+import { Bell, Check, GitBranch, Plus, ArrowRight, Package, Pencil, Tag, Clock } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -58,27 +58,26 @@ export function ProfileRightColumn({
   const quickActions = QUICK_ACTIONS.filter((action) => action.enabled(actionHandlers));
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-[18px]">
       <ProfileCard title="Priority">
         {onPriorityChange ? (
-          <div className="flex gap-[5px]">
+          <div className="flex gap-[8px]">
             {PRIORITIES.map((level) => (
               <Button
                 className={cn(
-                  "h-auto flex-1 rounded-[8px] px-1 py-[7px] text-xs-plus shadow-none",
+                  "h-9 flex-1 rounded-[10px] px-1 text-[14px] font-bold shadow-none border transition-all",
                   priority === level
                     ? level === "Cold"
-                      ? "border-primary/20 bg-primary/10 font-semibold text-primary"
+                      ? "bg-[#EAF3FF] text-[#2F7FF0] border-[#D2E6FF] hover:bg-[#EAF3FF] active:bg-[#EAF3FF]"
                       : level === "Warm"
-                        ? "border-amber-200 bg-amber-50 font-semibold text-amber-800"
-                        : "border-red-200 bg-red-50 font-semibold text-red-800"
-                    : "border-border bg-transparent text-muted-foreground hover:bg-muted",
+                        ? "bg-[#FFF3E9] text-[#E07B3A] border-[#FFE0C7] hover:bg-[#FFF3E9] active:bg-[#FFF3E9]"
+                        : "bg-[#FFEEF1] text-[#F43F5E] border-[#FFD2DB] hover:bg-[#FFEEF1] active:bg-[#FFEEF1]"
+                    : "bg-[#F4F4F8] text-[#8A8B96] border-transparent hover:bg-[#F4F4F8]/70 hover:text-[#1A1B25] active:bg-[#F4F4F8]",
                 )}
                 key={level}
                 onClick={() => onPriorityChange(level)}
                 size="sm"
                 type="button"
-                variant="input-outline"
               >
                 {level}
               </Button>
@@ -87,14 +86,13 @@ export function ProfileRightColumn({
         ) : (
           <Badge
             className={cn(
-              "rounded-[8px] px-3 py-1 text-xs-plus",
+              "rounded-[10px] px-3 py-1 text-sm border",
               priority === "Cold"
-                ? "border-primary/20 bg-primary/10 text-primary"
+                ? "bg-[#EAF3FF] text-[#2F7FF0] border-[#D2E6FF] font-bold"
                 : priority === "Warm"
-                  ? "border-amber-200 bg-amber-50 text-amber-800"
-                  : "border-red-200 bg-red-50 text-red-800",
+                  ? "bg-[#FFF3E9] text-[#E07B3A] border-[#FFE0C7] font-bold"
+                  : "bg-[#FFEEF1] text-[#F43F5E] border-[#FFD2DB] font-bold",
             )}
-            variant="outline"
           >
             {priority}
           </Badge>
@@ -104,88 +102,86 @@ export function ProfileRightColumn({
       {(quickActions.length > 0 || onChangePipeline) && (
         <ProfileCard title="Quick actions">
           {quickActions.length > 0 && (
-            <div className="mb-[5px] grid grid-cols-2 gap-[5px]">
-              {quickActions.map(({ icon: Icon, label }) => (
-                <Button
-                  className="justify-start"
-                  key={label}
-                  onClick={() => {
-                    if (label === "Add Tag") onAddTag?.();
-                    else if (label === "Add Product") onAddProduct?.();
-                    else if (label === "Add Note") onAddNote?.();
-                    else if (label === "Add Task") onAddTask?.();
-                    else if (label === "Reminder") onAddReminder?.();
-                    else onQuickAction?.(label);
-                  }}
-                  size="sm"
-                  type="button"
-                  variant="input-outline"
-                >
-                  <Icon className="size-3.5" />
-                  {label}
-                </Button>
-              ))}
+            <div className="grid grid-cols-2 gap-[8px]">
+              {quickActions.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Button
+                    className="border border-[#EFEFF4] bg-white rounded-[10px] p-[8px_14px] text-[14.5px] font-bold text-[#43444F] hover:bg-[#FAFAFE] hover:border-[#CFCFEF] active:bg-white active:border-[#EFEFF4] transition-all justify-start gap-2 h-[40px] shadow-none"
+                    key={item.label}
+                    onClick={() => {
+                      if (item.label === "Add Tag") onAddTag?.();
+                      else if (item.label === "Add Product") onAddProduct?.();
+                      else if (item.label === "Add Note") onAddNote?.();
+                      else if (item.label === "Add Task") onAddTask?.();
+                      else if (item.label === "Reminder") onAddReminder?.();
+                      else onQuickAction?.(item.label);
+                    }}
+                    size="sm"
+                    type="button"
+                  >
+                    <Icon className="size-[17px] text-[#5B57E0] shrink-0" />
+                    {item.label}
+                  </Button>
+                );
+              })}
             </div>
           )}
           {onChangePipeline && (
             <Button
-              className="mt-1 h-auto w-full rounded-[8px] py-[7px] text-2xs-plus"
+              className="mt-2.5 h-[40px] w-full rounded-[10px] border border-[#EFEFF4] bg-white text-[14.5px] font-bold text-[#43444F] hover:bg-[#FAFAFE] hover:border-[#CFCFEF] active:bg-white active:border-[#EFEFF4] transition-all shadow-none gap-2"
               onClick={onChangePipeline}
               size="sm"
               type="button"
-              variant="input-outline"
             >
-              <GitBranch className="size-3.5 text-primary" />
+              <GitBranch className="size-[17px] text-[#5B57E0] shrink-0" />
               Change Pipeline / Edit Deal
             </Button>
           )}
         </ProfileCard>
       )}
 
-      <ProfileCard title="Upcoming reminder">
+      <ProfileCard title="Next reminder" action={onAddReminder ? "+ Add" : undefined} onAction={onAddReminder}>
         {!nextReminder ? (
           <div className="flex flex-col items-center justify-center py-4 text-center gap-2">
             <div className="flex size-9 items-center justify-center rounded-full bg-green-50 text-green-500">
               <Check className="size-4" />
             </div>
             <p className="text-xs text-muted-foreground">All reminders done!</p>
-            {onAddReminder && (
-              <Button size="sm" variant="input-outline" className="h-7 text-xs px-3 mt-1" type="button" onClick={onAddReminder}>
-                <Plus className="size-3 mr-1" /> Add Reminder
-              </Button>
-            )}
           </div>
         ) : (
           (() => {
             const isOverdue = nextReminder.status === "overdue";
             return (
-              <div className={cn("rounded-[10px] border p-[12px_14px]", isOverdue ? "border-red-200 bg-red-50" : "border-amber-200 bg-amber-50")}>
-                <div className={cn("flex items-center gap-[6px] text-xs-plus font-semibold", isOverdue ? "text-red-800" : "text-amber-800")}>
-                  <Bell className="size-4" />
-                  {nextReminder.title}
-                </div>
-                <div className={cn("mt-[3px] text-2xs-plus font-medium", isOverdue ? "text-red-500" : "text-amber-500")}>
-                  {nextReminder.dueDate} at {nextReminder.dueTime}
-                </div>
-                <div className={cn("mt-[2px] text-2xs-plus", isOverdue ? "text-red-800" : "text-amber-800")}>
-                  {nextReminder.description}
+              <div className="flex flex-col gap-2">
+                <div className={cn("flex items-center gap-3 rounded-[12px] border p-[14px_16px] transition-all", isOverdue ? "border-[#FCA5A5] bg-[#FFF5F5]" : "border-[#EFEFF4] bg-[#FAFAFE]")}>
+                  <div className={cn("w-[38px] h-[38px] rounded-[10px] bg-white flex items-center justify-center shrink-0 border shadow-[0_2px_4px_rgba(224,123,58,0.04)]", isOverdue ? "border-[#FFD6DB]" : "border-[#EFEFF4]")}>
+                    <Clock className={cn("size-[18px]", isOverdue ? "text-[#F43F5E]" : "text-[#E07B3A]")} />
+                  </div>
+                  <div className="flex-1 min-w-0 flex flex-col gap-[3px]">
+                    <span className={cn("text-[15.5px] font-extrabold truncate", isOverdue ? "text-[#F43F5E]" : "text-[#1A1B25]")}>
+                      {nextReminder.title}
+                    </span>
+                    <span className="text-[12.5px] font-medium text-[#9A9BA6]">
+                      {nextReminder.dueDate} · {nextReminder.dueTime}
+                    </span>
+                  </div>
                 </div>
                 {(onAddReminder || onToggleReminder) && (
-                  <div className="mt-[10px] flex gap-[6px]">
+                  <div className="flex gap-2">
                     {onAddReminder && (
                       <Button
-                        className={cn("h-auto rounded-[8px] px-[10px] py-1 text-xs-minus", isOverdue ? "border-red-200" : "border-amber-200")}
+                        className="h-8 text-[12.5px] font-bold px-3 bg-white border border-[#E2E3EC] text-[#43444F] hover:bg-[#FAFAFE] hover:border-[#CFCFEF] active:bg-white active:border-[#E2E3EC] rounded-[8px] transition-all shadow-none"
                         onClick={onAddReminder}
                         size="sm"
                         type="button"
-                        variant="input-outline"
                       >
                         Edit
                       </Button>
                     )}
                     {onToggleReminder && (
                       <Button
-                        className={cn("h-auto rounded-[8px] px-[10px] py-1 text-xs-minus shadow-none", isOverdue ? "border-red-200 bg-red-200 text-red-800 hover:bg-red-300" : "border-amber-200 bg-amber-200 text-amber-800 hover:bg-amber-300")}
+                        className={cn("h-8 text-[12.5px] font-bold px-3 rounded-[8px] transition-all border-none shadow-none", isOverdue ? "bg-[#FFEEF1] text-[#F43F5E] hover:bg-[#FFD6DB] active:bg-[#FFEEF1]" : "bg-[#FFF1E8] text-[#E07B3A] hover:bg-[#FFE3D1] active:bg-[#FFF1E8]")}
                         onClick={() => onToggleReminder(nextReminder.id)}
                         size="sm"
                         type="button"
@@ -201,55 +197,63 @@ export function ProfileRightColumn({
         )}
       </ProfileCard>
 
-      <ProfileCard title="Tasks" action={onAddTask ? "+ Add Task" : undefined} onAction={onAddTask}>
+      <ProfileCard
+        title={
+          <>
+            Open tasks
+            <span className="px-2 py-[2px] rounded-[7px] text-[12.5px] font-bold ml-1.5 bg-[#F0EFFE] text-[#5B57E0]">
+              {localTasks.filter((t) => !t.done).length}
+            </span>
+          </>
+        }
+        action={onAddTask ? "+ Add" : undefined}
+        onAction={onAddTask}
+      >
         {localTasks.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-4 text-center gap-2">
             <div className="flex size-9 items-center justify-center rounded-full bg-green-50 text-green-500">
               <Check className="size-4" />
             </div>
             <p className="text-xs text-muted-foreground">All tasks done!</p>
-            {onAddTask && (
-              <Button size="sm" variant="input-outline" className="h-7 text-xs px-3 mt-1" type="button" onClick={onAddTask}>
-                <Plus className="size-3 mr-1" /> Add Task
-              </Button>
-            )}
           </div>
         ) : (
-          localTasks.map((task) => {
-            const content = (
-              <>
-                <div className={cn("flex size-[14px] shrink-0 items-center justify-center rounded-[4px] border-2 bg-card transition-all", task.done ? "border-green-500 bg-green-500" : "border-border")}>
-                  {task.done ? <Check className="size-2.5 text-white" /> : null}
-                </div>
-                <span className={cn("flex-1 text-xs-plus text-left", task.done ? "text-muted-foreground/50 line-through" : "text-foreground")}>
-                  {task.name}
-                </span>
-                <Badge className="text-xs" variant="ghost">
-                  {task.due.split(" ")[0]} {task.due.split(" ")[1] ?? ""}
-                </Badge>
-              </>
-            );
+          <div className="flex flex-col gap-[12px] py-1">
+            {localTasks.map((task) => {
+              const content = (
+                <>
+                  <div className={cn("flex size-[20px] shrink-0 items-center justify-center rounded-[5px] border-2 transition-all", task.done ? "border-[#16A36A] bg-[#16A36A]" : "border-[#D1D2DF] bg-white")}>
+                    {task.done ? <Check className="size-3 text-white stroke-[3.5px]" /> : null}
+                  </div>
+                  <span className={cn("flex-1 text-[14.5px] font-semibold text-left transition-all", task.done ? "text-[#A9AAB4] line-through" : "text-[#1A1B25]")}>
+                    {task.name}
+                  </span>
+                  {task.due && (
+                    <span className="text-[11.5px] font-semibold uppercase tracking-wider text-[#A9AAB4] bg-[#F4F4F8] px-1.5 py-0.5 rounded-[4px] shrink-0">
+                      {task.due.split(" ")[0]}
+                    </span>
+                  )}
+                </>
+              );
 
-            return onToggleTask ? (
-              <Button
-                className="h-auto w-full justify-start gap-[10px] rounded-none border-b border-border px-0 py-[7px] text-left shadow-none last:border-b-0 last:pb-0"
-                key={task.id}
-                onClick={() => onToggleTask(task.id)}
-                size="sm"
-                type="button"
-                variant="ghost"
-              >
-                {content}
-              </Button>
-            ) : (
-              <div
-                className="flex w-full items-center gap-[10px] border-b border-border py-[7px] text-left last:border-b-0 last:pb-0"
-                key={task.id}
-              >
-                {content}
-              </div>
-            );
-          })
+              return onToggleTask ? (
+                <button
+                  className="flex w-full items-center gap-[11px] text-left outline-none"
+                  key={task.id}
+                  onClick={() => onToggleTask(task.id)}
+                  type="button"
+                >
+                  {content}
+                </button>
+              ) : (
+                <div
+                  className="flex w-full items-center gap-[11px] text-left"
+                  key={task.id}
+                >
+                  {content}
+                </div>
+              );
+            })}
+          </div>
         )}
       </ProfileCard>
     </div>

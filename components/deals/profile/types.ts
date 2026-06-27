@@ -1,7 +1,7 @@
 // ─── Core domain types for Deals Profile ────────────────────────────────────────
 
 export type Priority = 'Cold' | 'Warm' | 'Hot';
-export type ActiveTab = 'Overview' | 'Notes' | 'Reminders' | 'Tasks' | 'Activity Log';
+export type ActiveTab = 'Overview' | 'Notes' | 'Reminders' | 'Tasks' | 'Activity Log' | 'Onboarding';
 
 export interface Task {
   id:   string;
@@ -31,6 +31,7 @@ export interface DealInfo {
   initials:      string;
   company:       string;
   status:        string;
+  dealStatus?:   string;
   priority:      Priority;
   source:        string;
   pipeline:      string;
@@ -52,12 +53,14 @@ export interface DealInfo {
   estClose:      string;
   probability:   number;
   tags:          { id: string; name: string; color: string }[];
-  products:      { id: string; name: string; icon: string }[];
+  products:      { id: string; product_id: string; name: string; icon: string }[];
   reminder: {
     title:       string;
     date:        string;
     description: string;
   };
+  value?:        number;
+  currency?:     string;
 }
 
 // ─── Form data types ─────────────────────────────────────────────────────────
@@ -101,7 +104,7 @@ export interface ProductFormData {
 // ─── Local UI types ───────────────────────────────────────────────────────────
 
 export interface NoteItem {
-  id: number;
+  id: string;
   author: string;
   authorInitials: string;
   content: string;

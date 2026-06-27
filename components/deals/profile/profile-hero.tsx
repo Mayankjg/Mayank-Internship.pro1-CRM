@@ -35,31 +35,39 @@ function HeadingSelect({
   tone = "blue",
   onValueChange,
 }: HeadingSelectProps) {
-  const toneClass = {
-    blue: "bg-blue-50 text-blue-700 border-blue-100",
-    amber: "bg-amber-50 text-amber-700 border-amber-100",
-    gray: "bg-gray-50 text-gray-700 border-gray-200",
-    purple: "bg-violet-50 text-violet-700 border-violet-100",
-  }[tone];
+  const displayValue = options.find((option) => option.value === value)?.label ?? value ?? placeholder;
 
   return (
-    <div className="flex flex-col items-start gap-1">
-      <span className="text-xs font-semibold text-muted-foreground">{label}:</span>
-      <Select value={value} onValueChange={onValueChange}>
-        <SelectTrigger
-          className={`h-8 min-w-[76px] rounded-md px-3 text-xs font-semibold shadow-sm ${toneClass}`}
-          size="sm"
-        >
-          <SelectValue placeholder={placeholder} />
-        </SelectTrigger>
-        <SelectContent className="bg-white border border-border">
-          {options.map((option) => (
-            <SelectItem key={option.value} value={option.value}>
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+    <div className="flex flex-col gap-[5px]">
+      <span className="text-[12px] font-bold tracking-[0.5px] text-[#9A9BA6] uppercase">
+        {label}
+      </span>
+      {onValueChange ? (
+        <div className="relative">
+          <Select value={value} onValueChange={onValueChange}>
+            <SelectTrigger
+              className="appearance-none h-[38px] min-w-[80px] rounded-[10px] border border-[#E2E3EC] bg-[#F4F4F8] px-[14px] pr-[34px] text-[14px] font-bold text-[#43444F] cursor-pointer shadow-none focus:ring-0 [&>svg]:hidden"
+              style={label === "Stage" ? { color: "#5B57E0" } : {}}
+            >
+              <SelectValue placeholder={placeholder} />
+            </SelectTrigger>
+            <SelectContent className="bg-white border border-[#E8E9F0] rounded-[10px]">
+              {options.map((option) => (
+                <SelectItem key={option.value} value={option.value} className="text-[14px] font-medium text-[#43444F]">
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={label === "Stage" ? "#5B57E0" : "#9A9BA6"} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="absolute right-[11px] top-[12px] pointer-events-none">
+            <path d="M6 9l6 6 6-6"></path>
+          </svg>
+        </div>
+      ) : (
+        <div className="flex items-center h-[38px] min-w-[80px] rounded-[10px] border border-[#E2E3EC] bg-[#F4F4F8] px-[14px] text-[14px] font-bold text-[#43444F]">
+          {displayValue}
+        </div>
+      )}
     </div>
   );
 }
@@ -112,21 +120,56 @@ export function ProfileHero({
     { value: "Import", label: "Import" },
   ];
 
-  return (
-    <Card className="mb-4 gap-0 rounded-[16px] border border-border py-0 shadow-none ring-0 bg-white">
-      <CardContent className="flex flex-wrap items-start gap-4 p-[18px_22px]">
-        <Avatar className="size-[54px] shrink-0" size="lg">
-          <AvatarFallback className="bg-primary/10 text-2xl font-semibold text-primary">
-            {lead.initials}
-          </AvatarFallback>
-        </Avatar>
+  // Reconstruct exact dynamic badge colors based on priorities specified in the design spec
+  const priorityStyleMap: Record<string, { bg: string; text: string }> = {
+    cold: { bg: "#EAF3FF", text: "#2F7FF0" },
+    warm: { bg: "#FFF3E9", text: "#E07B3A" },
+    hot: { bg: "#FFEEF1", text: "#F43F5E" },
+  };
+  const currentPriority = (lead.priority || "Warm").toLowerCase();
+  const activePriorityStyle = priorityStyleMap[currentPriority] || priorityStyleMap.warm;
 
-        <div className="min-w-[200px] flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-2xl font-semibold text-primary-dark">{lead.name}</span>
+  // Render initials string cleanly inside the profile badge element
+  const avatarInitials = lead.initials || lead.name?.split(" ").map(n => n[0]).join("").slice(0, 2).toUpperCase() || "??";
+
+  const getAssigneeInitials = (name: string | null | undefined): string => {
+    if (!name || name === "Unassigned") return "??";
+    return name.trim().split(" ").map(n => n[0]).join("").slice(0, 2).toUpperCase();
+  };
+  const assigneeInitials = getAssigneeInitials(lead.assignee);
+
+  // Recompute radial progress calculations exactly matching the SVG gauge implementation
+  const scoreNumber = lead.probability || 0;
+  const scoreOffset = 214 * (1 - scoreNumber / 100);
+
+  return (
+    <Card className="bg-white border-0 rounded-[18px] p-[24px_26px] mb-[18px] shadow-[0_4px_20px_rgba(0,0,0,0.05)] ring-0">
+      <CardContent className="p-0 flex items-start gap-[20px]">
+        {/* Left Side: Avatar Container */}
+        <div className="w-[70px] h-[70px] rounded-[18px] bg-gradient-to-br from-[#6C63FF] to-[#A98BFF] text-white font-extrabold text-[24px] flex items-center justify-center shrink-0 shadow-[0_8px_20px_rgba(108,99,255,0.3)]">
+          {avatarInitials}
+        </div>
+
+        {/* Center: Profile Fields Grid layout columns */}
+        <div className="flex-1 min-w-0">
+          <div className="flex flex-wrap items-center gap-[11px]">
+            <h1 className="m-0 text-[28px] font-extrabold tracking-[-0.5px] text-[#1A1B25]">
+              {lead.name}
+            </h1>
+            <span 
+              className="px-[12px] py-[5px] rounded-[8px] text-[13px] font-bold"
+              style={{ backgroundColor: activePriorityStyle.bg, color: activePriorityStyle.text }}
+            >
+              {lead.priority || "Warm"} lead
+            </span>
           </div>
-          <div className="mt-[3px] text-sm text-muted-foreground">{lead.company}</div>
-          <div className="mt-3 flex flex-wrap items-end gap-x-3 gap-y-2">
+          
+          <div className="text-[15px] text-[#71727F] font-semibold mt-[4px]">
+            {lead.company}
+          </div>
+          
+          {/* Form Fields Control Row wrapper area */}
+          <div className="flex flex-wrap items-center gap-[18px] mt-[18px]">
             <HeadingSelect
               label="Stage"
               value={stageValue}
@@ -135,23 +178,33 @@ export function ProfileHero({
               onValueChange={onStageChange ? (val) => onStageChange(val as DealStage) : undefined}
             />
             <HeadingSelect
+              label="Status"
+              value={lead.dealStatus || "N/A"}
+              options={[]}
+              tone="gray"
+            />
+            <HeadingSelect
               label="Priority"
               value={lead.priority || "Warm"}
               options={priorityOptions}
               tone="amber"
               onValueChange={onPriorityChange ? (value) => onPriorityChange(value as Priority) : undefined}
             />
-            <div className="flex flex-col items-start gap-1">
-              <span className="text-xs font-semibold text-muted-foreground">Website:</span>
+            
+            <div className="flex flex-col gap-[5px]">
+              <span className="text-[12px] font-bold tracking-[0.5px] text-[#9A9BA6] uppercase">
+                Website
+              </span>
               <button
-                className="flex h-8 min-w-[76px] items-center justify-between gap-2 rounded-md border border-gray-200 bg-gray-50 px-3 text-xs font-semibold text-gray-700 shadow-sm transition-colors hover:bg-muted/50"
+                className="flex h-[38px] min-w-[80px] items-center justify-between gap-2 rounded-[10px] border border-[#E2E3EC] bg-[#F4F4F8] px-[14px] text-[14px] font-bold text-[#43444F] transition-colors hover:bg-muted/50"
                 type="button"
                 onClick={onWebsiteClick}
               >
                 <span className="truncate">{lead.website || "N/A"}</span>
-                <ChevronDown className="size-3.5 shrink-0 opacity-70" />
+                <ChevronDown className="w-[14px] h-[14px] stroke-[#43444F] stroke-[2.4] shrink-0 opacity-70" />
               </button>
             </div>
+
             <HeadingSelect
               label="Source"
               value={lead.source || "Database"}
@@ -159,19 +212,45 @@ export function ProfileHero({
               tone="blue"
               onValueChange={onSourceChange}
             />
-            <HeadingSelect
-              label="Assign To"
-              value={assigneeValue}
-              options={assigneeOptions}
-              tone="purple"
-              onValueChange={onAssigneeChange ? (value) => onAssigneeChange(value === "unassigned" ? null : value) : undefined}
-            />
-            <div className="flex flex-col items-start gap-1">
-              <span className="text-xs font-semibold text-muted-foreground">Tags:</span>
+            
+            <div className="flex flex-col gap-[5px]">
+              <span className="text-[12px] font-bold tracking-[0.5px] text-[#9A9BA6] uppercase">
+                Assign To
+              </span>
+              <div className="relative">
+                <Select value={assigneeValue} onValueChange={onAssigneeChange ? (value) => onAssigneeChange(value === "unassigned" ? null : value) : undefined}>
+                  <SelectTrigger className="appearance-none h-[38px] min-w-[120px] rounded-[10px] border border-[#E2E3EC] bg-[#F4F4F8] px-[14px] pr-[34px] text-[14px] font-bold text-[#43444F] cursor-pointer shadow-none focus:ring-0 [&>svg]:hidden">
+                    <div className="flex items-center gap-[8px]">
+                      <div className="w-[20px] h-[20px] rounded-[6px] bg-gradient-to-br from-[#FFB36B] to-[#F97362] text-white text-[9px] font-bold flex items-center justify-center">
+                        {assigneeInitials}
+                      </div>
+                      <SelectValue placeholder="Unassigned" />
+                    </div>
+                  </SelectTrigger>
+                  <SelectContent className="bg-white border border-[#E8E9F0] rounded-[10px]">
+                    {assigneeOptions.map((option) => (
+                      <SelectItem key={option.value} value={option.value} className="text-[14px] font-medium text-[#43444F]">
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9A9BA6" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="absolute right-[11px] top-[11px] pointer-events-none">
+                  <path d="M6 9l6 6 6-6"></path>
+                </svg>
+              </div>
+            </div>
+
+
+
+            <div className="flex flex-col gap-[5px]">
+              <span className="text-[12px] font-bold tracking-[0.5px] text-[#9A9BA6] uppercase">
+                Tags
+              </span>
               <Popover open={tagPickerOpen} onOpenChange={setTagPickerOpen}>
                 <PopoverTrigger asChild>
-                   <button
-                    className="flex h-8 min-w-[104px] items-center justify-between gap-2 rounded-md border px-3 text-xs font-semibold shadow-sm transition-colors hover:opacity-80"
+                  <button
+                    className="flex h-[38px] min-w-[110px] items-center justify-between gap-2 rounded-[10px] border px-[14px] text-[14px] font-bold shadow-none transition-colors hover:opacity-80"
                     type="button"
                     style={
                       lead.tags.length > 0
@@ -181,16 +260,16 @@ export function ProfileHero({
                             backgroundColor: lead.tags[0].color + '1A',
                           }
                         : {
-                            borderColor: '#e5e7eb',
-                            color: '#374151',
-                            backgroundColor: '#f9fafb',
+                            borderColor: '#E2E3EC',
+                            color: '#43444F',
+                            backgroundColor: '#F4F4F8',
                           }
                     }
                   >
                     <span className="flex items-center gap-1.5 truncate">
                       {lead.tags.length > 0 && (
                         <span
-                          className="inline-block size-2 rounded-full shrink-0"
+                          className="inline-block w-[8px] h-[8px] rounded-full shrink-0"
                           style={{ backgroundColor: lead.tags[0].color }}
                         />
                       )}
@@ -200,10 +279,10 @@ export function ProfileHero({
                         ? lead.tags[0].name
                         : `${lead.tags[0].name} +${lead.tags.length - 1}`}
                     </span>
-                    <ChevronDown className="size-3.5 shrink-0 opacity-70" />
+                    <ChevronDown className="w-[14px] h-[14px] stroke-currentColor stroke-[2.4] shrink-0 opacity-70" />
                   </button>
                 </PopoverTrigger>
-                <PopoverContent className="w-80 p-0" align="start" side="bottom">
+                <PopoverContent className="w-80 p-0 bg-white border border-[#E8E9F0] rounded-[12px]" align="start" side="bottom">
                   {tagPickerOpen && (
                     <AddTagContent
                       isFormOpen={tagFormOpen}
@@ -223,14 +302,44 @@ export function ProfileHero({
           </div>
         </div>
 
-        {/* Right Side Probability Gauge */}
-        <div className="shrink-0 rounded-[12px] border border-border bg-muted p-[12px_18px] text-center min-w-[110px]">
-          <div className="text-[28px] font-semibold leading-none text-primary-dark">{lead.probability}%</div>
-          <div className="mt-[2px] text-xs-minus text-muted-foreground">Probability</div>
-          <Badge className="mt-[6px]" variant="emerald">{lead.scoreLabel}</Badge>
-          <div className="mx-auto mt-2 h-[4px] w-[78px] overflow-hidden rounded-full bg-border">
-            <div className="h-full rounded-full bg-primary" style={{ width: `${lead.probability}%` }} />
+        {/* Right Side: Probability Gauge Widget Area */}
+        <div className="shrink-0 w-[160px] bg-[#FAFAFE] border border-[#EDEDF6] rounded-[16px] p-[18px] flex flex-col items-center gap-[6px]">
+          <span className="text-[12px] font-bold tracking-[0.5px] text-[#9A9BA6] uppercase">
+            Probability
+          </span>
+          <div className="relative w-[84px] h-[84px]">
+            <svg width="84" height="84" viewBox="0 0 84 84">
+              <circle cx="42" cy="42" r="34" fill="none" stroke="#ECECF4" strokeWidth="9"></circle>
+              <circle
+                cx="42"
+                cy="42"
+                r="34"
+                fill="none"
+                stroke="url(#scoreGradHero)"
+                strokeWidth="9"
+                strokeLinecap="round"
+                strokeDasharray="214"
+                strokeDashoffset={scoreOffset}
+                transform="rotate(-90 42 42)"
+                style={{ transition: 'stroke-dashoffset 1.1s cubic-bezier(.4,0,.2,1)' }}
+              ></circle>
+              <defs>
+                <linearGradient id="scoreGradHero" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stopColor="#6C63FF"></stop>
+                  <stop offset="1" stopColor="#16A36A"></stop>
+                </linearGradient>
+              </defs>
+            </svg>
+            <div className="absolute inset-0 flex flex-col items-center justify-center">
+              <span className="text-[26px] font-extrabold leading-none text-[#1A1B25]">{scoreNumber}%</span>
+              <span className="text-[11px] font-bold text-[#16A36A] tracking-[0.3px]">
+                {lead.scoreLabel || "HIGH"}
+              </span>
+            </div>
           </div>
+          <span className="text-[12px] text-[#8A8B96] font-semibold text-center">
+            Confidence interval
+          </span>
         </div>
       </CardContent>
     </Card>
