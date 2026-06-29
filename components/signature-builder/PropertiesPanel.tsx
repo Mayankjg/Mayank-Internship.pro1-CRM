@@ -12,6 +12,10 @@ import {
 import { Bold, Italic, Underline as UnderlineIcon, AlignLeft, AlignCenter, AlignRight, Upload } from "lucide-react";
 import { IMAGE_CONSTRAINTS } from "./config";
 import { toast } from "sonner";
+import { ImagePropertiesPanel } from "./ImagePropertiesPanel";
+import { SignatureRootPropertiesPanel } from "./SignatureRootPropertiesPanel";
+import { TablePropertiesPanel } from "./TablePropertiesPanel";
+import { TableCellPropertiesPanel } from "./TableCellPropertiesPanel";
 
 const findBlockRecursive = (blocks: SignatureBlock[], id: string): SignatureBlock | undefined => {
   for (const block of blocks) {
@@ -24,6 +28,24 @@ const findBlockRecursive = (blocks: SignatureBlock[], id: string): SignatureBloc
   return undefined;
 };
 
+/** Find the direct parent of a block by its child id */
+const findParentBlock = (blocks: SignatureBlock[], childId: string): SignatureBlock | undefined => {
+  for (const block of blocks) {
+    if (block.children?.some((c) => c.id === childId)) return block;
+    const found = findParentBlock(block.children ?? [], childId);
+    if (found) return found;
+  }
+  return undefined;
+};
+
+/** Walk up to find the nearest ancestor of a given type */
+const findAncestorOfType = (blocks: SignatureBlock[], childId: string, type: string): SignatureBlock | undefined => {
+  const parent = findParentBlock(blocks, childId);
+  if (!parent) return undefined;
+  if (parent.type === type) return parent;
+  return findAncestorOfType(blocks, parent.id, type);
+};
+
 export function PropertiesPanel() {
   const { blocks, selectedId, updateBlockStyle, updateBlockContent, updateSocialLinks, activeEditor } = useSignatureBuilderStore();
 
@@ -31,24 +53,33 @@ export function PropertiesPanel() {
 
 
   if (!selectedBlock) {
-    return (
-      <div className="w-80 border-l bg-slate-50 flex items-center justify-center p-6 text-center text-sm text-slate-400">
-        Select an item on the canvas to configure its properties.
-      </div>
-    );
+    return <SignatureRootPropertiesPanel />;
   }
 
   // Determine what panels should be open by default based on the selected block type
   const defaultOpenPanels = ["text", "layout", "spacing", "image", "social"];
 
+  if (selectedBlock.type === "image" || selectedBlock.type === "logo" || selectedBlock.type === "banner" || selectedBlock.type === "user_photo") {
+    return <ImagePropertiesPanel selectedBlock={selectedBlock} />;
+  }
+
+  if (selectedBlock.type === "table") {
+    return <TablePropertiesPanel block={selectedBlock} />;
+  }
+
+  if (selectedBlock.type === "table_cell") {
+    const parentTable = findAncestorOfType(blocks, selectedBlock.id, "table");
+    return <TableCellPropertiesPanel block={selectedBlock} tableBlock={parentTable} />;
+  }
+
   return (
-    <div className="w-80 border-l bg-slate-50 flex flex-col h-full overflow-hidden">
+    <div className="w-80 border-l bg-slate-50 flex flex-col h-full overflow-hidden relative">
       <div className="border-b bg-white p-4">
         <h3 className="font-semibold text-slate-800 capitalize">{selectedBlock.type} Properties</h3>
         <p className="text-xs text-slate-500 mt-1">Configure selected element</p>
       </div>
       
-      <div className="flex-1 overflow-y-auto custom-scrollbar">
+      <div className="flex-1 overflow-y-auto custom-scrollbar pb-24">
         <Accordion type="multiple" defaultValue={defaultOpenPanels} className="w-full">
           
           {/* CONTENT SECTION */}
@@ -427,6 +458,16 @@ export function PropertiesPanel() {
           </AccordionItem>
           
         </Accordion>
+      </div>
+
+      <div className="absolute bottom-0 w-80 p-4 bg-white border-t border-slate-200 z-10">
+        <button
+          onClick={() => removeBlock(selectedBlock.id)}
+          className="w-full py-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 rounded-md text-sm font-semibold transition-colors shadow-sm flex items-center justify-center gap-2"
+        >
+          <span className="text-red-500 text-lg leading-none">&times;</span>
+          Delete Element
+        </button>
       </div>
     </div>
   );
